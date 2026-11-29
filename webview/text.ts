@@ -1,189 +1,40 @@
-import { baseKeymap, chainCommands, splitBlockKeepMarks, toggleMark } from 'prosemirror-commands';
+import { baseKeymap, chainCommands, splitBlockKeepMarks } from 'prosemirror-commands';
 import { closeHistory, history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
-import { Fragment, Mark, Node as PMNode, Schema, Slice, type MarkSpec, type StyleParseRule } from 'prosemirror-model';
+import { Mark, Node as PMNode } from 'prosemirror-model';
 import { EditorState, NodeSelection, Plugin, Selection, type Command, type Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { COLORS, FLAGS, fromLines, fromRuns, type Flag, type Run, type Style } from '../src/text/component.ts';
-import { contentLabel, KINDS, readContent, type Kind } from '../src/text/contents.ts';
-import { closeContentDialog, openContentDialog } from './contentDialog.ts';
-import { el } from './dom.ts';
+import { COLORS, fromLines, type Flag } from '../src/text/component.ts';
+import { KINDS, readContent, type Kind } from '../src/text/contents.ts';
+import type { EventKind } from '../src/text/events.ts';
 import { layOut, type Layout } from '../src/text/format.ts';
-import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
 import type { FromTextWebview, ToTextWebview } from '../src/text/protocol.ts';
-import type { TextStrings } from '../src/text/strings.ts';
+import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
+import { openContentDialog } from './contentDialog.ts';
+import { closeDialog, submitDialog } from './dialog.ts';
+import { activeMarks, clearFormatting, cssColor, formattingKeys, lineRuns, pasteProps, schema, setValue, toDoc, toggle, writeText } from './document.ts';
+import { el } from './dom.ts';
+import { eventRanges, setEvent, sharedEvent } from './eventCommands.ts';
+import { openEventDialog } from './eventDialog.ts';
+import { S } from './strings.ts';
 
 declare function acquireVsCodeApi(): { postMessage(message: FromTextWebview): void };
 
 const vscode = acquireVsCodeApi();
-const S = (window as unknown as { STRINGS: TextStrings }).STRINGS;
 const DRAFT_DELAY = 100;
-
-// ---------- document model ----------
-
-const TAGS: Record<Flag, string[]> = {
-  bold: ['strong', 'b'], italic: ['em', 'i'], underlined: ['u'], strikethrough: ['s', 'del'], obfuscated: ['span[data-obfuscated]'],
-};
-/** Inline CSS that means the same thing, for pasted text. */
-const PASTED: Partial<Record<Flag, StyleParseRule>> = {
-  bold: { style: 'font-weight', getAttrs: v => (/^(bold(er)?|[6-9]00)$/.test(v) ? null : false) },
-  italic: { style: 'font-style=italic' },
-  underlined: { style: 'text-decoration=underline' },
-  strikethrough: { style: 'text-decoration=line-through' },
-};
-const marks: Record<string, MarkSpec> = {};
-for (const flag of FLAGS) {
-  marks[flag] = {
-    parseDOM: [...TAGS[flag].map(tag => ({ tag })), ...(PASTED[flag] ? [PASTED[flag]] : [])],
-    toDOM: () => (flag === 'obfuscated' ? ['span', { 'data-obfuscated': '', class: 'obfuscated' }, 0] : [TAGS[flag][0], 0]),
-  };
-}
-// Only our own colors are pasted; other programs mark plain text as black.
-marks.color = {
-  attrs: { value: {} },
-  parseDOM: [{ tag: 'span[data-color]', getAttrs: el => ({ value: (el as HTMLElement).dataset.color }) }],
-  toDOM: mark => {
-    const dom = document.createElement('span');
-    dom.dataset.color = mark.attrs.value;
-    dom.style.color = cssColor(mark.attrs.value);
-    return { dom, contentDOM: dom };
-  },
-};
-marks.shadow = {
-  attrs: { value: {} },
-  parseDOM: [{ tag: 'span[data-shadow]', getAttrs: el => ({ value: (el as HTMLElement).dataset.shadow }) }],
-  toDOM: mark => {
-    const dom = document.createElement('span');
-    dom.dataset.shadow = mark.attrs.value;
-    const rgba = readShadow(mark.attrs.value);
-    if (rgba) dom.style.textShadow = rgba.alpha ? `.12em .12em 0 ${rgba.color}${rgba.alpha.toString(16).padStart(2, '0')}` : 'none';
-    return { dom, contentDOM: dom };
-  },
-};
-// Events, fonts and the like: carried along unchanged.
-marks.rest = {
-  attrs: { json: {} },
-  inclusive: false,
-  parseDOM: [{ tag: 'span[data-rest]', getAttrs: el => ({ json: (el as HTMLElement).dataset.rest }) }],
-  toDOM: mark => ['span', { 'data-rest': mark.attrs.json, class: 'rest', title: S.other.replace('{0}', members(mark.attrs.json)) }, 0],
-};
-
-const schema = new Schema({
-  nodes: {
-    doc: { content: 'paragraph+' },
-    paragraph: { content: 'inline*', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
-    text: { group: 'inline' },
-    atom: {
-      group: 'inline', inline: true, atom: true, attrs: { source: {} },
-      parseDOM: [{ tag: 'span[data-atom]', getAttrs: el => ({ source: (el as HTMLElement).dataset.atom }) }],
-      toDOM: node => ['span', { 'data-atom': node.attrs.source, class: 'atom', title: node.attrs.source + '\n' + S.editHint }, contentLabel(node.attrs.source)],
-    },
-  },
-  marks,
-});
-
-const cssColor = (value: string) => COLORS[value] ?? value;
-
-function members(json: string): string {
-  return Object.entries(JSON.parse(json) as Record<string, string>).map(([k, v]) => `${k}: ${v}`).join('\n');
-}
-
-function toMarks(style: Style): Mark[] {
-  let set: readonly Mark[] = Mark.none;
-  for (const flag of FLAGS) if (style[flag]) set = schema.mark(flag).addToSet(set);
-  if (style.color) set = schema.mark('color', { value: style.color }).addToSet(set);
-  if (style.shadow !== undefined) set = schema.mark('shadow', { value: style.shadow }).addToSet(set);
-  if (Object.keys(style.rest ?? {}).length) set = schema.mark('rest', { json: JSON.stringify(style.rest) }).addToSet(set);
-  return [...set];
-}
-
-function toStyle(set: readonly Mark[]): Style {
-  const style: Style = {};
-  for (const mark of set) {
-    if (mark.type.name === 'color') style.color = mark.attrs.value;
-    else if (mark.type.name === 'shadow') style.shadow = mark.attrs.value;
-    else if (mark.type.name === 'rest') style.rest = JSON.parse(mark.attrs.json);
-    else style[mark.type.name as Flag] = true;
-  }
-  return style;
-}
-
-function toDoc(runs: Run[]): PMNode {
-  const lines: PMNode[][] = [[]];
-  for (const run of runs) {
-    const set = toMarks(run.style);
-    if (run.atom !== undefined) {
-      lines[lines.length - 1].push(schema.node('atom', { source: run.atom }, undefined, set));
-      continue;
-    }
-    run.text!.split('\n').forEach((part, i) => {
-      if (i) lines.push([]);
-      if (part) lines[lines.length - 1].push(schema.text(part, set));
-    });
-  }
-  return schema.node('doc', null, lines.map(l => schema.node('paragraph', null, l)));
-}
-
-function lineRuns(doc: PMNode): Run[][] {
-  const lines: Run[][] = [];
-  doc.forEach(paragraph => {
-    const runs: Run[] = [];
-    paragraph.forEach(node => {
-      const style = toStyle(node.marks);
-      runs.push(node.isText ? { text: node.text!, style } : { atom: node.attrs.source, style });
-    });
-    lines.push(runs);
-  });
-  return lines;
-}
 
 /** The page as one text component, or as a list with one per line. */
 function write(doc: PMNode): string {
-  const lines = lineRuns(doc);
-  if (asLines) return fromLines(lines);
-  // A line break is invisible, so give it the style that splits the output least.
-  return fromRuns(lines.reduce<Run[]>((all, line, i) =>
-    (i ? [...all, { text: '\n', style: all[all.length - 1]?.style ?? {} }, ...line] : line), []));
+  return asLines ? fromLines(lineRuns(doc)) : writeText(doc);
 }
 
 // ---------- commands ----------
 
-/** Sets or removes a mark that has a value. */
-const setValue = (name: 'color' | 'shadow', value: string | null): Command => (state, dispatch) => {
-  const { empty, ranges, $cursor } = state.selection as typeof state.selection & { $cursor?: unknown };
-  if (!dispatch) return true;
-  const tr = state.tr;
-  const type = schema.marks[name];
-  if (empty && $cursor) {
-    tr.removeStoredMark(type);
-    if (value) tr.addStoredMark(type.create({ value }));
-  } else {
-    for (const { $from, $to } of ranges) {
-      tr.removeMark($from.pos, $to.pos, type);
-      if (value) tr.addMark($from.pos, $to.pos, type.create({ value }));
-    }
-  }
-  dispatch(tr);
-  return true;
-};
-
 const setColor = (value: string | null) => setValue('color', value);
-
-const clearFormatting: Command = (state, dispatch) => {
-  if (!dispatch) return true;
-  const tr = state.tr;
-  for (const name of [...FLAGS, 'color', 'shadow']) {
-    const type = schema.marks[name];
-    if (state.selection.empty) tr.removeStoredMark(type);
-    else for (const { $from, $to } of state.selection.ranges) tr.removeMark($from.pos, $to.pos, type);
-  }
-  dispatch(tr);
-  return true;
-};
 
 function insertContent(kind: Kind) {
   if (lost) return;
-  openContentDialog(S, {
+  openContentDialog({
     kind,
     keybinds,
     onClose: () => view.focus(),
@@ -192,7 +43,7 @@ function insertContent(kind: Kind) {
       const { $from, $to } = state.selection;
       // Takes on the formatting at the cursor, or of the text being replaced.
       const around = state.storedMarks ?? (state.selection.empty ? $from.marks() : $from.marksAcross($to) ?? Mark.none);
-      const set = around.filter(m => m.type.name !== 'rest');
+      const set = around.filter(m => !['rest', 'click', 'hover'].includes(m.type.name));
       const atom = schema.node('atom', { source }, undefined, set);
       view.dispatch(state.tr.replaceSelectionWith(atom, false).setStoredMarks(set).scrollIntoView());
     },
@@ -206,7 +57,7 @@ function editContent(pos: number): boolean {
   const content = readContent(node.attrs.source);
   if (!content) return false;
   view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
-  openContentDialog(S, {
+  openContentDialog({
     kind: content.kind,
     keybinds,
     existing: { source: node.attrs.source, values: content.values },
@@ -217,40 +68,24 @@ function editContent(pos: number): boolean {
   return true;
 }
 
+function editEvent(kind: EventKind) {
+  const ranges = eventRanges(view.state, kind);
+  if (lost || !ranges.length) return;
+  const { any, value } = sharedEvent(view.state, kind, ranges);
+  openEventDialog({
+    kind,
+    source: value ?? undefined,
+    json: !shown.inline,
+    onClose: () => view.focus(),
+    onRemove: any ? () => view.dispatch(setEvent(view.state, kind, ranges, null)) : undefined,
+    onDone: source => view.dispatch(setEvent(view.state, kind, ranges, source)),
+  });
+}
+
 const editSelected: Command = (state, dispatch) => {
   if (!(state.selection instanceof NodeSelection)) return false;
   return !dispatch || editContent(state.selection.from);
 };
-
-const toggle = (flag: Flag) => toggleMark(schema.marks[flag]);
-
-function only<T>(values: Set<T>): T | undefined {
-  return values.size === 1 ? [...values][0] : undefined;
-}
-
-function activeMarks(state: EditorState): { has(flag: Flag): boolean; color: string | null | undefined; shadow: string | null | undefined } {
-  const { empty, $from, ranges } = state.selection;
-  if (empty) {
-    const set = state.storedMarks ?? $from.marks();
-    return {
-      has: flag => !!schema.marks[flag].isInSet(set),
-      color: schema.marks.color.isInSet(set)?.attrs.value ?? null,
-      shadow: schema.marks.shadow.isInSet(set)?.attrs.value ?? null,
-    };
-  }
-  const colors = new Set<string | null>();
-  const shadows = new Set<string | null>();
-  let all = new Set<string>(FLAGS);
-  for (const r of ranges) {
-    state.doc.nodesBetween(r.$from.pos, r.$to.pos, node => {
-      if (!node.isInline) return;
-      colors.add(schema.marks.color.isInSet(node.marks)?.attrs.value ?? null);
-      shadows.add(schema.marks.shadow.isInSet(node.marks)?.attrs.value ?? null);
-      all = new Set([...all].filter(f => schema.marks[f].isInSet(node.marks)));
-    });
-  }
-  return { has: flag => all.has(flag), color: only(colors), shadow: only(shadows) };
-}
 
 // ---------- page ----------
 
@@ -353,6 +188,17 @@ refreshToolbar.push(() => {
   for (const input of [shadowColor, shadowOpacity]) input.disabled = lost;
 });
 
+function eventButton(kind: EventKind, label: string) {
+  const b = el('button', { type: 'button', className: 'tool', onmousedown: keepFocus, onclick: () => editEvent(kind) }, label);
+  refreshToolbar.push(() => {
+    const ranges = lost ? [] : eventRanges(view.state, kind);
+    b.disabled = !ranges.length;
+    b.title = ranges.length ? label : S.selectFirst;
+    b.setAttribute('aria-pressed', String(ranges.length > 0 && sharedEvent(view.state, kind, ranges).any));
+  });
+  return b;
+}
+
 const saveButton = el('button', { type: 'button', className: 'tool save', title: `${S.save} (Ctrl+S)`, onmousedown: keepFocus, onclick: () => run(save) }, S.save);
 refreshToolbar.push(() => {
   const dirty = !lost && content() !== saved;
@@ -378,6 +224,9 @@ const toolbar = el('div', { className: 'toolbar', role: 'toolbar', 'aria-label':
     el('span', { className: 'grouplabel' }, S.shadow),
     shadowButton(S.defaultShadow, 'default', null), shadowButton(S.noShadow, 'none', NO_SHADOW),
     shadowColor, shadowOpacity, el('span', {}, '%')),
+  el('div', { className: 'group insert', role: 'group', 'aria-label': S.events },
+    el('span', { className: 'grouplabel' }, S.events),
+    eventButton('click', S.clickEvent), eventButton('hover', S.hoverEvent)),
   el('div', { className: 'group insert', role: 'group', 'aria-label': S.insert },
     el('span', { className: 'grouplabel' }, S.insert),
     ...(Object.keys(KINDS) as Kind[]).map(kind => {
@@ -406,8 +255,7 @@ function newState(doc: PMNode): EditorState {
       history(),
       keymap({
         'Mod-z': undo, 'Mod-y': redo, 'Mod-Shift-z': redo, 'Mod-s': save,
-        'Mod-b': toggle('bold'), 'Mod-i': toggle('italic'), 'Mod-u': toggle('underlined'),
-        'Mod-Shift-x': toggle('strikethrough'), 'Mod-Shift-o': toggle('obfuscated'), 'Mod-\\': clearFormatting,
+        ...formattingKeys, 'Mod-\\': clearFormatting,
         'Enter': chainCommands(editSelected, splitBlockKeepMarks), 'Shift-Enter': splitBlockKeepMarks,
       }),
       keymap(baseKeymap),
@@ -416,10 +264,7 @@ function newState(doc: PMNode): EditorState {
           attributes: { 'aria-label': S.page, role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' },
           editable: () => !lost,
           handleDoubleClickOn: (_view, _pos, node, nodePos) => node.type.name === 'atom' && editContent(nodePos),
-          // Keeps leading spaces and turns each pasted line into one line here.
-          clipboardTextParser: (text, $context) => new Slice(Fragment.from(
-            text.split(/\r\n?|\n/).map(l => schema.node('paragraph', null, l ? [schema.text(l, $context.marks())] : []))), 1, 1),
-          clipboardTextSerializer: slice => slice.content.textBetween(0, slice.content.size, '\n', n => n.textContent),
+          ...pasteProps,
         },
       }),
     ],
@@ -476,7 +321,7 @@ function show(message: ToTextWebview) {
   clearTimeout(timer);
   timer = undefined;
   // Its position may no longer be right.
-  closeContentDialog();
+  closeDialog();
   if (message.type === 'lost') {
     lost = true;
   } else {
@@ -529,7 +374,8 @@ document.addEventListener('keydown', e => {
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault();
     e.stopPropagation();
-    save();
+    // In a dialog, Ctrl+S confirms it; what it changes is then saved by the next one.
+    if (!submitDialog()) save();
   }
 });
 

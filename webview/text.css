@@ -69,6 +69,9 @@ input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; bor
 .ProseMirror p + p { margin-top: .9em; }
 .ProseMirror ::selection { background: #3a6ea5; }
 .obfuscated { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .22) 0 2px, transparent 2px 5px); border-radius: 2px; }
+.event.click { border-bottom: 1px dotted #8ab4f8; }
+.event.hover { border-bottom: 1px dotted #b5e48c; }
+.event.click .event.hover, .event.hover .event.click { border-bottom-style: solid; }
 .rest { border-bottom: 1px dotted #8ab4f8; }
 .atom {
   /* Moves to the next line as a whole; only one wider than the page breaks inside. */
@@ -87,7 +90,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .insert .tool { border-color: var(--vscode-panel-border, rgba(128, 128, 128, .4)); }
 
 dialog {
-  width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px 18px; border-radius: 5px;
+  width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px 18px; border-radius: 5px;
   color: var(--vscode-foreground); background: var(--vscode-editorWidget-background);
   border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
 }
@@ -110,6 +113,19 @@ dialog input[type=text], dialog textarea {
 .choice { padding: 3px 8px; cursor: pointer; }
 .choice:hover { background: var(--vscode-list-hoverBackground); }
 .choice[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+dialog select {
+  width: 100%; height: 28px; padding: 0 6px; font: inherit; border-radius: 2px;
+  color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, transparent);
+}
+dialog .fields, dialog .field { display: flex; flex-direction: column; gap: 10px; }
+dialog .field { gap: 4px; }
+dialog .field b { color: var(--vscode-errorForeground); font-weight: 400; }
+dialog .problem { margin: 0; color: var(--vscode-errorForeground); }
+.minibar { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-bottom: 6px; }
+.minibar .swatch { width: 18px; height: 18px; }
+.minibar .tool { height: 24px; }
+.page.mini { min-height: 70px; max-height: 30vh; margin: 0; }
+.page.mini .ProseMirror { min-height: 70px; padding: 8px 12px; font-size: 16px; }
 dialog ::placeholder { color: var(--vscode-input-placeholderForeground); }
 dialog input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--vscode-button-background); }
 dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }

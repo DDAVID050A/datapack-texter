@@ -30,7 +30,8 @@ The first element turns off formatting that the game adds by itself, such as the
 - Bold, italic, underline, strikethrough, obfuscated, the 16 named colors, custom colors and shadow colors
 - Insert Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas and Player. Double-click one to change it.
 - Item lore is edited as a whole, one line per lore line
-- Click and hover events, fonts and other properties are kept
+- Click and hover events. The text shown on hover is formatted the same way.
+- Fonts and other properties are kept
 - Commands are written on one line, JSON files over several lines
 
 ### Where it works
@@ -77,7 +78,8 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 - 굵게, 기울임, 밑줄, 취소선, 난독화, 기본 16색, 사용자 지정 색, 그림자 색
 - Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas, Player 삽입. 더블클릭하면 수정할 수 있습니다.
 - 아이템 lore는 한 줄이 lore 한 줄이 되도록 전체를 한 번에 편집
-- 클릭·호버 이벤트, 글꼴 등 다른 속성은 그대로 유지
+- 클릭 이벤트와 호버 이벤트. 호버할 때 보이는 글자도 똑같이 꾸밀 수 있습니다.
+- 글꼴 등 다른 속성은 그대로 유지
 - 명령어는 한 줄, JSON은 여러 줄로 출력
 
 ### 알아둘 점

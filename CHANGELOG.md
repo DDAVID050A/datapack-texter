@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.6
+
+- Added click events and hover events. Select text and choose Click event or Hover event.
+- Events of the old format (clickEvent, hoverEvent) become the new one when you edit them.
+
 ## 0.0.5
 
 - The first element of the output now turns off all formatting, so that item lore and custom names are no longer italic unless you make them so.

@@ -16,7 +16,10 @@ export interface Style extends Partial<Record<Flag, boolean>> {
   color?: string;
   /** Source of shadow_color, kept as written. */
   shadow?: string;
-  /** Other inherited properties (events, font, ...): name to value source. */
+  /** Sources of click_event and hover_event. */
+  click?: string;
+  hover?: string;
+  /** Other inherited properties (font, ...): name to value source. */
   rest?: Record<string, string>;
 }
 
@@ -28,7 +31,7 @@ export interface Run {
   atom?: string;
 }
 
-const REST = new Set(['clickEvent', 'click_event', 'hoverEvent', 'hover_event', 'insertion', 'font']);
+const REST = new Set(['clickEvent', 'hoverEvent', 'insertion', 'font']);
 const isFlag = (key: string): key is Flag => (FLAGS as readonly string[]).includes(key);
 
 export function toRuns(value: Value): Run[] {
@@ -67,6 +70,10 @@ function walk(value: Value, inherited: Style, out: Run[]): Style {
           style.color = v.v;
         } else if (key === 'shadow_color') {
           style.shadow = writeValue(v);
+        } else if (key === 'click_event') {
+          style.click = writeValue(v);
+        } else if (key === 'hover_event') {
+          style.hover = writeValue(v);
         } else if (key === 'extra' || key === 'text') {
           continue;
         } else if (REST.has(key) || (text && key !== 'type')) {
@@ -112,6 +119,8 @@ function writeRun(run: Run): string {
   for (const flag of FLAGS) if (run.style[flag]) members.push(`"${flag}":true`);
   if (run.style.color) members.push('"color":' + JSON.stringify(run.style.color));
   if (run.style.shadow !== undefined) members.push('"shadow_color":' + run.style.shadow);
+  if (run.style.click !== undefined) members.push('"click_event":' + run.style.click);
+  if (run.style.hover !== undefined) members.push('"hover_event":' + run.style.hover);
   for (const [k, v] of Object.entries(run.style.rest ?? {})) members.push(JSON.stringify(k) + ':' + v);
   return '{' + members.join(',') + '}';
 }
@@ -129,5 +138,5 @@ function merge(runs: Run[]): Run[] {
 
 function styleKey(s: Style): string {
   const rest = Object.entries(s.rest ?? {}).sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  return JSON.stringify([FLAGS.map(f => !!s[f]), s.color ?? '', s.shadow ?? '', rest]);
+  return JSON.stringify([FLAGS.map(f => !!s[f]), s.color ?? '', s.shadow ?? '', s.click ?? '', s.hover ?? '', rest]);
 }

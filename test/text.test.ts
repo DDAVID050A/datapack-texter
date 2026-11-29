@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { BASE, fromLines, fromRuns, linesToRuns, toRuns } from '../src/text/component.ts';
 import { KINDS, contentLabel, readContent, writeContent, type Kind, type Values } from '../src/text/contents.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
+import { checkEvent, eventLabel, EVENTS, readEvent, upgradeEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
 import { parseValue } from '../src/text/snbt.ts';
 
 const runs = (s: string) => toRuns(parseValue(s).value);
@@ -116,4 +117,62 @@ test('shadow colors', () => {
   assert.equal(round(styled), styled);
   assert.equal(round('[{"text":"a","shadow_color":-65536},"b"]'), '["",{"text":"ab","shadow_color":-65536}]');
   assert.equal(round('{"selector":"@s","shadow_color":[1f,0f,0f,1f]}'), '["",{"selector":"@s","shadow_color":[1f,0f,0f,1f]}]');
+});
+
+test('events write the documented shapes', () => {
+  const cases: [EventKind, string, EventValues, string][] = [
+    ['click', 'run_command', { command: 'say hi' }, '{"action":"run_command","command":"say hi"}'],
+    ['click', 'suggest_command', { command: '/msg @p ' }, '{"action":"suggest_command","command":"/msg @p "}'],
+    ['click', 'open_url', { url: 'https://a.b/c' }, '{"action":"open_url","url":"https://a.b/c"}'],
+    ['click', 'copy_to_clipboard', { value: ' a"b ' }, '{"action":"copy_to_clipboard","value":" a\\"b "}'],
+    ['click', 'change_page', { page: '3' }, '{"action":"change_page","page":3}'],
+    ['click', 'show_dialog', { dialog: 'a:b' }, '{"action":"show_dialog","dialog":"a:b"}'],
+    ['click', 'show_dialog', { dialog: '{"type":"minecraft:notice","title":"x"}' }, '{"action":"show_dialog","dialog":{"type":"minecraft:notice","title":"x"}}'],
+    ['click', 'custom', { id: 'a:b', payload: '{"x":1b}' }, '{"action":"custom","id":"a:b","payload":{"x":1b}}'],
+    ['click', 'custom', { id: 'a:b', payload: 'two words' }, '{"action":"custom","id":"a:b","payload":"two words"}'],
+    ['hover', 'show_text', { value: '["",{"text":"x","bold":true}]' }, '{"action":"show_text","value":["",{"text":"x","bold":true}]}'],
+    ['hover', 'show_item', { id: 'stone', count: '2', components: '{"minecraft:custom_name":"a"}' }, '{"action":"show_item","id":"stone","count":2,"components":{"minecraft:custom_name":"a"}}'],
+    ['hover', 'show_entity', { id: 'pig', uuid: '0-0-0-0-1', name: '' }, '{"action":"show_entity","id":"pig","uuid":"0-0-0-0-1"}'],
+    ['hover', 'show_entity', { id: 'pig', uuid: '[I;1,2,3,4]', name: '"x"' }, '{"action":"show_entity","id":"pig","uuid":[I;1,2,3,4],"name":"x"}'],
+  ];
+  for (const [kind, action, values, source] of cases) {
+    for (const field of EVENTS[kind][action]) assert.equal(checkEvent(field, values[field.name] ?? ''), undefined, action);
+    assert.equal(writeEvent(kind, action, values), source);
+    const read = readEvent(kind, source)!;
+    assert.equal(writeEvent(kind, read.action, read.values, source), source, 'reading and writing changes nothing');
+    assert.ok(eventLabel(kind, source).startsWith(action));
+  }
+  const numeric = '{"action":"custom","id":"a:b","payload":"5"}';
+  assert.equal(writeEvent('click', 'custom', readEvent('click', numeric)!.values), numeric);
+  assert.equal(readEvent('click', '{"action":"open_file","path":"x"}'), undefined);
+  assert.equal(readEvent('click', '{"action":"toString"}'), undefined);
+  const extra = '{"action":"run_command","command":"a","future":1}';
+  assert.equal(writeEvent('click', 'run_command', { command: 'b' }, extra), '{"action":"run_command","command":"b","future":1}');
+  assert.equal(writeEvent('click', 'open_url', { url: 'https://a' }, extra), '{"action":"open_url","url":"https://a"}');
+});
+
+test('event values are checked', () => {
+  const check = (kind: EventKind, action: string, name: string, value: string) => checkEvent(EVENTS[kind][action].find(f => f.name === name)!, value);
+  assert.equal(check('click', 'run_command', 'command', ''), 'required');
+  assert.equal(check('click', 'open_url', 'url', 'example.com'), 'badUrl');
+  assert.equal(check('click', 'open_url', 'url', 'javascript:alert(1)'), 'badUrl');
+  assert.equal(check('click', 'change_page', 'page', '0'), 'badInteger');
+  assert.equal(check('click', 'show_dialog', 'dialog', '{"a"'), 'badValue');
+  assert.equal(check('hover', 'show_item', 'components', 'x'), 'badValue');
+  assert.equal(check('hover', 'show_entity', 'uuid', 'x'), 'badValue');
+  assert.equal(check('hover', 'show_item', 'count', ''), undefined);
+});
+
+test('events of the old format', () => {
+  assert.equal(upgradeEvent('click', '{"action":"run_command","value":"/say hi"}'), '{"action":"run_command","command":"/say hi"}');
+  assert.equal(upgradeEvent('click', '{"action":"change_page","value":"2"}'), '{"action":"change_page","page":2}');
+  assert.equal(upgradeEvent('hover', '{"action":"show_text","contents":{"text":"a"}}'), '{"action":"show_text","value":{"text":"a"}}');
+  assert.equal(upgradeEvent('hover', '{"action":"show_item","contents":{"id":"stone","count":1}}'), '{"action":"show_item","id":"stone","count":1}');
+  assert.equal(upgradeEvent('hover', '{"action":"show_entity","contents":{"type":"pig","id":"0-0-0-0-1"}}'), '{"action":"show_entity","id":"pig","uuid":"0-0-0-0-1"}');
+  assert.equal(upgradeEvent('click', '{"action":"run_command"}'), undefined);
+  // Kept as it is until it is edited.
+  const old = '{"text":"a","clickEvent":{"action":"run_command","value":"/say hi"}}';
+  assert.equal(round(old), `["",${old}]`);
+  const both = '["",{"text":"a","click_event":{"action":"open_url","url":"https://a"},"hover_event":{"action":"show_text","value":"x"}},{"text":"b"}]';
+  assert.equal(round(both), both);
 });

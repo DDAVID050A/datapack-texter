@@ -1,6 +1,7 @@
 import { KINDS, writeContent, type Field, type Kind, type Values } from '../src/text/contents.ts';
+import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
-import type { TextStrings } from '../src/text/strings.ts';
+import { S } from './strings.ts';
 
 export interface DialogRequest {
   kind: Kind;
@@ -13,14 +14,7 @@ export interface DialogRequest {
   onClose(): void;
 }
 
-let current: HTMLDialogElement | undefined;
-
-export function closeContentDialog() {
-  current?.close();
-}
-
-export function openContentDialog(S: TextStrings, request: DialogRequest) {
-  closeContentDialog();
+export function openContentDialog(request: DialogRequest) {
   const { kind, existing } = request;
   const inputs = new Map<string, HTMLInputElement | HTMLTextAreaElement>();
   const hint = (f: Field) =>
@@ -41,48 +35,31 @@ export function openContentDialog(S: TextStrings, request: DialogRequest) {
       : el('label', {}, el('span', {}, label, ...(field.required ? [el('b', { title: S.required }, ' *')] : [])), input);
   });
 
-  const form = el('form', { method: 'dialog' },
-    el('h2', {}, kind),
-    ...rows,
-    ...(kind === 'Keybind' ? [choices(inputs.get('keybind') as HTMLInputElement, request.keybinds)] : []),
-    el('div', { className: 'buttons' },
-      ...(request.onRemove ? [el('button', { type: 'button', className: 'secondary remove', onclick: () => { request.onRemove!(); dialog.close(); } }, S.remove)] : []),
-      el('button', { type: 'button', className: 'secondary', onclick: () => dialog.close() }, S.cancel),
-      el('button', { type: 'submit', className: 'primary' }, existing ? S.apply : S.insert)));
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    const plain = inputs.get('plain') as HTMLInputElement | undefined;
-    if (plain?.checked && (inputs.get('interpret') as HTMLInputElement).checked) {
-      plain.setCustomValidity(S.plainConflict);
-      plain.reportValidity();
-      return;
-    }
-    const values: Values = {};
-    for (const [name, input] of inputs) values[name] = input.type === 'checkbox' ? (input as HTMLInputElement).checked : input.value;
-    // Typed spaces around an identifier are never meant.
-    for (const f of KINDS[kind]) if (f.required) values[f.name] = String(values[f.name]).trim();
-    const empty = KINDS[kind].find(f => f.required && values[f.name] === '');
-    if (empty) {
-      const input = inputs.get(empty.name)!;
-      input.setCustomValidity(S.required);
-      input.reportValidity();
-      return;
-    }
-    request.onDone(writeContent(kind, values, existing?.source));
-    dialog.close();
+  openDialog({
+    title: kind,
+    body: [...rows, ...(kind === 'Keybind' ? [choices(inputs.get('keybind') as HTMLInputElement, request.keybinds)] : [])],
+    submitLabel: existing ? S.apply : S.insert,
+    onRemove: request.onRemove,
+    onClose: request.onClose,
+    onSubmit: () => {
+      const plain = inputs.get('plain') as HTMLInputElement | undefined;
+      if (plain?.checked && (inputs.get('interpret') as HTMLInputElement).checked) {
+        reject(plain, S.plainConflict);
+        return false;
+      }
+      const values: Values = {};
+      for (const [name, input] of inputs) values[name] = input.type === 'checkbox' ? (input as HTMLInputElement).checked : input.value;
+      // Typed spaces around an identifier are never meant.
+      for (const f of KINDS[kind]) if (f.required) values[f.name] = String(values[f.name]).trim();
+      const empty = KINDS[kind].find(f => f.required && values[f.name] === '');
+      if (empty) {
+        reject(inputs.get(empty.name)!, S.required);
+        return false;
+      }
+      request.onDone(writeContent(kind, values, existing?.source));
+      return true;
+    },
   });
-
-  const dialog = el('dialog', { 'aria-label': kind }, form);
-  current = dialog;
-  dialog.addEventListener('close', () => {
-    dialog.remove();
-    if (current === dialog) current = undefined;
-    request.onClose();
-  });
-  // Enter that finishes a Hangul syllable must not submit.
-  dialog.addEventListener('keydown', e => { if (e.key === 'Enter' && e.isComposing) e.preventDefault(); });
-  document.body.append(dialog);
-  dialog.showModal();
 }
 
 /** A scrolling list under an input: typing narrows it, clicking or the arrow keys pick from it. */

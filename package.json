@@ -9,6 +9,9 @@
     "type": "git",
     "url": "https://github.com/DDAVID050A/datapack-texter.git"
   },
+  "bugs": {
+    "url": "https://github.com/DDAVID050A/datapack-texter/issues"
+  },
   "icon": "icon.png",
   "private": true,
   "engines": {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.12
+
+- New icon.
+
 ## 0.0.11
 
 - The extension is now called Datapack TextER.

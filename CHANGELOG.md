@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.8
+
+- Hover events are now marked above the text, so they no longer overlap the mark of a click event below it.
+
 ## 0.0.7
 
 - Underlines and strikethroughs in the editor now always have the color of their text.

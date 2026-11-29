@@ -70,8 +70,8 @@ input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; bor
 .ProseMirror ::selection { background: #3a6ea5; }
 .obfuscated { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .22) 0 2px, transparent 2px 5px); border-radius: 2px; }
 .event.click { border-bottom: 1px dotted #8ab4f8; }
-.event.hover { border-bottom: 1px dotted #b5e48c; }
-.event.click .event.hover, .event.hover .event.click { border-bottom-style: solid; }
+/* Above the text, so that it does not cover the mark of a click event. */
+.event.hover { border-top: 1px dotted #b5e48c; }
 .rest { border-bottom: 1px dotted #8ab4f8; }
 .atom {
   /* Moves to the next line as a whole; only one wider than the page breaks inside. */

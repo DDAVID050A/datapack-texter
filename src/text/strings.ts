@@ -24,6 +24,8 @@ export function textStrings() {
     shadowOpacity: t('Shadow opacity'),
     page: t('Text to edit'),
     output: t('Output'),
+    copy: t('Copy'),
+    copied: t('Copied'),
     linesHint: t('Each line is one line of the list.'),
     showSource: t('Show in text editor'),
     lost: t('This text component was removed or can no longer be read. Fix it in the text editor to continue.'),

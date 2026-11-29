@@ -108,5 +108,7 @@
   "Components": "컴포넌트",
   "Entity type": "엔티티 종류",
   "UUID": "UUID",
-  "Name": "이름"
+  "Name": "이름",
+  "Copy": "복사",
+  "Copied": "복사됨"
 }

@@ -185,6 +185,10 @@ export class TextPanel {
         if (message.revision === this.revision && this.found) this.setDraft(message.source ?? undefined);
         await this.save();
         break;
+      case 'copy':
+        await vscode.env.clipboard.writeText(message.text);
+        this.post({ type: 'copied' });
+        break;
       case 'showSource': {
         if (!this.document) return;
         const doc = this.document;

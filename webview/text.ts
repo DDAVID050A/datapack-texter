@@ -15,6 +15,7 @@ import { closeDialog, submitDialog } from './dialog.ts';
 import { activeMarks, clearFormatting, cssColor, formattingKeys, lineRuns, pasteProps, schema, setValue, toDoc, toggle, writeText } from './document.ts';
 import { el } from './dom.ts';
 import { eventRanges, setEvent, sharedEvent } from './eventCommands.ts';
+import { checkIcon, clipboardIcon } from './icons.ts';
 import { openEventDialog } from './eventDialog.ts';
 import { S } from './strings.ts';
 
@@ -150,6 +151,9 @@ const dot = el('span', { className: 'dot', role: 'img', title: S.unsaved, 'aria-
 const banner = el('div', { className: 'banner', role: 'status', hidden: true });
 const page = el('div', { className: 'page' });
 const linesHint = el('span', { className: 'hint', hidden: true }, S.linesHint);
+const copyButton = el('button', { type: 'button', className: 'copy', title: S.copy, 'aria-label': S.copy, onclick: () => vscode.postMessage({ type: 'copy', text: output.textContent ?? '' }) }, clipboardIcon());
+const copyStatus = el('span', { className: 'copied', role: 'status' });
+let copyTimer: number | undefined;
 const output = el('output', { tabIndex: 0, 'aria-label': S.output });
 const custom = el('input', {
   type: 'color', title: S.customColor, 'aria-label': S.customColor, value: '#ffffff',
@@ -237,7 +241,7 @@ const toolbar = el('div', { className: 'toolbar', role: 'toolbar', 'aria-label':
 
 document.getElementById('app')!.append(
   el('header', {}, title, dot, detail), toolbar, banner, page,
-  el('footer', {}, el('div', { className: 'label' }, S.output, linesHint), output));
+  el('footer', {}, el('div', { className: 'label' }, S.output, linesHint, copyStatus, copyButton), output));
 
 function content(): string {
   return write(view.state.doc);
@@ -305,6 +309,16 @@ function setBanner(text: string) {
 function show(message: ToTextWebview) {
   if (message.type === 'moved') {
     detail.textContent = message.detail;
+    return;
+  }
+  if (message.type === 'copied') {
+    copyButton.replaceChildren(checkIcon());
+    copyStatus.textContent = S.copied;
+    clearTimeout(copyTimer);
+    copyTimer = window.setTimeout(() => {
+      copyButton.replaceChildren(clipboardIcon());
+      copyStatus.textContent = '';
+    }, 1500);
     return;
   }
   if (message.type === 'conflict') {

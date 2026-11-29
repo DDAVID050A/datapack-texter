@@ -137,7 +137,11 @@ dialog .secondary:hover { background: var(--vscode-button-secondaryHoverBackgrou
 dialog .remove { margin-right: auto; }
 
 footer { flex: none; padding: 0 16px 14px; }
-.label { margin-bottom: 4px; color: var(--vscode-descriptionForeground); }
+.label { display: flex; align-items: center; min-height: 24px; margin-bottom: 4px; color: var(--vscode-descriptionForeground); }
+.copied { margin-left: auto; padding-right: 6px; }
+.copy { width: 28px; height: 28px; padding: 3px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--vscode-foreground); }
+.copy svg { display: block; width: 20px; height: 20px; }
+.copy:hover { background: var(--vscode-toolbar-hoverBackground); }
 output {
   display: block; max-height: 32vh; overflow: auto; padding: 8px 10px; border-radius: 3px; user-select: text;
   background: var(--vscode-textCodeBlock-background); font: var(--vscode-editor-font-size) / 1.5 var(--vscode-editor-font-family);

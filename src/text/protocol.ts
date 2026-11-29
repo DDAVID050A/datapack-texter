@@ -29,6 +29,7 @@ export type ToTextWebview =
   | { type: 'state'; state: TextState }
   /** The component was written to the file as this (on one line). */
   | { type: 'saved'; source: string }
+  | { type: 'copied' }
   | { type: 'conflict' }
   /** The component is gone from the file or no longer readable. */
   | { type: 'lost' };
@@ -38,4 +39,5 @@ export type FromTextWebview =
   /** The page's content, on one line; null when it is the same as in the file. */
   | { type: 'draft'; revision: number; source: string | null }
   | { type: 'save'; revision: number; source: string | null }
+  | { type: 'copy'; text: string }
   | { type: 'showSource' };

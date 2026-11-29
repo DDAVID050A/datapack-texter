@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.9
+
+- Added a button that copies the output.
+
 ## 0.0.8
 
 - Hover events are now marked above the text, so they no longer overlap the mark of a click event below it.

@@ -1,0 +1,15 @@
+node_modules/**
+src/**
+webview/**
+test/**
+sample/**
+.vscode/**
+esbuild.mjs
+tsconfig.json
+**/*.map
+.gitignore
+tools/**
+dist/test/**
+dist/*.test.cjs
+*.gif
+*.mp4

@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fromLines, fromRuns, linesToRuns, toRuns } from '../src/text/component.ts';
+import { KINDS, contentLabel, readContent, writeContent, type Kind, type Values } from '../src/text/contents.ts';
+import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
+import { parseValue } from '../src/text/snbt.ts';
+
+const runs = (s: string) => toRuns(parseValue(s).value);
+const round = (s: string) => fromRuns(runs(s));
+
+test('the requested output format', () => {
+  assert.equal(
+    fromRuns([{ text: 'abc', style: {} }, { text: 'de', style: { bold: true } }, { text: 'fgh', style: {} }]),
+    '["",{"text":"abc"},{"text":"de","bold":true},{"text":"fgh"}]');
+  const same = '["",{"text":"abc"},{"text":"de","bold":true},{"text":"fgh"}]';
+  assert.equal(round(same), same);
+});
+
+test('simple shapes', () => {
+  assert.equal(round('"hi"'), '["",{"text":"hi"}]');
+  assert.equal(round('""'), '[""]');
+  assert.equal(round('{"text":""}'), '[""]');
+  assert.equal(round('["a","b"]'), '["",{"text":"ab"}]');
+  assert.equal(round('"a\\n\\"b\\" 한글"'), '["",{"text":"a\\n\\"b\\" 한글"}]');
+});
+
+test('inheritance is resolved', () => {
+  assert.equal(round('[{"text":"a","color":"red"},"b",{"text":"c","color":"blue"},"d"]'),
+    '["",{"text":"ab","color":"red"},{"text":"c","color":"blue"},{"text":"d","color":"red"}]');
+  assert.equal(round('{"text":"a","bold":true,"extra":[{"text":"b","bold":false},{"text":"c","italic":true},"d"]}'),
+    '["",{"text":"a","bold":true},{"text":"b"},{"text":"c","bold":true,"italic":true},{"text":"d","bold":true}]');
+  // Children of "extra" do not inherit from each other.
+  assert.equal(round('{"text":"","extra":[{"text":"a","bold":true},"b"]}'), '["",{"text":"a","bold":true},{"text":"b"}]');
+  // A nested list's style stays inside it.
+  assert.equal(round('["",[{"text":"a","bold":true},"b"],"c"]'), '["",{"text":"ab","bold":true},{"text":"c"}]');
+});
+
+test('everything that is not formatting survives', () => {
+  for (const s of [
+    '["",{"selector":"@p","color":"red"},{"text":" x"}]',
+    '{"translate":"a.b","with":["x",{"text":"y","bold":true}]}',
+    '{"score":{"name":"@s","objective":"k"},"bold":true}',
+    '{"text":"a","clickEvent":{"action":"run_command","value":"/say hi"}}',
+    '{"text":"a","hover_event":{"action":"show_text","value":["",{"text":"z"}]}}',
+    '{"text":"a","shadow_color":-12345678901}',
+    '{"text":"a","font":"minecraft:alt","insertion":"b"}',
+  ]) assert.equal(round(s), s.startsWith('[') ? s : `["",${s}]`);
+});
+
+test('SNBT input', () => {
+  assert.equal(round(`{text:'it\\'s "ok"',bold:1b,italic:0b,color:red}`), '["",{"text":"it\'s \\"ok\\"","bold":true,"color":"red"}]');
+  assert.equal(round(`[{text:a},'b',]`), '["",{"text":"ab"}]');
+  assert.equal(round(String.raw`"\x41B\U0001F600"`), '["",{"text":"AB😀"}]');
+});
+
+test('content forms write the documented shapes', () => {
+  const cases: [Kind, Values, string][] = [
+    ['Translate', { translate: 'a.b', fallback: 'F', with: 'x\n{"text":"y","bold":true}\n{oops' }, '"translate":"a.b","fallback":"F","with":["x",{"text":"y","bold":true},"{oops"]'],
+    ['Score', { 'score.name': '@s', 'score.objective': 'k' }, '"score":{"name":"@s","objective":"k"}'],
+    ['Selector', { selector: '@a', separator: ' / ' }, '"selector":"@a","separator":" / "'],
+    ['Keybind', { keybind: 'key.jump' }, '"keybind":"key.jump"'],
+    ['Block', { block: '~ ~ ~', nbt: 'Items[0]', interpret: true, plain: false, separator: '' }, '"block":"~ ~ ~","nbt":"Items[0]","interpret":true'],
+    ['Entity', { entity: '@s', nbt: 'Health', interpret: false, plain: true, separator: '{"text":","}' }, '"entity":"@s","nbt":"Health","plain":true,"separator":{"text":","}'],
+    ['Storage', { storage: 'a:b', nbt: 'c', interpret: false, plain: false, separator: '' }, '"storage":"a:b","nbt":"c"'],
+    ['Atlas', { sprite: 'block/stone', atlas: '' }, '"object":"atlas","sprite":"block/stone"'],
+    ['Player', { player: 'Steve', hat: false }, '"object":"player","player":"Steve","hat":false'],
+  ];
+  for (const [kind, values, source] of cases) {
+    assert.equal(writeContent(kind, values), source);
+    const read = readContent(source)!;
+    assert.equal(read.kind, kind);
+    assert.equal(writeContent(read.kind, read.values, source), source, 'reading and writing changes nothing');
+    assert.ok(contentLabel(source).startsWith(kind));
+  }
+  assert.equal(cases.length, Object.keys(KINDS).length);
+});
+
+test('editing keeps what the form does not show', () => {
+  const edit = (source: string, change: Values) => {
+    const { kind, values } = readContent(source)!;
+    return writeContent(kind, { ...values, ...change }, source);
+  };
+  assert.equal(edit('"type":"score","score":{"name":"@s","objective":"k","value":"5"}', { 'score.name': '@p' }),
+    '"score":{"value":"5","name":"@p","objective":"k"},"type":"score"');
+  assert.equal(edit('"nbt":"a","source":"storage","storage":"x:y"', { nbt: 'b' }), '"storage":"x:y","nbt":"b","source":"storage"');
+  assert.equal(edit('"player":{"name":"A","id":[I;1,2,3,4]}', { hat: false }), '"object":"player","player":{"name":"A","id":[I;1,2,3,4]},"hat":false');
+  assert.equal(edit('"translate":"a","with":["","{\\"b\\":1}"]', { fallback: '' }), '"translate":"a","with":["","{\\"b\\":1}"]');
+  assert.equal(readContent('"mystery":1'), undefined);
+});
+
+test('lists of lines', () => {
+  assert.equal(fromLines([[{ text: 'a', style: {} }], [], [{ text: 'b', style: { bold: true } }]]), '[["",{"text":"a"}],[""],["",{"text":"b","bold":true}]]');
+  assert.equal(fromLines([[]]), '[]');
+  assert.deepEqual(linesToRuns(parseValue('[["",{"text":"a"}],"b"]').value).map(r => r.text), ['a', '\n', 'b']);
+});
+
+test('shadow colors', () => {
+  assert.equal(writeShadow({ color: '#ff0000', alpha: 255 }), '-65536');
+  assert.equal(writeShadow({ color: '#00ff00', alpha: 127 }), String(0x7f00ff00));
+  for (const c of [{ color: '#000000', alpha: 255 }, { color: '#12ab0f', alpha: 3 }, { color: '#ffffff', alpha: 128 }]) {
+    assert.deepEqual(readShadow(writeShadow(c)), c);
+  }
+  assert.equal(readShadow(NO_SHADOW)!.alpha, 0);
+  assert.deepEqual(readShadow('[1.0f,0,0.5d,1]'), { color: '#ff0080', alpha: 255 });
+  assert.deepEqual(readShadow('4294901760'), { color: '#ff0000', alpha: 255 });
+  assert.equal(readShadow('"red"'), undefined);
+  assert.equal(readShadow('[1,2]'), undefined);
+
+  const styled = '["",{"text":"a","color":"red","shadow_color":-65536},{"text":"b","shadow_color":0},{"text":"c"}]';
+  assert.equal(round(styled), styled);
+  assert.equal(round('[{"text":"a","shadow_color":-65536},"b"]'), '["",{"text":"ab","shadow_color":-65536}]');
+  assert.equal(round('{"selector":"@s","shadow_color":[1f,0f,0f,1f]}'), '["",{"selector":"@s","shadow_color":[1f,0f,0f,1f]}]');
+});

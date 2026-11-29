@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:set_lore",
+  "lore": [
+    [
+      "",
+      {
+        "text": "first line"
+      }
+    ],
+    [
+      "",
+      {
+        "text": "second "
+      },
+      {
+        "text": "line",
+        "color": "gold"
+      }
+    ]
+  ],
+  "mode": "replace_all"
+}

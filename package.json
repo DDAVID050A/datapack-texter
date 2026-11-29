@@ -1,0 +1,118 @@
+{
+  "name": "datapack-texter",
+  "displayName": "%ext.name%",
+  "description": "%ext.description%",
+  "version": "0.0.3",
+  "publisher": "ddavid050a",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DDAVID050A/datapack-texter.git"
+  },
+  "icon": "icon.png",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "l10n": "./l10n",
+  "activationEvents": [
+    "onLanguage:json",
+    "onLanguage:jsonc",
+    "onLanguage:mcfunction"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "json",
+        "extensions": [
+          ".mcmeta"
+        ]
+      },
+      {
+        "id": "mcfunction",
+        "aliases": [
+          "Minecraft Function"
+        ],
+        "extensions": [
+          ".mcfunction"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "datapackTexter.editTextComponent",
+        "title": "%cmd.editText%",
+        "category": "Datapack Texter"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "datapackTexter.editTextComponent",
+          "group": "1_modification",
+          "when": "resourceExtname =~ /^[.](mcfunction|json|mcmeta)$/"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "datapackTexter.editTextComponent",
+          "when": "resourceExtname =~ /^[.](mcfunction|json|mcmeta)$/"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Datapack Texter",
+      "properties": {
+        "datapackTexter.textEditor.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.text.window%",
+            "%cfg.text.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.text%"
+        },
+        "datapackTexter.minecraftVersion": {
+          "type": "string",
+          "enum": [
+            "26.3"
+          ],
+          "default": "26.3",
+          "description": "%cfg.version%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "check": "tsc --noEmit",
+    "test": "esbuild test/text.test.ts test/detect.test.ts --bundle --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs",
+    "update-definitions": "node tools/update-definitions.mjs",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "jsonc-parser": "^3.3.1",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.2",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.44.0",
+    "typescript": "^5.9.3"
+  }
+}

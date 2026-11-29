@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:set_lore",
+  "lore": [
+    [
+        "",
+        {
+            "text": "acfadfsadfasdf"
+        }
+    ],
+    [
+      "",
+      {
+        "text": "text"
+      },
+      {
+        "text": "hello"
+      }
+    ]
+  ],
+  "mode": "replace_all"
+}

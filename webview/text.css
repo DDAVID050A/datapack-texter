@@ -1,0 +1,129 @@
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; }
+body {
+  margin: 0; padding: 0;
+  color: var(--vscode-foreground); background: var(--vscode-editor-background);
+  font: var(--vscode-font-weight) var(--vscode-font-size) var(--vscode-font-family);
+}
+#app { display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+
+header { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 8px; min-width: 0; }
+h1 { margin: 0; font-size: 1.25em; font-weight: 600; }
+.detail {
+  min-width: 0; padding: 0; border: 0; background: none; color: var(--vscode-descriptionForeground);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dot { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--vscode-foreground); }
+.tool.save:not(:disabled) { color: var(--vscode-button-foreground); background: var(--vscode-button-background); padding: 0 12px; }
+.tool.save:not(:disabled):hover { background: var(--vscode-button-hoverBackground); }
+.tool.save { padding: 0 12px; }
+.detail:hover { text-decoration: underline; color: var(--vscode-textLink-foreground); }
+
+.toolbar {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0 16px 10px;
+  border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-contrastBorder, transparent));
+}
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.tool { min-width: 28px; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: 3px; background: none; }
+.tool:hover { background: var(--vscode-toolbar-hoverBackground); }
+.tool:disabled { opacity: .35; cursor: default; background: none; }
+.tool[aria-pressed=true] {
+  background: var(--vscode-inputOption-activeBackground); color: var(--vscode-inputOption-activeForeground);
+  border-color: var(--vscode-inputOption-activeBorder, transparent);
+}
+.tool.bold { font-weight: 700; }
+.tool.italic { font-style: italic; }
+.tool.underlined { text-decoration: underline; }
+.tool.strikethrough { text-decoration: line-through; }
+.colors { gap: 4px; }
+.swatch { width: 22px; height: 22px; padding: 0; border: 1px solid var(--vscode-contrastBorder, rgba(128, 128, 128, .5)); border-radius: 3px; }
+.swatch[aria-pressed=true], input[type=color].active { outline: 2px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.swatch.none { background: linear-gradient(to top right, #fff 46%, #e33 46% 54%, #fff 54%); }
+.swatch.default { background: #313338; color: #fff; text-shadow: 2px 2px 0 #000; }
+.swatch.default::before { content: 'A'; font-weight: 700; }
+.opacity {
+  width: 56px; height: 24px; padding: 0 4px; font: inherit; border-radius: 2px;
+  color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent));
+}
+input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; border: 0; background: none; cursor: pointer; }
+
+.banner {
+  margin: 10px 16px 0; padding: 8px 10px; border-radius: 2px;
+  background: var(--vscode-inputValidation-warningBackground); border: 1px solid var(--vscode-inputValidation-warningBorder);
+  color: var(--vscode-inputValidation-warningForeground, inherit);
+}
+
+/* The page is dark in every theme because the game's default text is white. */
+.page { flex: 1; min-height: 80px; margin: 16px; overflow: auto; border-radius: 3px; background: #313338; color: #fff; cursor: text; }
+.lost .page { opacity: .5; }
+.ProseMirror {
+  min-height: 100%; padding: 20px 24px; outline: none; font-size: 18px; line-height: 1.5;
+  white-space: pre-wrap; white-space: break-spaces; overflow-wrap: anywhere; caret-color: #fff; font-variant-ligatures: none;
+}
+.page:focus-within { box-shadow: 0 0 0 1px var(--vscode-focusBorder); }
+.ProseMirror p { margin: 0; }
+/* A line started with Enter stands further apart than one that only wrapped. */
+.ProseMirror p + p { margin-top: .9em; }
+.ProseMirror ::selection { background: #3a6ea5; }
+.obfuscated { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .22) 0 2px, transparent 2px 5px); border-radius: 2px; }
+.rest { border-bottom: 1px dotted #8ab4f8; }
+.atom {
+  /* Moves to the next line as a whole; only one wider than the page breaks inside. */
+  display: inline-block; max-width: 100%; line-height: 1.35; vertical-align: baseline;
+  padding: 1px 7px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 9px; background: rgba(255, 255, 255, .1); font-size: .85em;
+}
+/* Lines do not reach into an inline block by themselves. */
+u .atom { text-decoration: underline; }
+s .atom { text-decoration: line-through; }
+u s .atom, s u .atom { text-decoration: underline line-through; }
+.ProseMirror-selectednode { outline: 2px solid #8ab4f8; }
+img.ProseMirror-separator { display: inline !important; border: none !important; margin: 0 !important; width: 1px; }
+
+.grouplabel { margin-right: 4px; color: var(--vscode-descriptionForeground); }
+.insert { gap: 4px; }
+.insert .tool { border-color: var(--vscode-panel-border, rgba(128, 128, 128, .4)); }
+
+dialog {
+  width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px 18px; border-radius: 5px;
+  color: var(--vscode-foreground); background: var(--vscode-editorWidget-background);
+  border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
+}
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog form { display: flex; flex-direction: column; gap: 10px; }
+dialog h2 { margin: 0; font-size: 1.15em; font-weight: 600; }
+dialog .note { margin: 0; color: var(--vscode-descriptionForeground); }
+dialog label { display: flex; flex-direction: column; gap: 4px; }
+dialog label b { color: var(--vscode-errorForeground); font-weight: 400; }
+dialog label.check { flex-direction: row; align-items: center; gap: 8px; }
+dialog input[type=text], dialog textarea {
+  width: 100%; padding: 4px 8px; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent)); border-radius: 2px; resize: vertical;
+}
+.hint { margin-left: 10px; }
+.choices {
+  height: 200px; overflow-y: auto; overscroll-behavior: contain; border-radius: 2px;
+  background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent));
+}
+.choice { padding: 3px 8px; cursor: pointer; }
+.choice:hover { background: var(--vscode-list-hoverBackground); }
+.choice[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+dialog ::placeholder { color: var(--vscode-input-placeholderForeground); }
+dialog input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--vscode-button-background); }
+dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+dialog .buttons button { height: 28px; padding: 0 14px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; }
+dialog .primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+dialog .primary:hover { background: var(--vscode-button-hoverBackground); }
+dialog .secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+dialog .secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+dialog .remove { margin-right: auto; }
+
+footer { flex: none; padding: 0 16px 14px; }
+.label { margin-bottom: 4px; color: var(--vscode-descriptionForeground); }
+output {
+  display: block; max-height: 32vh; overflow: auto; padding: 8px 10px; border-radius: 3px; user-select: text;
+  background: var(--vscode-textCodeBlock-background); font: var(--vscode-editor-font-size) / 1.5 var(--vscode-editor-font-family);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}

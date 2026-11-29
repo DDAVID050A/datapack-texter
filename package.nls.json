@@ -1,0 +1,9 @@
+{
+  "ext.name": "Datapack Texter",
+  "ext.description": "Edit the text components of Minecraft datapacks like a document.",
+  "cmd.editText": "Edit Text Component",
+  "cfg.text": "Where the text component editor opens.",
+  "cfg.text.window": "In a new window.",
+  "cfg.text.beside": "Beside the text editor.",
+  "cfg.version": "The Minecraft version you are making a datapack for."
+}

@@ -1,0 +1,293 @@
+import * as vscode from 'vscode';
+import { webviewHtml } from '../webviewHtml.ts';
+import { linesToRuns, toRuns } from './component.ts';
+import type { Found } from './detect.ts';
+import { layOut, type Layout } from './format.ts';
+import type { FromTextWebview, ToTextWebview } from './protocol.ts';
+import { parseValue } from './snbt.ts';
+import { textStrings } from './strings.ts';
+
+/** The floating editor window. Follows one component of one document as both change. */
+export class TextPanel {
+  private readonly panel: vscode.WebviewPanel;
+  private readonly subscriptions: vscode.Disposable[] = [];
+  private readonly disposed = new vscode.EventEmitter<void>();
+  readonly onDidDispose = this.disposed.event;
+
+  private document?: vscode.TextDocument;
+  private found?: Found;
+  private lastLabel = '';
+  /** Component text as last read from or written to the document. */
+  private source = '';
+  private start = 0;
+  private revision = 0;
+  private ready = false;
+  private opened = false;
+  private closed = false;
+  /** Unsaved content, on one line. Reaches the file only when saved. */
+  private draft?: string;
+  private conflict = false;
+  /** Set while the component is deleted from the file: never mistake the next one for it. */
+  private deleted?: { at: number; inside: number };
+  private saving: Promise<unknown> = Promise.resolve();
+
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly keybinds: () => string[]) {
+    const dist = vscode.Uri.joinPath(extensionUri, 'dist');
+    this.panel = vscode.window.createWebviewPanel('datapackTexter.text', vscode.l10n.t('Text Component'), vscode.ViewColumn.Active, {
+      enableScripts: true,
+      retainContextWhenHidden: true,
+      localResourceRoots: [dist],
+    });
+    this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings());
+    this.subscriptions.push(
+      this.panel.webview.onDidReceiveMessage((m: FromTextWebview) => this.receive(m)),
+      vscode.workspace.onDidChangeTextDocument(e => { if (e.document === this.document) this.documentChanged(e.contentChanges); }),
+      vscode.workspace.onDidCloseTextDocument(d => { if (d === this.document) this.panel.dispose(); }),
+    );
+    this.panel.onDidDispose(() => {
+      this.closed = true;
+      vscode.Disposable.from(...this.subscriptions).dispose();
+      this.disposed.fire();
+      this.disposed.dispose();
+      // A closing panel cannot be held open, so ask afterwards.
+      void this.confirmLeave();
+    });
+  }
+
+  /** The editor's title, without the mark for unsaved changes. */
+  get title(): string {
+    return this.lastLabel + ' - ' + (this.document?.uri.path.split('/').pop() ?? '');
+  }
+
+  reveal() { this.panel.reveal(undefined, false); }
+
+  /** Closes without asking. */
+  dispose() {
+    this.draft = undefined;
+    this.panel.dispose();
+  }
+
+  open(document: vscode.TextDocument, found: Found) {
+    this.document = document;
+    this.setDraft(undefined);
+    this.deleted = undefined;
+    this.opened = true;
+    this.load(found);
+  }
+
+  isShowing(document: vscode.TextDocument, found: Found): boolean {
+    return this.document === document && this.found?.start === found.start;
+  }
+
+  /** Asks what to do with unsaved content. Returns false to stay. */
+  async confirmLeave(): Promise<boolean> {
+    if (this.draft === undefined) return true;
+    const save = { title: vscode.l10n.t('Save') };
+    const discard = { title: vscode.l10n.t("Don't Save"), isCloseAffordance: true };
+    const cancel = { title: vscode.l10n.t('Cancel'), isCloseAffordance: true };
+    const closed = this.closed;
+    const answer = await vscode.window.showWarningMessage(
+      vscode.l10n.t('Save the changes to the text component "{0}"?', this.lastLabel),
+      { modal: true, detail: vscode.l10n.t('Your changes will be lost if you do not save them.') },
+      save, ...(closed ? [discard] : [{ ...discard, isCloseAffordance: false }, cancel]));
+    if (answer === save) {
+      if (await this.save()) return true;
+      void vscode.window.showErrorMessage(vscode.l10n.t('The text component could not be saved because it is no longer in the file.'));
+      return false;
+    }
+    if (answer?.title !== discard.title) return false;
+    this.setDraft(undefined);
+    return true;
+  }
+
+  private setDraft(draft: string | undefined) {
+    this.draft = draft;
+    if (draft === undefined) this.conflict = false;
+    this.updateTitle();
+  }
+
+  private updateTitle() {
+    if (this.closed || !this.document) return;
+    this.panel.title = (this.draft === undefined ? '' : '● ') + this.title;
+  }
+
+  private load(found: Found) {
+    const doc = this.document!;
+    this.found = found;
+    this.lastLabel = found.label;
+    this.start = found.start;
+    this.source = doc.getText().slice(found.start, found.end);
+    this.revision++;
+    this.updateTitle();
+    this.sendState();
+  }
+
+  private post(message: ToTextWebview) {
+    if (this.ready && !this.closed) void this.panel.webview.postMessage(message);
+  }
+
+  private sendState() {
+    if (!this.document || !this.found?.runs) return this.post({ type: 'lost' });
+    this.post({
+      type: 'state',
+      state: {
+        revision: this.revision,
+        title: this.found.label,
+        detail: this.detail(),
+        runs: this.found.runs,
+        layout: this.layout(),
+        lines: this.found.lines,
+        keybinds: this.keybinds(),
+        source: this.shownSource(),
+        opened: this.opened,
+        draft: this.draft === undefined ? undefined : (this.found.lines ? linesToRuns : toRuns)(parseValue(this.draft).value),
+        conflict: this.conflict,
+      },
+    });
+    if (this.ready) this.opened = false;
+  }
+
+  private detail(): string {
+    const doc = this.document!;
+    return `${vscode.workspace.asRelativePath(doc.uri)}:${doc.positionAt(this.start).line + 1}`;
+  }
+
+  private layout(): Layout {
+    if (this.found!.inline) return { inline: true };
+    const doc = this.document!;
+    const options = vscode.window.visibleTextEditors.find(e => e.document === doc)?.options;
+    const width = typeof options?.tabSize === 'number' ? options.tabSize : 2;
+    const line = doc.lineAt(doc.positionAt(this.start).line).text;
+    return {
+      inline: false,
+      indent: options?.insertSpaces === false ? '\t' : ' '.repeat(width),
+      base: /^\s*/.exec(line)![0],
+      eol: doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n',
+    };
+  }
+
+  private shownSource(): string {
+    const layout = this.layout();
+    return layout.inline ? this.source : this.source.replaceAll(layout.eol + layout.base, '\n');
+  }
+
+  private async receive(message: FromTextWebview) {
+    switch (message.type) {
+      case 'ready':
+        // Also sent again when the page reloads, as happens on moving between windows.
+        this.ready = true;
+        this.sendState();
+        break;
+      case 'draft':
+        if (message.revision === this.revision && this.found) this.setDraft(message.source ?? undefined);
+        break;
+      case 'save':
+        if (message.revision === this.revision && this.found) this.setDraft(message.source ?? undefined);
+        await this.save();
+        break;
+      case 'showSource': {
+        if (!this.document) return;
+        const doc = this.document;
+        const range = new vscode.Range(doc.positionAt(this.start), doc.positionAt(this.start + this.source.length));
+        const visible = vscode.window.visibleTextEditors.find(e => e.document === doc);
+        await vscode.window.showTextDocument(doc, { viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One, selection: range });
+      }
+    }
+  }
+
+  /** Writes the draft into the file and saves the file. */
+  private save(): Promise<boolean> {
+    const result = this.saving.then(() => this.write());
+    this.saving = result.catch(() => {});
+    return result;
+  }
+
+  private async write(): Promise<boolean> {
+    if (!this.document) return false;
+    if (this.document.isClosed) {
+      // Its tab was closed; bring the file back and find the component again.
+      this.document = await vscode.workspace.openTextDocument(this.document.uri);
+      this.reload();
+    }
+    const doc = this.document;
+    const draft = this.draft;
+    if (draft !== undefined) {
+      if (!this.found) return false;
+      const text = layOut(draft, this.layout());
+      const previous = this.source;
+      if (text !== previous) {
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(doc.uri, new vscode.Range(doc.positionAt(this.start), doc.positionAt(this.start + previous.length)), text);
+        this.source = text; // so our own change event is recognised
+        if (!(await vscode.workspace.applyEdit(edit))) {
+          this.source = previous;
+          return false;
+        }
+      }
+      // More may have been typed meanwhile.
+      if (this.draft === draft) this.setDraft(undefined);
+      this.conflict = false;
+      this.post({ type: 'saved', source: draft });
+    }
+    return doc.save();
+  }
+
+  private documentChanged(changes: readonly vscode.TextDocumentContentChangeEvent[]) {
+    if (!changes.length) return;
+    let start = this.start;
+    const end = start + this.source.length;
+    for (const c of changes) {
+      if (this.deleted) {
+        // Put back, by undo for example.
+        const { at, inside } = this.deleted;
+        if (c.rangeOffset === at && c.text.startsWith(this.source, inside)) {
+          this.deleted = undefined;
+          start = at + inside;
+        }
+        continue;
+      }
+      if (c.text === '' && end > start && c.rangeOffset <= this.start && c.rangeOffset + c.rangeLength >= end) {
+        this.deleted = { at: c.rangeOffset, inside: this.start - c.rangeOffset };
+        continue;
+      }
+      if (c.rangeOffset + c.rangeLength <= this.start && c.rangeOffset < this.start) start += c.text.length - c.rangeLength;
+    }
+    this.start = start;
+    this.reload();
+  }
+
+  private reload() {
+    const text = this.document!.getText();
+    const all = this.find(this.document!);
+    // Prefer the exact spot; otherwise the same thing in the command around it (its target may have been edited).
+    const label = this.found?.label ?? this.lastLabel;
+    const near = all.filter(f => f.label === label && f.lineStart <= this.start && this.start <= f.lineEnd);
+    const found = this.deleted ? undefined : all.find(f => f.start === this.start) ?? near.sort((a, b) => Math.abs(a.start - this.start) - Math.abs(b.start - this.start))[0];
+    if (!found?.runs) {
+      if (this.found) {
+        this.found = undefined;
+        this.revision++;
+        this.post({ type: 'lost' });
+      }
+      return;
+    }
+    if (this.found && this.draft !== undefined && text.slice(found.start, found.end) !== this.source) {
+      // Keep what is being written; saving replaces the new text.
+      this.found = found;
+      this.start = found.start;
+      this.source = text.slice(found.start, found.end);
+      this.conflict = true;
+      this.post({ type: 'moved', detail: this.detail() });
+      this.post({ type: 'conflict' });
+      return;
+    }
+    const same = this.found && text.slice(found.start, found.end) === this.source;
+    if (same) {
+      this.start = found.start;
+      this.found = found;
+      this.post({ type: 'moved', detail: this.detail() });
+    } else {
+      this.load(found);
+    }
+  }
+}

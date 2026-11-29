@@ -13,3 +13,4 @@ dist/test/**
 dist/*.test.cjs
 *.gif
 *.mp4
+.github/**

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.14
+
+- The editor window is maximized sooner: 0.2 seconds after it appears. The setting `datapackTexter.maximizeDelay` changes this from 0.1 to 1.5 seconds.
+
 ## 0.0.13
 
 - Each text component now opens in its own tab of the editor window, instead of replacing the one before.

@@ -49,6 +49,7 @@ Command storage, function arguments, NBT path filters and commands inside string
 | `datapackTexter.minecraftVersion` | The Minecraft version you are making a datapack for (currently 26.3) |
 | `datapackTexter.textEditor.openIn` | Open the editor in a new window or beside the text editor |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
+| `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
 
 ## Notes
 
@@ -100,6 +101,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 | `datapackTexter.minecraftVersion` | 데이터팩을 만들 마인크래프트 버전 (현재 26.3) |
 | `datapackTexter.textEditor.openIn` | 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
+| `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |
 
 ### 알아둘 점
 

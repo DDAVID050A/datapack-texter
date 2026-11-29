@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "0.0.13",
+  "version": "0.0.14",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -112,6 +112,13 @@
           "maximum": 16,
           "scope": "resource",
           "description": "%cfg.tabSize%"
+        },
+        "datapackTexter.maximizeDelay": {
+          "type": "number",
+          "default": 0.2,
+          "minimum": 0.1,
+          "maximum": 1.5,
+          "description": "%cfg.maximizeDelay%"
         }
       }
     }

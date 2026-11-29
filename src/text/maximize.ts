@@ -8,6 +8,7 @@ import path from 'node:path';
 export class Maximizer {
   private readonly pid = process.platform === 'win32' ? Number(process.env.VSCODE_PID) : NaN;
   private helper?: ChildProcess;
+  private ready = false;
 
   /** Starts the helper, which takes a second or two, before it is needed. */
   warm() {
@@ -15,9 +16,11 @@ export class Maximizer {
     const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const helper = spawn(powershell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script(this.pid), 'utf16le').toString('base64')], {
       windowsHide: true,
-      stdio: ['pipe', 'ignore', 'ignore'],
+      stdio: ['pipe', 'pipe', 'ignore'],
     });
     this.helper = helper;
+    this.ready = false;
+    helper.stdout!.once('data', () => { if (this.helper === helper) this.ready = true; });
     // Cosmetic only: without PowerShell the window simply stays as it is.
     const gone = () => { if (this.helper === helper) this.helper = undefined; };
     helper.on('error', gone);
@@ -25,15 +28,17 @@ export class Maximizer {
     helper.stdin!.on('error', () => {});
   }
 
-  /** Call right before opening a window, so that it can be told from the others. */
-  windowOpening() {
-    this.send('open');
+  /**
+   * Call right before opening a window: it is maximized this many milliseconds after it appears,
+   * without waiting for VS Code to finish opening it.
+   */
+  windowOpening(delay: number) {
+    this.warm();
+    // Started too late to tell the new window from the others; maximize() finds it by its title.
+    if (this.ready) this.send('open ' + Math.round(delay));
   }
 
-  /**
-   * Maximizes the window opened since windowOpening(), or else the one maximized last.
-   * The title is only used when neither can be found.
-   */
+  /** Maximizes the window maximized last, or else the one with this title. */
   maximize(title: string) {
     this.send('max ' + Buffer.from(title, 'utf8').toString('base64'));
   }
@@ -73,31 +78,53 @@ function Get-Windows {
 }
 function Find-Window($title) {
   $windows = @(Get-Windows)
-  if ($null -ne $script:before) {
-    foreach ($h in $windows) { if ($script:before -notcontains $h) { return $h } }
-  } elseif ($windows -contains $script:last) { return $script:last }
+  if ($windows -contains $script:last) { return $script:last }
   foreach ($h in $windows) {
     $text = New-Object Text.StringBuilder 1024
     [void]$w::GetWindowTextW($h, $text, 1024)
     if ($text.ToString().IndexOf($title, [StringComparison]::Ordinal) -ge 0) { return $h }
   }
 }
-$before = $null
+# Until it has stayed maximized for a moment: VS Code may still be placing a new window.
+function Set-Maximized($h) {
+  $done = 0
+  for ($i = 0; $i -lt 40 -and $done -lt 6; $i++) {
+    if ($w::IsZoomed($h)) { $done++ } else { $done = 0; [void]$w::ShowWindowAsync($h, 3) }
+    Start-Sleep -Milliseconds 50
+  }
+}
 $last = [IntPtr]::Zero
+[void]@(Get-Windows)
+[Console]::Out.WriteLine('ready')
 # Ends by itself when VS Code closes the pipe.
 while ($line = [Console]::In.ReadLine()) {
-  if ($line -eq 'open') { $before = @(Get-Windows); continue }
-  $title = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($line.Substring(4)))
-  $done = 0
-  # Until it has stayed maximized for a moment: VS Code may still be placing a new window.
-  for ($i = 0; $i -lt 60 -and $done -lt 5; $i++) {
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  $name, $value = $line.Split(' ')
+  if ($name -eq 'open') {
+    $before = @(Get-Windows)
+    $last = [IntPtr]::Zero
+    while ($clock.ElapsedMilliseconds -lt 4000) {
+      $h = @(Get-Windows) | Where-Object { $before -notcontains $_ } | Select-Object -First 1
+      if ($null -ne $h) {
+        $last = $h
+        # Noticing the window and maximizing it take about this long.
+        Start-Sleep -Milliseconds ([Math]::Max(0, [int]$value - 45))
+        Set-Maximized $h
+        break
+      }
+      Start-Sleep -Milliseconds 10
+    }
+    continue
+  }
+  $title = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($value))
+  while ($clock.ElapsedMilliseconds -lt 3000) {
     $h = Find-Window $title
     if ($null -ne $h) {
       $last = $h
-      if ($w::IsZoomed($h)) { $done++ } else { $done = 0; [void]$w::ShowWindowAsync($h, 3) }
+      Set-Maximized $h
+      break
     }
     Start-Sleep -Milliseconds 50
   }
-  $before = $null
 }
 `;

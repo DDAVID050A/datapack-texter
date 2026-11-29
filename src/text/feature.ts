@@ -160,7 +160,7 @@ class TextFeature implements vscode.Disposable {
       return;
     }
     if (where === 'window') {
-      this.maximizer.windowOpening();
+      this.maximizer.windowOpening(maximizeDelay());
       await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
       // Keeps files opened meanwhile in the main window.
       await vscode.commands.executeCommand('workbench.action.lockEditorGroup');
@@ -219,6 +219,13 @@ class TextFeature implements vscode.Disposable {
       }
     }, 100);
   }
+}
+
+/** Milliseconds from when the window appears. */
+function maximizeDelay(): number {
+  const seconds = vscode.workspace.getConfiguration('datapackTexter').get<unknown>('maximizeDelay');
+  // settings.json is written by hand, so it may hold anything.
+  return typeof seconds === 'number' && seconds >= 0.1 && seconds <= 1.5 ? seconds * 1000 : 200;
 }
 
 /** Where the tabs of the editor are, if there are any. */

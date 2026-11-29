@@ -7,6 +7,7 @@ import type { FromTextWebview, ToTextWebview } from './protocol.ts';
 import { parseValue } from './snbt.ts';
 import { textStrings } from './strings.ts';
 
+export const VIEW_TYPE = 'datapackTexter.text';
 const TAB_SIZE = 'datapackTexter.tabSize';
 
 /** Spaces per level of indentation in JSON. */
@@ -16,7 +17,10 @@ function tabSize(uri: vscode.Uri): number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 16 ? value : 4;
 }
 
-/** The floating editor window. Follows one component of one document as both change. */
+/** One question at a time when several tabs close together. */
+let questions: Promise<unknown> = Promise.resolve();
+
+/** One tab of the editor window. Follows one component of one document as both change. */
 export class TextPanel {
   private readonly panel: vscode.WebviewPanel;
   private readonly subscriptions: vscode.Disposable[] = [];
@@ -40,9 +44,9 @@ export class TextPanel {
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
 
-  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly keybinds: () => string[]) {
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly keybinds: () => string[], column: vscode.ViewColumn) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
-    this.panel = vscode.window.createWebviewPanel('datapackTexter.text', vscode.l10n.t('Text Component'), vscode.ViewColumn.Active, {
+    this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, vscode.l10n.t('Text Component'), column, {
       enableScripts: true,
       retainContextWhenHidden: true,
       localResourceRoots: [dist],
@@ -50,7 +54,12 @@ export class TextPanel {
     this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings());
     this.subscriptions.push(
       this.panel.webview.onDidReceiveMessage((m: FromTextWebview) => this.receive(m)),
-      vscode.workspace.onDidChangeTextDocument(e => { if (e.document === this.document) this.documentChanged(e.contentChanges); }),
+      vscode.workspace.onDidChangeTextDocument(e => {
+        if (e.document.uri.toString() !== this.document?.uri.toString()) return;
+        // After its tab was closed, the file comes back as another document.
+        this.document = e.document;
+        this.documentChanged(e.contentChanges);
+      }),
       vscode.workspace.onDidChangeConfiguration(e => {
         if (this.found && e.affectsConfiguration(TAB_SIZE, this.document?.uri)) this.post({ type: 'layout', layout: this.layout() });
       }),
@@ -58,17 +67,19 @@ export class TextPanel {
     );
     this.panel.onDidDispose(() => {
       this.closed = true;
-      vscode.Disposable.from(...this.subscriptions).dispose();
       this.disposed.fire();
       this.disposed.dispose();
-      // A closing panel cannot be held open, so ask afterwards.
-      void this.confirmLeave();
+      // A closing panel cannot be held open, so ask afterwards. Until then it keeps following the file,
+      // which another tab may be saving to.
+      questions = questions.then(() => this.askToSave()).catch(console.error)
+        .finally(() => vscode.Disposable.from(...this.subscriptions).dispose());
     });
   }
 
   /** The editor's title, without the mark for unsaved changes. */
   get title(): string {
-    return this.lastLabel + ' - ' + (this.document?.uri.path.split('/').pop() ?? '');
+    const doc = this.document;
+    return doc ? `${this.lastLabel} - ${doc.uri.path.split('/').pop()}:${doc.positionAt(this.start).line + 1}` : this.lastLabel;
   }
 
   reveal() { this.panel.reveal(undefined, false); }
@@ -88,28 +99,20 @@ export class TextPanel {
   }
 
   isShowing(document: vscode.TextDocument, found: Found): boolean {
-    return this.document === document && this.found?.start === found.start;
+    return this.document?.uri.toString() === document.uri.toString() && this.found?.start === found.start;
   }
 
-  /** Asks what to do with unsaved content. Returns false to stay. */
-  async confirmLeave(): Promise<boolean> {
-    if (this.draft === undefined) return true;
-    const save = { title: vscode.l10n.t('Save') };
-    const discard = { title: vscode.l10n.t("Don't Save"), isCloseAffordance: true };
-    const cancel = { title: vscode.l10n.t('Cancel'), isCloseAffordance: true };
-    const closed = this.closed;
+  /** Asks what to do with the unsaved content of a closed tab. */
+  private async askToSave() {
+    if (this.draft === undefined) return;
+    const save: vscode.MessageItem = { title: vscode.l10n.t('Save') };
     const answer = await vscode.window.showWarningMessage(
-      vscode.l10n.t('Save the changes to the text component "{0}"?', this.lastLabel),
+      vscode.l10n.t('Save the changes to the text component "{0}"?', this.title),
       { modal: true, detail: vscode.l10n.t('Your changes will be lost if you do not save them.') },
-      save, ...(closed ? [discard] : [{ ...discard, isCloseAffordance: false }, cancel]));
-    if (answer === save) {
-      if (await this.save()) return true;
+      save, { title: vscode.l10n.t("Don't Save"), isCloseAffordance: true });
+    if (answer === save && !(await this.save())) {
       void vscode.window.showErrorMessage(vscode.l10n.t('The text component could not be saved because it is no longer in the file.'));
-      return false;
     }
-    if (answer?.title !== discard.title) return false;
-    this.setDraft(undefined);
-    return true;
   }
 
   private setDraft(draft: string | undefined) {
@@ -276,7 +279,12 @@ export class TextPanel {
     // Prefer the exact spot; otherwise the same thing in the command around it (its target may have been edited).
     const label = this.found?.label ?? this.lastLabel;
     const near = all.filter(f => f.label === label && f.lineStart <= this.start && this.start <= f.lineEnd);
-    const found = this.deleted ? undefined : all.find(f => f.start === this.start) ?? near.sort((a, b) => Math.abs(a.start - this.start) - Math.abs(b.start - this.start))[0];
+    const nearest = (list: Found[]) => list.sort((a, b) => Math.abs(a.start - this.start) - Math.abs(b.start - this.start))[0];
+    const exact = all.find(f => f.start === this.start);
+    // With unsaved content, never take a different component for this one.
+    const found = this.deleted ? undefined
+      : exact && (this.draft === undefined || exact.label === label) ? exact
+      : nearest(near) ?? nearest(all.filter(f => f.label === label && text.slice(f.start, f.end) === this.source));
     if (!found?.runs) {
       if (this.found) {
         this.found = undefined;
@@ -291,6 +299,7 @@ export class TextPanel {
       this.start = found.start;
       this.source = text.slice(found.start, found.end);
       this.conflict = true;
+      this.updateTitle();
       this.post({ type: 'moved', detail: this.detail() });
       this.post({ type: 'conflict' });
       return;
@@ -299,6 +308,7 @@ export class TextPanel {
     if (same) {
       this.start = found.start;
       this.found = found;
+      this.updateTitle();
       this.post({ type: 'moved', detail: this.detail() });
     } else {
       this.load(found);

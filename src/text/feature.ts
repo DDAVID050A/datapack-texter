@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { definitionsFor, onDidChangeVersion } from './definitions.ts';
 import { detect, fileKind, type Found } from './detect.ts';
 import { Maximizer } from './maximize.ts';
-import { TextPanel } from './panel.ts';
+import { TextPanel, VIEW_TYPE } from './panel.ts';
 
 const SELECTOR: vscode.DocumentSelector = [{ language: 'mcfunction' }, { pattern: '**/*.{mcfunction,json,mcmeta}' }];
 const MAX_CLICK_DELAY = 250;
@@ -14,7 +14,9 @@ export function registerTextComponents(context: vscode.ExtensionContext) {
 }
 
 class TextFeature implements vscode.Disposable {
-  private panel?: TextPanel;
+  /** The tabs of the editor window, the one opened last at the end. */
+  private panels: TextPanel[] = [];
+  private opening: Promise<void> = Promise.resolve();
   /** Where a command last put the cursor, and whether the mouse had already selected up to there. */
   private lastJump?: { uri: string; offset: number; time: number };
   private lastMouseSelection?: { uri: string; offset: number };
@@ -31,6 +33,7 @@ class TextFeature implements vscode.Disposable {
     this.subscriptions.push(
       this.underline,
       vscode.commands.registerTextEditorCommand('datapackTexter.editTextComponent', e => this.openAtCursor(e)),
+      vscode.commands.registerCommand('datapackTexter.addTextComponent', () => this.pick()),
       vscode.window.onDidChangeTextEditorSelection(e => this.selectionChanged(e)),
       vscode.languages.registerDefinitionProvider(SELECTOR, { provideDefinition: (d, p) => this.definitionAsked(d, p) }),
       vscode.languages.registerHoverProvider(SELECTOR, { provideHover: (d, p) => this.hover(d, p) }),
@@ -47,7 +50,7 @@ class TextFeature implements vscode.Disposable {
   dispose() {
     clearTimeout(this.timer);
     this.maximizer.dispose();
-    this.panel?.dispose();
+    for (const panel of [...this.panels]) panel.dispose();
     vscode.Disposable.from(...this.subscriptions).dispose();
   }
 
@@ -120,7 +123,14 @@ class TextFeature implements vscode.Disposable {
     return new vscode.Hover(text, new vscode.Range(doc.positionAt(found.start), doc.positionAt(found.end)));
   }
 
-  private async open(doc: vscode.TextDocument, found: Found, editor?: vscode.TextEditor) {
+  /** One after the other, so that the second already finds the window of the first. */
+  private open(doc: vscode.TextDocument, found: Found, editor?: vscode.TextEditor): Promise<void> {
+    const result = this.opening.then(() => this.openNow(doc, found, editor));
+    this.opening = result.catch(console.error);
+    return result;
+  }
+
+  private async openNow(doc: vscode.TextDocument, found: Found, editor?: vscode.TextEditor) {
     if (!found.runs) {
       void vscode.window.showWarningMessage(vscode.l10n.t('This text component has a syntax error, so it cannot be opened in the editor.'));
       return;
@@ -132,27 +142,23 @@ class TextFeature implements vscode.Disposable {
       editor.selection = new vscode.Selection(start, start);
     }
     const where = vscode.workspace.getConfiguration('datapackTexter').get<string>('textEditor.openIn', 'window');
-    const current = this.panel;
-    if (current) {
-      if (!current.isShowing(doc, found)) {
-        if (!(await current.confirmLeave())) {
-          current.reveal();
-          if (where === 'window') this.maximizer.maximize(current.title);
-          return;
-        }
-        // Saving may have moved things around.
-        const again = this.at(doc, doc.offsetAt(doc.positionAt(found.start))) ?? this.find(doc).find(f => f.label === found.label);
-        if (!again?.runs) return;
-        current.open(doc, again);
-      }
-      current.reveal();
-      if (where === 'window') this.maximizer.maximize(current.title);
+    const showing = this.panels.find(p => p.isShowing(doc, found));
+    if (showing) {
+      showing.reveal();
+      if (where === 'window') this.maximizer.maximize(showing.title);
       return;
     }
-    const panel = new TextPanel(this.extensionUri, d => this.find(d), () => definitionsFor(this.extensionUri).definitions.keybinds);
-    this.panel = panel;
-    panel.onDidDispose(() => { if (this.panel === panel) this.panel = undefined; });
+    const column = editorColumn();
+    const panel = new TextPanel(this.extensionUri, d => this.find(d), () => definitionsFor(this.extensionUri).definitions.keybinds, column ?? vscode.ViewColumn.Active);
+    this.panels.push(panel);
+    panel.onDidDispose(() => { this.panels = this.panels.filter(p => p !== panel); });
     panel.open(doc, found);
+    if (column !== undefined) {
+      // Another tab beside the ones already open.
+      panel.reveal();
+      if (where === 'window') this.maximizer.maximize(panel.title);
+      return;
+    }
     if (where === 'window') {
       this.maximizer.windowOpening();
       await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
@@ -162,6 +168,39 @@ class TextFeature implements vscode.Disposable {
     } else {
       await vscode.commands.executeCommand('workbench.action.moveEditorToRightGroup');
     }
+  }
+
+  /** Offers every text component of the open files, for the + button. */
+  private async pick() {
+    interface Item extends vscode.QuickPickItem { doc?: vscode.TextDocument; found?: Found }
+    const items: Item[] = [];
+    for (const doc of await openDocuments()) {
+      const found = this.find(doc).filter(f => f.runs);
+      if (!found.length) continue;
+      items.push({ label: vscode.workspace.asRelativePath(doc.uri), kind: vscode.QuickPickItemKind.Separator });
+      for (const f of found) {
+        const open = this.panels.some(p => p.isShowing(doc, f));
+        items.push({
+          label: (open ? '$(check) ' : '') + f.label,
+          description: `${doc.uri.path.split('/').pop()}:${doc.positionAt(f.start).line + 1}`,
+          detail: preview(f),
+          doc, found: f,
+        });
+      }
+    }
+    if (!items.length) {
+      void vscode.window.showInformationMessage(vscode.l10n.t('There are no text components in the open files.'));
+      return;
+    }
+    const version = new Map(items.flatMap(i => (i.doc ? [[i.doc, i.doc.version] as const] : [])));
+    const item = await vscode.window.showQuickPick(items, {
+      placeHolder: vscode.l10n.t('Choose a text component to open in a new tab'), matchOnDescription: true, matchOnDetail: true,
+    });
+    if (!item?.doc || !item.found) return;
+    // The file may have changed while the list was open.
+    const found = version.get(item.doc) === item.doc.version ? item.found
+      : this.find(item.doc).find(f => f.label === item.found!.label && f.start === item.found!.start);
+    if (found) await this.open(item.doc, found);
   }
 
   // ---------- underline ----------
@@ -180,6 +219,37 @@ class TextFeature implements vscode.Disposable {
       }
     }, 100);
   }
+}
+
+/** Where the tabs of the editor are, if there are any. */
+function editorColumn(): vscode.ViewColumn | undefined {
+  const groups = vscode.window.tabGroups.all.filter(g => g.tabs.some(isEditorTab));
+  // Prefer one that shows an editor now.
+  return (groups.find(g => g.isActive && g.activeTab && isEditorTab(g.activeTab))
+    ?? groups.find(g => g.activeTab && isEditorTab(g.activeTab)) ?? groups[0])?.viewColumn;
+}
+
+function isEditorTab(tab: vscode.Tab): boolean {
+  // VS Code puts a prefix of its own before the type.
+  return tab.input instanceof vscode.TabInputWebview && tab.input.viewType.endsWith(VIEW_TYPE);
+}
+
+/** The documents of all text tabs, visible ones first. */
+async function openDocuments(): Promise<vscode.TextDocument[]> {
+  const uris = [
+    ...vscode.window.visibleTextEditors.map(e => e.document.uri),
+    ...vscode.window.tabGroups.all.flatMap(g => g.tabs).flatMap(t => (t.input instanceof vscode.TabInputText ? [t.input.uri] : [])),
+  ];
+  const unique = [...new Map(uris.map(u => [u.toString(), u])).values()].filter(u => /\.(mcfunction|json|mcmeta)$/.test(u.path));
+  const documents = await Promise.all(unique.map(async u => {
+    try { return await vscode.workspace.openTextDocument(u); } catch { return undefined; }
+  }));
+  return documents.filter(d => d !== undefined);
+}
+
+function preview(found: Found): string {
+  const text = (found.runs ?? []).map(r => r.text ?? '[…]').join('').replace(/\s+/g, ' ').trim();
+  return text.length > 80 ? text.slice(0, 80) + '…' : text;
 }
 
 function supported(doc: vscode.TextDocument): boolean {

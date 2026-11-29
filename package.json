@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -51,6 +51,12 @@
         "command": "datapackTexter.editTextComponent",
         "title": "%cmd.editText%",
         "category": "Datapack TextER"
+      },
+      {
+        "command": "datapackTexter.addTextComponent",
+        "title": "%cmd.addText%",
+        "category": "Datapack TextER",
+        "icon": "$(add)"
       }
     ],
     "menus": {
@@ -65,6 +71,13 @@
         {
           "command": "datapackTexter.editTextComponent",
           "when": "resourceExtname =~ /^[.](mcfunction|json|mcmeta)$/"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "datapackTexter.addTextComponent",
+          "group": "navigation@1",
+          "when": "activeWebviewPanelId == 'datapackTexter.text'"
         }
       ]
     },

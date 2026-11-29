@@ -110,5 +110,7 @@
   "UUID": "UUID",
   "Name": "이름",
   "Copy": "복사",
-  "Copied": "복사됨"
+  "Copied": "복사됨",
+  "There are no text components in the open files.": "열려 있는 파일에 텍스트 컴포넌트가 없습니다.",
+  "Choose a text component to open in a new tab": "새 탭에서 열 텍스트 컴포넌트를 선택하세요"
 }

@@ -14,6 +14,7 @@ Edit the text components of Minecraft: Java Edition datapacks like a document.
 2. **Ctrl+Alt+click** one. It opens in a new window.
 3. Write and format the text.
 4. Press **Ctrl+S**. Nothing is written to the file before that.
+5. To work on several at once, Ctrl+Alt+click another one or press **+** at the top right of the window. Each opens in its own tab.
 
 You can also right-click and choose **Edit Text Component**. Use this for a command whose text is not written yet, such as `tellraw @a ` (with a space at the end).
 
@@ -79,6 +80,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 2. **Ctrl+Alt+클릭**하면 새 창에서 열립니다.
 3. 글을 쓰고 서식을 지정합니다.
 4. **Ctrl+S**를 누릅니다. 그 전에는 파일에 반영되지 않습니다.
+5. 여러 개를 함께 다루려면 다른 것을 Ctrl+Alt+클릭하거나 창 오른쪽 위의 **+**를 누릅니다. 각각 별도의 탭으로 열립니다.
 
 우클릭 메뉴의 **텍스트 컴포넌트 편집**으로도 열 수 있습니다. `tellraw @a `(끝에 공백)처럼 아직 내용이 없는 명령어는 이 방법을 쓰세요.
 

@@ -6,5 +6,6 @@
   "cfg.text.window": "In a new window.",
   "cfg.text.beside": "Beside the text editor.",
   "cfg.version": "The Minecraft version you are making a datapack for.",
-  "cfg.tabSize": "The number of spaces for each level of indentation when a text component is written to a JSON file. Commands are always written on one line."
+  "cfg.tabSize": "The number of spaces for each level of indentation when a text component is written to a JSON file. Commands are always written on one line.",
+  "cmd.addText": "Open Text Component in New Tab"
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.13
+
+- Each text component now opens in its own tab of the editor window, instead of replacing the one before.
+- Added a + button that opens another text component of the open files.
+- The tab shows the line of the text component.
+
 ## 0.0.12
 
 - New icon.

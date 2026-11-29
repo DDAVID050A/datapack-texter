@@ -1,5 +1,5 @@
 {
-  "ext.name": "Datapack Texter",
+  "ext.name": "Datapack TextER",
   "ext.description": "마인크래프트 데이터팩의 텍스트 컴포넌트를 문서처럼 편집합니다.",
   "cmd.editText": "텍스트 컴포넌트 편집",
   "cfg.text": "텍스트 컴포넌트 편집기를 열 위치입니다.",

@@ -1,5 +1,5 @@
 {
-  "ext.name": "Datapack Texter",
+  "ext.name": "Datapack TextER",
   "ext.description": "Edit the text components of Minecraft datapacks like a document.",
   "cmd.editText": "Edit Text Component",
   "cfg.text": "Where the text component editor opens.",

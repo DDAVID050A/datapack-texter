@@ -1,4 +1,4 @@
-# Datapack Texter
+# Datapack TextER
 
 Edit the text components of Minecraft: Java Edition datapacks like a document.
 

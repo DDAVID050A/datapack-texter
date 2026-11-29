@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -50,7 +50,7 @@
       {
         "command": "datapackTexter.editTextComponent",
         "title": "%cmd.editText%",
-        "category": "Datapack Texter"
+        "category": "Datapack TextER"
       }
     ],
     "menus": {
@@ -69,7 +69,7 @@
       ]
     },
     "configuration": {
-      "title": "Datapack Texter",
+      "title": "Datapack TextER",
       "properties": {
         "datapackTexter.textEditor.openIn": {
           "type": "string",

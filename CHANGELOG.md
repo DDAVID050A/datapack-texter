@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.4
+
+- Renamed the "Shadow" label to "Shadow Color".
+
 ## 0.0.3
 
 - Added a demonstration and a link to the full video to the description.

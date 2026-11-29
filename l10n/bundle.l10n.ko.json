@@ -72,9 +72,8 @@
   "The text component could not be saved because it is no longer in the file.": "텍스트 컴포넌트가 파일에 더 이상 없어 저장할 수 없습니다.",
   "This text component was changed in the file. Saving here replaces that change.": "파일에서 이 텍스트 컴포넌트가 수정되었습니다. 여기서 저장하면 그 내용을 덮어씁니다.",
   "Each line is one line of the list.": "한 줄이 목록의 한 줄(대괄호 하나)입니다.",
-  "Shadow": "그림자",
+  "Shadow Color": "그림자 색상",
   "Default shadow": "기본 그림자",
   "No shadow": "그림자 없음",
-  "Shadow color": "그림자 색",
   "Shadow opacity": "그림자 불투명도"
 }

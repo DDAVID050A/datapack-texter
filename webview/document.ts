@@ -21,12 +21,7 @@ const PASTED: Partial<Record<Flag, StyleParseRule>> = {
   strikethrough: { style: 'text-decoration=line-through' },
 };
 const marks: Record<string, MarkSpec> = {};
-for (const flag of FLAGS) {
-  marks[flag] = {
-    parseDOM: [...TAGS[flag].map(tag => ({ tag })), ...(PASTED[flag] ? [PASTED[flag]] : [])],
-    toDOM: () => (flag === 'obfuscated' ? ['span', { 'data-obfuscated': '', class: 'obfuscated' }, 0] : [TAGS[flag][0], 0]),
-  };
-}
+// Colors come first, so they are outermost: underlines and strikethroughs take the color around them.
 // Only our own colors are pasted; other programs mark plain text as black.
 marks.color = {
   attrs: { value: {} },
@@ -49,6 +44,12 @@ marks.shadow = {
     return { dom, contentDOM: dom };
   },
 };
+for (const flag of FLAGS) {
+  marks[flag] = {
+    parseDOM: [...TAGS[flag].map(tag => ({ tag })), ...(PASTED[flag] ? [PASTED[flag]] : [])],
+    toDOM: () => (flag === 'obfuscated' ? ['span', { 'data-obfuscated': '', class: 'obfuscated' }, 0] : [TAGS[flag][0], 0]),
+  };
+}
 for (const kind of ['click', 'hover'] as const) {
   marks[kind] = {
     attrs: { value: {} },

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.7
+
+- Underlines and strikethroughs in the editor now always have the color of their text.
+
 ## 0.0.6
 
 - Added click events and hover events. Select text and choose Click event or Hover event.

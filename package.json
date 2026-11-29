@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {

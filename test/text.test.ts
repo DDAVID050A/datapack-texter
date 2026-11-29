@@ -1,17 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromLines, fromRuns, linesToRuns, toRuns } from '../src/text/component.ts';
+import { BASE, fromLines, fromRuns, linesToRuns, toRuns } from '../src/text/component.ts';
 import { KINDS, contentLabel, readContent, writeContent, type Kind, type Values } from '../src/text/contents.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
 import { parseValue } from '../src/text/snbt.ts';
 
 const runs = (s: string) => toRuns(parseValue(s).value);
-const round = (s: string) => fromRuns(runs(s));
+/** The tests below write the first element as "" for short. */
+const short = (s: string) => s.replaceAll(BASE, '""');
+const round = (s: string) => short(fromRuns(runs(s)));
 
 test('the requested output format', () => {
-  assert.equal(
-    fromRuns([{ text: 'abc', style: {} }, { text: 'de', style: { bold: true } }, { text: 'fgh', style: {} }]),
-    '["",{"text":"abc"},{"text":"de","bold":true},{"text":"fgh"}]');
+  const base = '{"text":"","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false}';
+  const full = `[${base},{"text":"abc"},{"text":"de","bold":true},{"text":"fgh"}]`;
+  assert.equal(fromRuns([{ text: 'abc', style: {} }, { text: 'de', style: { bold: true } }, { text: 'fgh', style: {} }]), full);
+  assert.equal(fromRuns(runs(full)), full);
+  assert.equal(fromRuns(runs('[{"text":"a","bold":true},{"text":"b"}]')), `[${base},{"text":"ab","bold":true}]`);
+  assert.equal(fromRuns([]), `[${base}]`);
+  assert.equal(fromLines([[{ text: 'a', style: {} }], []]), `[[${base},{"text":"a"}],[${base}]]`);
   const same = '["",{"text":"abc"},{"text":"de","bold":true},{"text":"fgh"}]';
   assert.equal(round(same), same);
 });
@@ -89,7 +95,7 @@ test('editing keeps what the form does not show', () => {
 });
 
 test('lists of lines', () => {
-  assert.equal(fromLines([[{ text: 'a', style: {} }], [], [{ text: 'b', style: { bold: true } }]]), '[["",{"text":"a"}],[""],["",{"text":"b","bold":true}]]');
+  assert.equal(short(fromLines([[{ text: 'a', style: {} }], [], [{ text: 'b', style: { bold: true } }]])), '[["",{"text":"a"}],[""],["",{"text":"b","bold":true}]]');
   assert.equal(fromLines([[]]), '[]');
   assert.deepEqual(linesToRuns(parseValue('[["",{"text":"a"}],"b"]').value).map(r => r.text), ['a', '\n', 'b']);
 });

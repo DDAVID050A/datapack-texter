@@ -20,8 +20,10 @@ You can also right-click and choose **Edit Text Component**. Use this for a comm
 Bold text in the middle of a sentence becomes:
 
 ```json
-["",{"text":"abc"},{"text":"de","bold":true},{"text":"fgh"}]
+[{"text":"","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"abc"},{"text":"de","bold":true},{"text":"fgh"}]
 ```
+
+The first element turns off formatting that the game adds by itself, such as the italics of item lore.
 
 ## Features
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.5
+
+- The first element of the output now turns off all formatting, so that item lore and custom names are no longer italic unless you make them so.
+
 ## 0.0.4
 
 - Renamed the "Shadow" label to "Shadow Color".

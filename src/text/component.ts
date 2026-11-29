@@ -97,9 +97,14 @@ export function fromLines(lines: Run[][]): string {
   return '[' + lines.map(fromRuns).join(',') + ']';
 }
 
+/**
+ * The first element of every list. It is what the runs inherit from: nothing from each other, and no
+ * formatting from where the text is shown (item lore is italic unless told otherwise).
+ */
+export const BASE = '{"text":"",' + FLAGS.map(f => `"${f}":false`).join(',') + '}';
+
 export function fromRuns(runs: Run[]): string {
-  // The empty first element keeps the runs from inheriting each other's style.
-  return '[' + ['""', ...merge(runs).map(writeRun)].join(',') + ']';
+  return '[' + [BASE, ...merge(runs).map(writeRun)].join(',') + ']';
 }
 
 function writeRun(run: Run): string {

@@ -7,6 +7,15 @@ import type { FromTextWebview, ToTextWebview } from './protocol.ts';
 import { parseValue } from './snbt.ts';
 import { textStrings } from './strings.ts';
 
+const TAB_SIZE = 'datapackTexter.tabSize';
+
+/** Spaces per level of indentation in JSON. */
+function tabSize(uri: vscode.Uri): number {
+  const value = vscode.workspace.getConfiguration(undefined, uri).get<unknown>(TAB_SIZE);
+  // settings.json is written by hand, so it may hold anything.
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 16 ? value : 4;
+}
+
 /** The floating editor window. Follows one component of one document as both change. */
 export class TextPanel {
   private readonly panel: vscode.WebviewPanel;
@@ -42,6 +51,9 @@ export class TextPanel {
     this.subscriptions.push(
       this.panel.webview.onDidReceiveMessage((m: FromTextWebview) => this.receive(m)),
       vscode.workspace.onDidChangeTextDocument(e => { if (e.document === this.document) this.documentChanged(e.contentChanges); }),
+      vscode.workspace.onDidChangeConfiguration(e => {
+        if (this.found && e.affectsConfiguration(TAB_SIZE, this.document?.uri)) this.post({ type: 'layout', layout: this.layout() });
+      }),
       vscode.workspace.onDidCloseTextDocument(d => { if (d === this.document) this.panel.dispose(); }),
     );
     this.panel.onDidDispose(() => {
@@ -155,12 +167,10 @@ export class TextPanel {
   private layout(): Layout {
     if (this.found!.inline) return { inline: true };
     const doc = this.document!;
-    const options = vscode.window.visibleTextEditors.find(e => e.document === doc)?.options;
-    const width = typeof options?.tabSize === 'number' ? options.tabSize : 2;
     const line = doc.lineAt(doc.positionAt(this.start).line).text;
     return {
       inline: false,
-      indent: options?.insertSpaces === false ? '\t' : ' '.repeat(width),
+      indent: ' '.repeat(tabSize(doc.uri)),
       base: /^\s*/.exec(line)![0],
       eol: doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n',
     };

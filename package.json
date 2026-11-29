@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -91,6 +91,14 @@
           ],
           "default": "26.3",
           "description": "%cfg.version%"
+        },
+        "datapackTexter.tabSize": {
+          "type": "integer",
+          "default": 4,
+          "minimum": 1,
+          "maximum": 16,
+          "scope": "resource",
+          "description": "%cfg.tabSize%"
         }
       }
     }

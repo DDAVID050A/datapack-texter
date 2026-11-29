@@ -47,12 +47,21 @@ Command storage, function arguments, NBT path filters and commands inside string
 |---|---|
 | `datapackTexter.minecraftVersion` | The Minecraft version you are making a datapack for (currently 26.3) |
 | `datapackTexter.textEditor.openIn` | Open the editor in a new window or beside the text editor |
+| `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 
 ## Notes
 
 - The editor window is maximized when it opens on Windows. For this, the extension runs a small PowerShell helper while VS Code is open.
 - If the cursor is exactly where you Ctrl+Alt+click, click a little beside it or use the right-click menu.
 - Data formats come from [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc), command syntax from [mcmeta](https://github.com/misode/mcmeta).
+
+## Acknowledgements
+
+Special thanks to [Spyglass](https://github.com/SpyglassMC/Spyglass) and its documentation for providing essential resources and references that made the development of this extension possible.
+
+The Spyglass project has been an invaluable resource for Minecraft datapack development.
+
+---
 
 This is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft.
 
@@ -82,10 +91,26 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 - 글꼴 등 다른 속성은 그대로 유지
 - 명령어는 한 줄, JSON은 여러 줄로 출력
 
+### 설정
+
+| 설정 | 설명 |
+|---|---|
+| `datapackTexter.minecraftVersion` | 데이터팩을 만들 마인크래프트 버전 (현재 26.3) |
+| `datapackTexter.textEditor.openIn` | 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
+
 ### 알아둘 점
 
 - Windows에서는 편집 창이 열릴 때 최대화됩니다. 이를 위해 VS Code가 켜져 있는 동안 작은 PowerShell 도우미를 실행합니다.
 - 커서가 정확히 클릭할 자리에 있으면 Ctrl+Alt+클릭이 인식되지 않습니다. 조금 옆을 클릭하거나 우클릭 메뉴를 쓰세요.
 - 명령어 저장소, 함수 인자, NBT 경로 필터, 문자열 안의 명령어는 감지하지 않습니다.
+
+### 감사의 말
+
+이 확장 프로그램을 개발하는 데 꼭 필요한 자료와 참고 문헌을 제공해 준 [Spyglass](https://github.com/SpyglassMC/Spyglass)와 그 문서에 깊이 감사드립니다.
+
+Spyglass 프로젝트는 마인크래프트 데이터팩 개발에 더없이 소중한 자료입니다.
+
+---
 
 마인크래프트 공식 제품이 아니며 Mojang 및 Microsoft와 관련이 없습니다.

@@ -301,6 +301,10 @@ function flush() {
   if (!lost) vscode.postMessage({ type: 'draft', revision, source: told = draft() });
 }
 
+function setLayout(layout: Layout) {
+  shown = layout.inline ? layout : { ...layout, base: '', eol: '\n' };
+}
+
 function setBanner(text: string) {
   banner.textContent = text;
   banner.hidden = !text;
@@ -309,6 +313,12 @@ function setBanner(text: string) {
 function show(message: ToTextWebview) {
   if (message.type === 'moved') {
     detail.textContent = message.detail;
+    return;
+  }
+  if (message.type === 'layout') {
+    setLayout(message.layout);
+    // What is in the file stays as it is until it is saved again.
+    if (content() !== saved) output.textContent = layOut(content(), shown);
     return;
   }
   if (message.type === 'copied') {
@@ -344,8 +354,7 @@ function show(message: ToTextWebview) {
     lost = false;
     title.textContent = state.title;
     detail.textContent = state.detail;
-    const { layout } = state;
-    shown = layout.inline ? layout : { ...layout, base: '', eol: '\n' };
+    setLayout(state.layout);
     asLines = state.lines;
     keybinds = state.keybinds;
     linesHint.hidden = !asLines;

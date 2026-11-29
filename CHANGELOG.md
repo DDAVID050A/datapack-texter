@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.10
+
+- Added the setting `datapackTexter.tabSize`: the number of spaces for indentation in JSON files. It is 4 by default, and no longer taken from the text editor.
+
 ## 0.0.9
 
 - Added a button that copies the output.

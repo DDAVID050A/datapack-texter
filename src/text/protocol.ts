@@ -29,6 +29,8 @@ export type ToTextWebview =
   | { type: 'state'; state: TextState }
   /** The component was written to the file as this (on one line). */
   | { type: 'saved'; source: string }
+  /** The way the component is laid out was changed in the settings. */
+  | { type: 'layout'; layout: Layout }
   | { type: 'copied' }
   | { type: 'conflict' }
   /** The component is gone from the file or no longer readable. */

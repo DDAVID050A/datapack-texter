@@ -12,12 +12,16 @@ const short = (s: string) => s.replaceAll(BASE, '""');
 const round = (s: string) => short(fromRuns(runs(s)));
 
 test('the requested output format', () => {
-  const base = '{"text":"","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false}';
+  const base = '{"text":"","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"color":"white"}';
   const full = `[${base},{"text":"abc"},{"text":"de","bold":true},{"text":"fgh"}]`;
   assert.equal(fromRuns([{ text: 'abc', style: {} }, { text: 'de', style: { bold: true } }, { text: 'fgh', style: {} }]), full);
   assert.equal(fromRuns(runs(full)), full);
   assert.equal(fromRuns(runs('[{"text":"a","bold":true},{"text":"b"}]')), `[${base},{"text":"ab","bold":true}]`);
   assert.equal(fromRuns([]), `[${base}]`);
+  // White is what the first element gives, so it is neither shown nor written as a color.
+  assert.deepEqual(runs(full).map(r => r.style.color), [undefined, undefined, undefined]);
+  assert.equal(fromRuns([{ text: 'a', style: { color: 'white' } }, { text: 'b', style: {} }, { text: 'c', style: { color: 'red' } }]), `[${base},{"text":"ab"},{"text":"c","color":"red"}]`);
+  assert.equal(fromRuns(runs('[{"text":"a","color":"red"},{"text":"b","color":"white"},"c"]')), `[${base},{"text":"a","color":"red"},{"text":"b"},{"text":"c","color":"red"}]`);
   assert.equal(fromLines([[{ text: 'a', style: {} }], []]), `[[${base},{"text":"a"}],[${base}]]`);
   const same = '["",{"text":"abc"},{"text":"de","bold":true},{"text":"fgh"}]';
   assert.equal(round(same), same);

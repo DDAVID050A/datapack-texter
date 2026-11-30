@@ -57,12 +57,15 @@ input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; bor
 }
 
 /* The page is dark in every theme because the game's default text is white. */
-.page { flex: 1; min-height: 80px; margin: 16px; overflow: auto; border-radius: 3px; background: #313338; color: #fff; cursor: text; }
+.page { position: relative; flex: 1; min-height: 80px; margin: 16px; overflow: auto; border-radius: 3px; background: #313338; color: #fff; cursor: text; }
 .lost .page { opacity: .5; }
 .ProseMirror {
   min-height: 100%; padding: 20px 24px; outline: none; font-size: 18px; line-height: 1.5;
   white-space: pre-wrap; white-space: break-spaces; overflow-wrap: anywhere; caret-color: #fff; font-variant-ligatures: none;
 }
+/* Follows the angle of italic letters. */
+.caret { position: absolute; width: 1.5px; transform: skewX(-12deg); pointer-events: none; animation: blink 1.06s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
 .page:focus-within { box-shadow: 0 0 0 1px var(--vscode-focusBorder); }
 .ProseMirror p { margin: 0; }
 /* A line started with Enter stands further apart than one that only wrapped. */

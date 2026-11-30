@@ -5,6 +5,7 @@ import { EditorState, Plugin, type Command } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { COLORS, FLAGS, toRuns, type Flag } from '../src/text/component.ts';
 import { parseValue } from '../src/text/snbt.ts';
+import { followCaret } from './caret.ts';
 import { activeMarks, clearFormatting, cssColor, formattingKeys, pasteProps, setValue, toDoc, toggle, writeText } from './document.ts';
 import { el } from './dom.ts';
 import { S } from './strings.ts';
@@ -72,6 +73,7 @@ export function miniEditor(source: string, label: string, onChange: () => void):
       for (const r of refreshers) r();
     },
   });
+  refreshers.push(followCaret(() => view, page));
   for (const r of refreshers) r();
 
   const isEmpty = () => view.state.doc.childCount === 1 && view.state.doc.firstChild!.childCount === 0;

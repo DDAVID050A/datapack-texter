@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.16
+
+- The first element of the output now also sets the color to white, so that text without a color is white everywhere.
+- The text cursor takes the color of what you type, and is slanted for italics.
+
 ## 0.0.15
 
 - The output of commands shows at most four lines and scrolls beyond that.

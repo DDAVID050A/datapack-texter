@@ -10,6 +10,7 @@ import type { EventKind } from '../src/text/events.ts';
 import { layOut, type Layout } from '../src/text/format.ts';
 import type { FromTextWebview, ToTextWebview } from '../src/text/protocol.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
+import { followCaret } from './caret.ts';
 import { openContentDialog } from './contentDialog.ts';
 import { closeDialog, submitDialog } from './dialog.ts';
 import { activeMarks, clearFormatting, cssColor, formattingKeys, lineRuns, pasteProps, schema, setValue, toDoc, toggle, writeText } from './document.ts';
@@ -277,6 +278,8 @@ function newState(doc: PMNode): EditorState {
 
 view = new EditorView(page, { state: newState(toDoc([])), dispatchTransaction: dispatch });
 
+const updateCaret = followCaret(() => view, page);
+
 function dispatch(tr: Transaction) {
   view.updateState(view.state.apply(tr));
   if (tr.docChanged) {
@@ -291,6 +294,7 @@ function dispatch(tr: Transaction) {
 
 function refresh() {
   for (const f of refreshToolbar) f();
+  updateCaret();
 }
 
 /** Tells the extension what is on the page, so it can ask before that is lost. Nothing is written to the file. */

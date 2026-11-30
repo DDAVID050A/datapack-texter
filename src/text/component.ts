@@ -104,11 +104,14 @@ export function fromLines(lines: Run[][]): string {
   return '[' + lines.map(fromRuns).join(',') + ']';
 }
 
+/** The color of text that has none of its own. */
+const BASE_COLOR = 'white';
+
 /**
  * The first element of every list. It is what the runs inherit from: nothing from each other, and no
- * formatting from where the text is shown (item lore is italic unless told otherwise).
+ * formatting from where the text is shown (item lore is italic and purple unless told otherwise).
  */
-export const BASE = '{"text":"",' + FLAGS.map(f => `"${f}":false`).join(',') + '}';
+export const BASE = '{"text":"",' + FLAGS.map(f => `"${f}":false`).join(',') + `,"color":"${BASE_COLOR}"}`;
 
 export function fromRuns(runs: Run[]): string {
   return '[' + [BASE, ...merge(runs).map(writeRun)].join(',') + ']';
@@ -127,11 +130,14 @@ function writeRun(run: Run): string {
 
 function merge(runs: Run[]): Run[] {
   const out: Run[] = [];
-  for (const run of runs) {
-    if (run.text === '') continue;
+  for (const { style, ...content } of runs) {
+    if (content.text === '') continue;
+    const run: Run = { ...content, style: { ...style } };
+    // Comes from the first element, so it is not a color of its own.
+    if (run.style.color === BASE_COLOR) delete run.style.color;
     const last = out[out.length - 1];
     if (last?.text !== undefined && run.text !== undefined && styleKey(last.style) === styleKey(run.style)) last.text += run.text;
-    else out.push({ ...run });
+    else out.push(run);
   }
   return out;
 }

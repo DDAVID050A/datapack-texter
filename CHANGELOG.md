@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.17
+
+- The slanted text cursor is now as thin as the upright one.
+
 ## 0.0.16
 
 - The first element of the output now also sets the color to white, so that text without a color is white everywhere.

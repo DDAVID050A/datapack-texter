@@ -64,7 +64,7 @@ input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; bor
   white-space: pre-wrap; white-space: break-spaces; overflow-wrap: anywhere; caret-color: #fff; font-variant-ligatures: none;
 }
 /* Follows the angle of italic letters. */
-.caret { position: absolute; width: 1.5px; transform: skewX(-12deg); pointer-events: none; animation: blink 1.06s steps(1) infinite; }
+.caret { position: absolute; width: 1px; transform: skewX(-12deg); pointer-events: none; animation: blink 1.06s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .page:focus-within { box-shadow: 0 0 0 1px var(--vscode-focusBorder); }
 .ProseMirror p { margin: 0; }

@@ -20,6 +20,7 @@ import { checkIcon, clipboardIcon } from './icons.ts';
 import { openEventDialog } from './eventDialog.ts';
 import { resizer } from './resizer.ts';
 import { S } from './strings.ts';
+import { openValueDialog } from './valueDialog.ts';
 
 declare function acquireVsCodeApi(): { postMessage(message: FromTextWebview): void };
 
@@ -46,7 +47,7 @@ function insertContent(kind: Kind) {
       const { $from, $to } = state.selection;
       // Takes on the formatting at the cursor, or of the text being replaced.
       const around = state.storedMarks ?? (state.selection.empty ? $from.marks() : $from.marksAcross($to) ?? Mark.none);
-      const set = around.filter(m => !['rest', 'click', 'hover'].includes(m.type.name));
+      const set = around.filter(m => !['rest', 'click', 'hover', 'insertion'].includes(m.type.name));
       const atom = schema.node('atom', { source }, undefined, set);
       view.dispatch(state.tr.replaceSelectionWith(atom, false).setStoredMarks(set).scrollIntoView());
     },
@@ -83,6 +84,19 @@ function editEvent(kind: EventKind) {
     onRemove: any ? () => view.dispatch(setEvent(view.state, kind, ranges, null)) : undefined,
     onDone: source => view.dispatch(setEvent(view.state, kind, ranges, source)),
   });
+}
+
+function editValue(name: 'font' | 'insertion') {
+  const ranges = eventRanges(view.state, name);
+  if (lost || (name === 'insertion' && !ranges.length)) return;
+  const typing = activeMarks(view.state).font;
+  const { any, value } = ranges.length ? sharedEvent(view.state, name, ranges) : { any: !!typing, value: typing };
+  // Without a selection, a font is for what is typed next.
+  const apply = (to: string | null) => {
+    if (ranges.length) view.dispatch(setEvent(view.state, name, ranges, to));
+    else run(setValue('font', to));
+  };
+  openValueDialog({ name, value: value ?? undefined, onClose: () => view.focus(), onRemove: any ? () => apply(null) : undefined, onDone: apply });
 }
 
 const editSelected: Command = (state, dispatch) => {
@@ -205,6 +219,17 @@ function eventButton(kind: EventKind, label: string) {
   return b;
 }
 
+function valueButton(name: 'font' | 'insertion', label: string) {
+  const b = el('button', { type: 'button', className: 'tool', onmousedown: keepFocus, onclick: () => editValue(name) }, label);
+  refreshToolbar.push(() => {
+    const ranges = lost ? [] : eventRanges(view.state, name);
+    b.disabled = lost || (name === 'insertion' && !ranges.length);
+    b.title = b.disabled ? S.selectFirst : label;
+    b.setAttribute('aria-pressed', String(ranges.length ? sharedEvent(view.state, name, ranges).any : name === 'font' && !!activeMarks(view.state).font));
+  });
+  return b;
+}
+
 const saveButton = el('button', { type: 'button', className: 'tool save', title: `${S.save} (Ctrl+S)`, onmousedown: keepFocus, onclick: () => run(save) }, S.save);
 refreshToolbar.push(() => {
   const dirty = !lost && content() !== saved;
@@ -233,6 +258,9 @@ const toolbar = el('div', { className: 'toolbar', role: 'toolbar', 'aria-label':
   el('div', { className: 'group insert', role: 'group', 'aria-label': S.events },
     el('span', { className: 'grouplabel' }, S.events),
     eventButton('click', S.clickEvent), eventButton('hover', S.hoverEvent)),
+  el('div', { className: 'group insert', role: 'group', 'aria-label': S.otherGroup },
+    el('span', { className: 'grouplabel' }, S.otherGroup),
+    valueButton('font', S.font), valueButton('insertion', S.insertion)),
   el('div', { className: 'group insert', role: 'group', 'aria-label': S.insert },
     el('span', { className: 'grouplabel' }, S.insert),
     ...(Object.keys(KINDS) as Kind[]).map(kind => {

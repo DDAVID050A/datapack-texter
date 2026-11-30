@@ -58,7 +58,18 @@ for (const kind of ['click', 'hover'] as const) {
     toDOM: mark => ['span', { [`data-${kind}`]: mark.attrs.value, class: 'event ' + kind, title: eventLabel(kind, mark.attrs.value) }, 0],
   };
 }
-// Fonts and the like: carried along unchanged.
+marks.font = {
+  attrs: { value: {} },
+  parseDOM: [{ tag: 'span[data-font]', getAttrs: el => ({ value: (el as HTMLElement).dataset.font }) }],
+  toDOM: mark => ['span', { 'data-font': mark.attrs.value, class: 'font', title: `${S.font}: ${mark.attrs.value}` }, 0],
+};
+marks.insertion = {
+  attrs: { value: {} },
+  inclusive: false,
+  parseDOM: [{ tag: 'span[data-insertion]', getAttrs: el => ({ value: (el as HTMLElement).dataset.insertion }) }],
+  toDOM: mark => ['span', { 'data-insertion': mark.attrs.value, class: 'insertion', title: `${S.insertion}: ${mark.attrs.value}` }, 0],
+};
+// Anything else: carried along unchanged.
 marks.rest = {
   attrs: { json: {} },
   inclusive: false,
@@ -86,12 +97,15 @@ function members(json: string): string {
   return Object.entries(JSON.parse(json) as Record<string, string>).map(([k, v]) => `${k}: ${v}`).join('\n');
 }
 
+/** Properties whose mark holds the value as it is in the style. */
+const VALUES = ['font', 'insertion', 'click', 'hover'] as const;
+
 function toMarks(style: Style): Mark[] {
   let set: readonly Mark[] = Mark.none;
   for (const flag of FLAGS) if (style[flag]) set = schema.mark(flag).addToSet(set);
   if (style.color) set = schema.mark('color', { value: style.color }).addToSet(set);
   if (style.shadow !== undefined) set = schema.mark('shadow', { value: style.shadow }).addToSet(set);
-  for (const kind of ['click', 'hover'] as const) if (style[kind] !== undefined) set = schema.mark(kind, { value: style[kind] }).addToSet(set);
+  for (const name of VALUES) if (style[name] !== undefined) set = schema.mark(name, { value: style[name] }).addToSet(set);
   if (Object.keys(style.rest ?? {}).length) set = schema.mark('rest', { json: JSON.stringify(style.rest) }).addToSet(set);
   return [...set];
 }
@@ -101,7 +115,7 @@ function toStyle(set: readonly Mark[]): Style {
   for (const mark of set) {
     if (mark.type.name === 'color') style.color = mark.attrs.value;
     else if (mark.type.name === 'shadow') style.shadow = mark.attrs.value;
-    else if (mark.type.name === 'click' || mark.type.name === 'hover') style[mark.type.name] = mark.attrs.value;
+    else if ((VALUES as readonly string[]).includes(mark.type.name)) style[mark.type.name as typeof VALUES[number]] = mark.attrs.value;
     else if (mark.type.name === 'rest') style.rest = JSON.parse(mark.attrs.json);
     else style[mark.type.name as Flag] = true;
   }
@@ -147,7 +161,7 @@ export function writeText(doc: PMNode): string {
 // ---------- commands ----------
 
 /** Sets or removes a mark that has a value. */
-export const setValue = (name: 'color' | 'shadow', value: string | null): Command => (state, dispatch) => {
+export const setValue = (name: 'color' | 'shadow' | 'font', value: string | null): Command => (state, dispatch) => {
   const { empty, ranges, $cursor } = state.selection as typeof state.selection & { $cursor?: unknown };
   if (!dispatch) return true;
   const tr = state.tr;
@@ -168,7 +182,7 @@ export const setValue = (name: 'color' | 'shadow', value: string | null): Comman
 export const clearFormatting: Command = (state, dispatch) => {
   if (!dispatch) return true;
   const tr = state.tr;
-  for (const name of [...FLAGS, 'color', 'shadow']) {
+  for (const name of [...FLAGS, 'color', 'shadow', 'font']) {
     const type = schema.marks[name];
     if (state.selection.empty) tr.removeStoredMark(type);
     else for (const { $from, $to } of state.selection.ranges) tr.removeMark($from.pos, $to.pos, type);
@@ -183,7 +197,7 @@ function only<T>(values: Set<T>): T | undefined {
   return values.size === 1 ? [...values][0] : undefined;
 }
 
-export function activeMarks(state: EditorState): { has(flag: Flag): boolean; color: string | null | undefined; shadow: string | null | undefined } {
+export function activeMarks(state: EditorState): { has(flag: Flag): boolean; color: string | null | undefined; shadow: string | null | undefined; font: string | null | undefined } {
   const { empty, $from, ranges } = state.selection;
   if (empty) {
     const set = state.storedMarks ?? $from.marks();
@@ -191,20 +205,23 @@ export function activeMarks(state: EditorState): { has(flag: Flag): boolean; col
       has: flag => !!schema.marks[flag].isInSet(set),
       color: schema.marks.color.isInSet(set)?.attrs.value ?? null,
       shadow: schema.marks.shadow.isInSet(set)?.attrs.value ?? null,
+      font: schema.marks.font.isInSet(set)?.attrs.value ?? null,
     };
   }
   const colors = new Set<string | null>();
   const shadows = new Set<string | null>();
+  const fonts = new Set<string | null>();
   let all = new Set<string>(FLAGS);
   for (const r of ranges) {
     state.doc.nodesBetween(r.$from.pos, r.$to.pos, node => {
       if (!node.isInline) return;
       colors.add(schema.marks.color.isInSet(node.marks)?.attrs.value ?? null);
       shadows.add(schema.marks.shadow.isInSet(node.marks)?.attrs.value ?? null);
+      fonts.add(schema.marks.font.isInSet(node.marks)?.attrs.value ?? null);
       all = new Set([...all].filter(f => schema.marks[f].isInSet(node.marks)));
     });
   }
-  return { has: flag => all.has(flag), color: only(colors), shadow: only(shadows) };
+  return { has: flag => all.has(flag), color: only(colors), shadow: only(shadows), font: only(fonts) };
 }
 
 export const formattingKeys: Record<string, Command> = {

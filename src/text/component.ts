@@ -16,10 +16,13 @@ export interface Style extends Partial<Record<Flag, boolean>> {
   color?: string;
   /** Source of shadow_color, kept as written. */
   shadow?: string;
+  font?: string;
+  /** Text put into the chat box on Shift+click. */
+  insertion?: string;
   /** Sources of click_event and hover_event. */
   click?: string;
   hover?: string;
-  /** Other inherited properties (font, ...): name to value source. */
+  /** Other inherited properties (old events, ...): name to value source. */
   rest?: Record<string, string>;
 }
 
@@ -70,6 +73,8 @@ function walk(value: Value, inherited: Style, out: Run[]): Style {
           style.color = v.v;
         } else if (key === 'shadow_color') {
           style.shadow = writeValue(v);
+        } else if ((key === 'font' || key === 'insertion') && v.t === 'string') {
+          style[key] = v.v;
         } else if (key === 'click_event') {
           style.click = writeValue(v);
         } else if (key === 'hover_event') {
@@ -122,6 +127,8 @@ function writeRun(run: Run): string {
   for (const flag of FLAGS) if (run.style[flag]) members.push(`"${flag}":true`);
   if (run.style.color) members.push('"color":' + JSON.stringify(run.style.color));
   if (run.style.shadow !== undefined) members.push('"shadow_color":' + run.style.shadow);
+  if (run.style.font !== undefined) members.push('"font":' + JSON.stringify(run.style.font));
+  if (run.style.insertion !== undefined) members.push('"insertion":' + JSON.stringify(run.style.insertion));
   if (run.style.click !== undefined) members.push('"click_event":' + run.style.click);
   if (run.style.hover !== undefined) members.push('"hover_event":' + run.style.hover);
   for (const [k, v] of Object.entries(run.style.rest ?? {})) members.push(JSON.stringify(k) + ':' + v);
@@ -144,5 +151,5 @@ function merge(runs: Run[]): Run[] {
 
 function styleKey(s: Style): string {
   const rest = Object.entries(s.rest ?? {}).sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  return JSON.stringify([FLAGS.map(f => !!s[f]), s.color ?? '', s.shadow ?? '', s.click ?? '', s.hover ?? '', rest]);
+  return JSON.stringify([FLAGS.map(f => !!s[f]), s.color ?? '', s.shadow ?? '', s.font ?? null, s.insertion ?? null, s.click ?? '', s.hover ?? '', rest]);
 }

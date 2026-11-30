@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.19
+
+- Added fonts and insertion.
+
 ## 0.0.18
 
 - The height of the output can be changed with the mouse, from 1 to 8 lines. It is remembered, separately for commands and JSON.

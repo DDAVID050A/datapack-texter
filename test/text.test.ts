@@ -180,3 +180,13 @@ test('events of the old format', () => {
   const both = '["",{"text":"a","click_event":{"action":"open_url","url":"https://a"},"hover_event":{"action":"show_text","value":"x"}},{"text":"b"}]';
   assert.equal(round(both), both);
 });
+
+test('font and insertion', () => {
+  const s = '["",{"text":"a","font":"minecraft:uniform","insertion":"x \\"y\\""},{"text":"b","font":"minecraft:uniform"},{"selector":"@s","insertion":"z"}]';
+  assert.equal(round(s), s);
+  assert.equal(round('[{"text":"a","font":"f","insertion":"i"},"b"]'), '["",{"text":"ab","font":"f","insertion":"i"}]');
+  assert.deepEqual(runs(s)[0].style.insertion, 'x "y"');
+  // An empty insertion is not the same as none.
+  assert.equal(round('[{"text":"a","insertion":""},{"text":"b"}]'), '["",{"text":"ab","insertion":""}]');
+  assert.equal(round('["",{"text":"a","insertion":""},{"text":"b"}]'), '["",{"text":"a","insertion":""},{"text":"b"}]');
+});

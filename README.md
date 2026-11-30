@@ -32,7 +32,8 @@ The first element turns off formatting that the game adds by itself, such as the
 - Insert Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas and Player. Double-click one to change it.
 - Item lore is edited as a whole, one line per lore line
 - Click and hover events. The text shown on hover is formatted the same way.
-- Fonts and other properties are kept
+- Fonts, and insertion (text put into the chat box on Shift+click)
+- Other properties are kept
 - Commands are written on one line, JSON files over several lines
 
 ### Where it works
@@ -91,7 +92,8 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 - Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas, Player 삽입. 더블클릭하면 수정할 수 있습니다.
 - 아이템 lore는 한 줄이 lore 한 줄이 되도록 전체를 한 번에 편집
 - 클릭 이벤트와 호버 이벤트. 호버할 때 보이는 글자도 똑같이 꾸밀 수 있습니다.
-- 글꼴 등 다른 속성은 그대로 유지
+- 글꼴(`font`)과 삽입 텍스트(`insertion`, Shift+클릭하면 채팅창에 입력되는 텍스트)
+- 다른 속성은 그대로 유지
 - 명령어는 한 줄, JSON은 여러 줄로 출력
 
 ### 설정

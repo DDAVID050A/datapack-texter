@@ -1,9 +1,13 @@
 import type { Mark, Node as PMNode } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
-import { LEGACY, upgradeEvent, type EventKind } from '../src/text/events.ts';
+import { LEGACY, upgradeEvent, type EventKind as GameEvent } from '../src/text/events.ts';
 import { schema } from './document.ts';
 
-/** Finding and changing the click and hover events of the selected text. */
+/** Finding and changing the events, the font and the insertion of the selected text. */
+
+export type EventKind = GameEvent | 'font' | 'insertion';
+
+const legacyName = (kind: EventKind): string | undefined => (kind === 'click' || kind === 'hover' ? LEGACY[kind] : undefined);
 
 export interface Range { from: number; to: number }
 
@@ -11,6 +15,7 @@ function eventOf(kind: EventKind, marks: readonly Mark[]): string | null {
   const own = schema.marks[kind].isInSet(marks);
   if (own) return own.attrs.value;
   // The old format is shown as what it would be now.
+  if (kind !== 'click' && kind !== 'hover') return null;
   const rest = schema.marks.rest.isInSet(marks);
   const legacy = rest && (JSON.parse(rest.attrs.json) as Record<string, string>)[LEGACY[kind]];
   return legacy === undefined || legacy === null ? null : upgradeEvent(kind, legacy) ?? null;
@@ -18,7 +23,7 @@ function eventOf(kind: EventKind, marks: readonly Mark[]): string | null {
 
 function hasEvent(kind: EventKind, marks: readonly Mark[]): boolean {
   const rest = schema.marks.rest.isInSet(marks);
-  return !!schema.marks[kind].isInSet(marks) || (!!rest && LEGACY[kind] in JSON.parse(rest.attrs.json));
+  return !!schema.marks[kind].isInSet(marks) || (!!rest && (legacyName(kind) ?? '') in JSON.parse(rest.attrs.json));
 }
 
 /** What an event command applies to: the selection, or the whole stretch with one event around the cursor. */
@@ -61,8 +66,9 @@ export function setEvent(state: EditorState, kind: EventKind, ranges: Range[], v
       const rest = node.isInline && restType.isInSet(node.marks);
       if (!rest) return;
       const members = JSON.parse(rest.attrs.json) as Record<string, string>;
-      if (!(LEGACY[kind] in members)) return;
-      delete members[LEGACY[kind]];
+      const legacy = legacyName(kind);
+      if (!legacy || !(legacy in members)) return;
+      delete members[legacy];
       const start = Math.max(from, pos), end = Math.min(to, pos + node.nodeSize);
       tr.removeMark(start, end, restType);
       if (Object.keys(members).length) tr.addMark(start, end, restType.create({ json: JSON.stringify(members) }));

@@ -8,7 +8,7 @@ import { COLORS, fromLines, type Flag } from '../src/text/component.ts';
 import { KINDS, readContent, type Kind } from '../src/text/contents.ts';
 import type { EventKind } from '../src/text/events.ts';
 import { layOut, type Layout } from '../src/text/format.ts';
-import type { FromTextWebview, ToTextWebview } from '../src/text/protocol.ts';
+import { AUTO_OUTPUT_LINES, MAX_OUTPUT_LINES, type FromTextWebview, type OutputLines, type ToTextWebview } from '../src/text/protocol.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
 import { followCaret } from './caret.ts';
 import { openContentDialog } from './contentDialog.ts';
@@ -18,6 +18,7 @@ import { el } from './dom.ts';
 import { eventRanges, setEvent, sharedEvent } from './eventCommands.ts';
 import { checkIcon, clipboardIcon } from './icons.ts';
 import { openEventDialog } from './eventDialog.ts';
+import { resizer } from './resizer.ts';
 import { S } from './strings.ts';
 
 declare function acquireVsCodeApi(): { postMessage(message: FromTextWebview): void };
@@ -240,8 +241,20 @@ const toolbar = el('div', { className: 'toolbar', role: 'toolbar', 'aria-label':
       return b;
     })));
 
+let outputLines: OutputLines = {};
+const outputKind = () => (shown.inline ? 'inline' : 'json');
+const outputResizer = resizer(output, S.resize, lines => {
+  outputLines = { ...outputLines, [outputKind()]: lines };
+  vscode.postMessage({ type: 'outputLines', outputLines });
+});
+function sizeOutput(lines = outputLines) {
+  outputLines = lines;
+  outputResizer.set(MAX_OUTPUT_LINES, AUTO_OUTPUT_LINES[outputKind()], lines[outputKind()]);
+}
+
 document.getElementById('app')!.append(
   el('header', {}, title, dot, detail), toolbar, banner, page,
+  outputResizer.dom,
   el('footer', {}, el('div', { className: 'label' }, S.output, linesHint, copyStatus, copyButton), output));
 
 function content(): string {
@@ -307,7 +320,7 @@ function flush() {
 
 function setLayout(layout: Layout) {
   shown = layout.inline ? layout : { ...layout, base: '', eol: '\n' };
-  output.classList.toggle('inline', layout.inline);
+  sizeOutput();
 }
 
 function setBanner(text: string) {
@@ -324,6 +337,10 @@ function show(message: ToTextWebview) {
     setLayout(message.layout);
     // What is in the file stays as it is until it is saved again.
     if (content() !== saved) output.textContent = layOut(content(), shown);
+    return;
+  }
+  if (message.type === 'outputLines') {
+    sizeOutput(message.outputLines);
     return;
   }
   if (message.type === 'copied') {
@@ -359,6 +376,7 @@ function show(message: ToTextWebview) {
     lost = false;
     title.textContent = state.title;
     detail.textContent = state.detail;
+    outputLines = state.outputLines;
     setLayout(state.layout);
     asLines = state.lines;
     keybinds = state.keybinds;

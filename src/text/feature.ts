@@ -2,14 +2,15 @@ import * as vscode from 'vscode';
 import { definitionsFor, onDidChangeVersion } from './definitions.ts';
 import { detect, fileKind, type Found } from './detect.ts';
 import { Maximizer } from './maximize.ts';
-import { TextPanel, VIEW_TYPE } from './panel.ts';
+import { TextPanel, VIEW_TYPE, type OutputLinesStore } from './panel.ts';
+import type { OutputLines } from './protocol.ts';
 
 const SELECTOR: vscode.DocumentSelector = [{ language: 'mcfunction' }, { pattern: '**/*.{mcfunction,json,mcmeta}' }];
 const MAX_CLICK_DELAY = 250;
 const MAX_LENGTH = 2_000_000;
 
 export function registerTextComponents(context: vscode.ExtensionContext) {
-  const feature = new TextFeature(context.extensionUri);
+  const feature = new TextFeature(context.extensionUri, context.globalState);
   context.subscriptions.push(feature);
 }
 
@@ -27,9 +28,16 @@ class TextFeature implements vscode.Disposable {
   });
   private readonly subscriptions: vscode.Disposable[] = [];
   private readonly maximizer = new Maximizer();
+  private readonly outputLines: OutputLinesStore = {
+    get: () => this.memory.get<OutputLines>('outputLines', {}),
+    set: lines => {
+      void this.memory.update('outputLines', lines);
+      for (const panel of this.panels) panel.outputLinesChanged();
+    },
+  };
   private timer?: ReturnType<typeof setTimeout>;
 
-  constructor(private readonly extensionUri: vscode.Uri) {
+  constructor(private readonly extensionUri: vscode.Uri, private readonly memory: vscode.Memento) {
     this.subscriptions.push(
       this.underline,
       vscode.commands.registerTextEditorCommand('datapackTexter.editTextComponent', e => this.openAtCursor(e)),
@@ -149,7 +157,7 @@ class TextFeature implements vscode.Disposable {
       return;
     }
     const column = editorColumn();
-    const panel = new TextPanel(this.extensionUri, d => this.find(d), () => definitionsFor(this.extensionUri).definitions.keybinds, column ?? vscode.ViewColumn.Active);
+    const panel = new TextPanel(this.extensionUri, d => this.find(d), () => definitionsFor(this.extensionUri).definitions.keybinds, this.outputLines, column ?? vscode.ViewColumn.Active);
     this.panels.push(panel);
     panel.onDidDispose(() => { this.panels = this.panels.filter(p => p !== panel); });
     panel.open(doc, found);

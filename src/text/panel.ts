@@ -3,7 +3,7 @@ import { webviewHtml } from '../webviewHtml.ts';
 import { linesToRuns, toRuns } from './component.ts';
 import type { Found } from './detect.ts';
 import { layOut, type Layout } from './format.ts';
-import type { FromTextWebview, ToTextWebview } from './protocol.ts';
+import type { FromTextWebview, OutputLines, ToTextWebview } from './protocol.ts';
 import { parseValue } from './snbt.ts';
 import { textStrings } from './strings.ts';
 
@@ -15,6 +15,12 @@ function tabSize(uri: vscode.Uri): number {
   const value = vscode.workspace.getConfiguration(undefined, uri).get<unknown>(TAB_SIZE);
   // settings.json is written by hand, so it may hold anything.
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 16 ? value : 4;
+}
+
+/** Remembers the height of the output for every tab. */
+export interface OutputLinesStore {
+  get(): OutputLines;
+  set(lines: OutputLines): void;
 }
 
 /** One question at a time when several tabs close together. */
@@ -44,7 +50,7 @@ export class TextPanel {
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
 
-  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly keybinds: () => string[], column: vscode.ViewColumn) {
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly keybinds: () => string[], private readonly outputLines: OutputLinesStore, column: vscode.ViewColumn) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
     this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, vscode.l10n.t('Text Component'), column, {
       enableScripts: true,
@@ -83,6 +89,10 @@ export class TextPanel {
   }
 
   reveal() { this.panel.reveal(undefined, false); }
+
+  outputLinesChanged() {
+    this.post({ type: 'outputLines', outputLines: this.outputLines.get() });
+  }
 
   /** Closes without asking. */
   dispose() {
@@ -154,6 +164,7 @@ export class TextPanel {
         lines: this.found.lines,
         keybinds: this.keybinds(),
         source: this.shownSource(),
+        outputLines: this.outputLines.get(),
         opened: this.opened,
         draft: this.draft === undefined ? undefined : (this.found.lines ? linesToRuns : toRuns)(parseValue(this.draft).value),
         conflict: this.conflict,
@@ -197,6 +208,9 @@ export class TextPanel {
       case 'save':
         if (message.revision === this.revision && this.found) this.setDraft(message.source ?? undefined);
         await this.save();
+        break;
+      case 'outputLines':
+        this.outputLines.set(message.outputLines);
         break;
       case 'copy':
         await vscode.env.clipboard.writeText(message.text);

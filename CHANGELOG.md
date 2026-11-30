@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.18
+
+- The height of the output can be changed with the mouse, from 1 to 8 lines. It is remembered, separately for commands and JSON.
+- Until then, the output of JSON grows to six lines and scrolls beyond that.
+
 ## 0.0.17
 
 - The slanted text cursor is now as thin as the upright one.

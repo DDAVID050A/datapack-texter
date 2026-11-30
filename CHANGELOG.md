@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.15
+
+- The output of commands shows at most four lines and scrolls beyond that.
+
 ## 0.0.14
 
 - The editor window is maximized sooner: 0.2 seconds after it appears. The setting `datapackTexter.maximizeDelay` changes this from 0.1 to 1.5 seconds.

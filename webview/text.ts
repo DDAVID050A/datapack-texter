@@ -303,6 +303,7 @@ function flush() {
 
 function setLayout(layout: Layout) {
   shown = layout.inline ? layout : { ...layout, base: '', eol: '\n' };
+  output.classList.toggle('inline', layout.inline);
 }
 
 function setBanner(text: string) {

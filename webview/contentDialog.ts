@@ -1,10 +1,11 @@
-import { KINDS, writeContent, type Field, type Kind, type Values } from '../src/text/contents.ts';
+import { fieldsOf, writeContent, type Field, type Kind, type Values } from '../src/text/contents.ts';
 import { choices } from './choices.ts';
 import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
 import { spritePicker } from './spritePicker.ts';
 import { knows } from './sprites.ts';
 import { S } from './strings.ts';
+import { currentVersion } from './version.ts';
 
 export interface DialogRequest {
   kind: Kind;
@@ -19,6 +20,7 @@ export interface DialogRequest {
 
 export function openContentDialog(request: DialogRequest) {
   const { kind, existing } = request;
+  const form = fieldsOf(kind, currentVersion());
   const inputs = new Map<string, HTMLInputElement | HTMLTextAreaElement>();
   const hint = (f: Field) =>
     f.type === 'list' ? S.listHint : f.type === 'component' ? S.componentHint : '';
@@ -28,7 +30,7 @@ export function openContentDialog(request: DialogRequest) {
     if (f.type === 'list') return el('textarea', { ...common, rows: 3 });
     return el('input', { ...common, type: 'text' });
   };
-  const rows = KINDS[kind].map(field => {
+  const rows = form.map(field => {
     const input = control(field, existing?.values[field.name]);
     inputs.set(field.name, input);
     input.addEventListener('input', () => { for (const i of inputs.values()) i.setCustomValidity(''); });
@@ -57,8 +59,8 @@ export function openContentDialog(request: DialogRequest) {
       const values: Values = {};
       for (const [name, input] of inputs) values[name] = input.type === 'checkbox' ? (input as HTMLInputElement).checked : input.value;
       // Typed spaces around an identifier are never meant.
-      for (const f of KINDS[kind]) if (f.required) values[f.name] = String(values[f.name]).trim();
-      const empty = KINDS[kind].find(f => f.required && values[f.name] === '');
+      for (const f of form) if (f.required) values[f.name] = String(values[f.name]).trim();
+      const empty = form.find(f => f.required && values[f.name] === '');
       if (empty && sprites?.choosing()) {
         sprites.missing();
         return false;
@@ -67,7 +69,7 @@ export function openContentDialog(request: DialogRequest) {
         reject(inputs.get(empty.name)!, S.required);
         return false;
       }
-      request.onDone(writeContent(kind, values, existing?.source));
+      request.onDone(writeContent(kind, values, existing?.source, currentVersion()));
       return true;
     },
   });

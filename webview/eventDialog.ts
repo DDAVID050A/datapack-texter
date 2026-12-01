@@ -1,9 +1,10 @@
-import { checkEvent, EVENTS, readEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
+import { actionsOf, checkEvent, EVENTS, readEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
 import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
 import type { Environment } from './formatting.ts';
 import { miniEditor, type MiniEditor } from './miniEditor.ts';
 import { S } from './strings.ts';
+import { currentVersion, has } from './version.ts';
 
 export interface EventRequest {
   kind: EventKind;
@@ -18,7 +19,9 @@ export interface EventRequest {
 export function openEventDialog(request: EventRequest) {
   const { kind, source } = request;
   const existing = source === undefined ? undefined : readEvent(kind, source);
-  const actions = Object.keys(EVENTS[kind]);
+  const actions = actionsOf(kind, currentVersion());
+  // Of another version, but it is there.
+  if (existing && !actions.includes(existing.action)) actions.push(existing.action);
   /** What was entered for each action, so that looking at another one loses nothing. */
   const entered = new Map<string, EventValues>();
   if (existing) entered.set(existing.action, existing.values);
@@ -77,7 +80,7 @@ export function openEventDialog(request: EventRequest) {
     onSubmit: () => {
       const values = read();
       for (const field of EVENTS[kind][action]) {
-        const error = checkEvent(field, values[field.name]);
+        const error = checkEvent(field, values[field.name], currentVersion());
         if (!error) continue;
         const input = inputs.get(field.name);
         if (input) reject(input, S[error]);
@@ -90,7 +93,7 @@ export function openEventDialog(request: EventRequest) {
       }
       const result = writeEvent(kind, action, values, source);
       if (request.environment.json() && !isJson(result)) {
-        problem.textContent = S.notJson;
+        problem.textContent = has('snbt') ? S.notJson : S.notJsonVersion;
         problem.hidden = false;
         return false;
       }

@@ -1,10 +1,11 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import type { NodeView } from 'prosemirror-view';
-import { contentLabel, readContent } from '../src/text/contents.ts';
+import { contentLabel, kindMissing, readContent } from '../src/text/contents.ts';
 import { cssColor } from './document.ts';
 import { el } from './dom.ts';
 import { askImage, askList, DEFAULT_ATLAS, full, imageOf, key, knows, onSprites, spriteList } from './sprites.ts';
 import { S } from './strings.ts';
+import { currentVersion, onVersion } from './version.ts';
 
 /** The capsule that stands for a component on the page. A sprite is shown as its picture. */
 export function chip(node: PMNode): NodeView {
@@ -16,10 +17,11 @@ export function chip(node: PMNode): NodeView {
 
   function draw() {
     const content = readContent(source);
-    const sprite = content?.kind === 'Atlas' ? { sprite: full(String(content.values.sprite)), atlas: full(String(content.values.atlas) || DEFAULT_ATLAS) } : undefined;
+    const missing = !!content && kindMissing(content.kind, currentVersion()) !== undefined;
+    const sprite = content?.kind === 'Atlas' && !missing ? { sprite: full(String(content.values.sprite)), atlas: full(String(content.values.atlas) || DEFAULT_ATLAS) } : undefined;
     let uri: string | undefined;
     let animated = false;
-    let bad = false;
+    let bad = missing;
     if (sprite) {
       stop ??= onSprites(draw);
       askList(false);
@@ -32,12 +34,12 @@ export function chip(node: PMNode): NodeView {
       stop = undefined;
     }
     // Other chips change far more often than this one.
-    const now = JSON.stringify([source, uri, bad, color]);
+    const now = JSON.stringify([source, uri, bad, color, missing && currentVersion()]);
     if (now === shown) return;
     shown = now;
     const label = contentLabel(source);
     dom.dataset.atom = source;
-    dom.title = `${bad ? S.badSprite + '\n' : ''}${source}\n${S.editHint}`;
+    dom.title = `${missing ? S.notInVersion.replace('{0}', currentVersion()) + '\n' : bad ? S.badSprite + '\n' : ''}${source}\n${S.editHint}`;
     dom.classList.toggle('bad', bad);
     // A picture shows no color, so a sprite has it behind; text there must stay readable on it.
     const behind = sprite && !bad ? color : undefined;
@@ -52,6 +54,7 @@ export function chip(node: PMNode): NodeView {
     draw();
   }
   set(node);
+  const stopVersion = onVersion(draw);
 
   return {
     dom,
@@ -61,7 +64,10 @@ export function chip(node: PMNode): NodeView {
       return true;
     },
     ignoreMutation: () => true,
-    destroy: () => stop?.(),
+    destroy: () => {
+      stop?.();
+      stopVersion();
+    },
   };
 }
 

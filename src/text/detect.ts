@@ -2,7 +2,7 @@ import * as jsonc from 'jsonc-parser';
 import { findInCommand } from './commands.ts';
 import { linesToRuns, toRuns, type Run } from './component.ts';
 import type { Schema, Type } from './schema.ts';
-import type { Value } from './snbt.ts';
+import { parseValue, type Value } from './snbt.ts';
 
 /** Finds the text components of a file. */
 
@@ -19,6 +19,8 @@ export interface Found {
   inline: boolean;
   /** A list of components that are edited together, one per line. */
   lines: boolean;
+  /** The component is in a string, or each line of it is. */
+  quoted: boolean;
   /** Undefined when the component cannot be read. */
   runs?: Run[];
 }
@@ -36,7 +38,7 @@ export function fileKind(path: string, schema: Schema): FileKind | undefined {
     if (parts[i] !== 'data') continue;
     const inside = parts.slice(i + 2, -1);
     for (let n = inside.length; n > 0; n--) {
-      const type = schema.resource(inside.slice(0, n).join('/'));
+      const type = schema.folder(inside.slice(0, n).join('/'));
       if (type) return { json: type };
     }
   }
@@ -64,11 +66,30 @@ function detectInFunction(source: string, schema: Schema): Found[] {
         lineEnd: line.map[line.text.length],
         inline: true,
         lines: !!spot.lines,
-        runs: spot.value === undefined ? undefined : spot.value === null ? [] : spot.lines ? linesToRuns(spot.value) : toRuns(spot.value),
+        quoted: !!spot.quoted,
+        runs: spot.value === undefined ? undefined : spot.value === null ? [] : read(spot.value, spot, schema.definitions.version),
       });
     }
   }
   return found;
+}
+
+/** Undefined when a string does not hold a component. */
+function read(value: Value, { lines, quoted }: { lines?: boolean; quoted?: boolean }, version: string): Run[] | undefined {
+  try {
+    const inside = quoted ? unquote(value, !!lines) : value;
+    return lines ? linesToRuns(inside, version) : toRuns(inside, version);
+  } catch {
+    return undefined;
+  }
+}
+
+function unquote(value: Value, lines: boolean): Value {
+  if (lines && value.t === 'list') return { ...value, items: value.items.map(i => unquote(i, false)) };
+  if (value.t !== 'string' || value.v.trim() === '') return value;
+  const inside = parseValue(value.v);
+  if (value.v.slice(inside.end).trim()) throw new Error('not a component');
+  return inside.value;
 }
 
 function detectInJson(source: string, type: Type, schema: Schema): Found[] {
@@ -76,10 +97,11 @@ function detectInJson(source: string, type: Type, schema: Schema): Found[] {
   const errors: jsonc.ParseError[] = [];
   const root = jsonc.parseTree(source, errors);
   if (!root) return [];
-  return schema.find(fromJson(root, source), type).map(({ path, value, lines }) => {
+  return schema.find(fromJson(root, source), type).map(spot => {
+    const { path, value, lines } = spot;
     const [start, end] = value.at!;
     const broken = errors.some(e => e.offset + e.length > start && e.offset < end);
-    return { label: path, start, end, lineStart: start, lineEnd: end, inline: false, lines: !!lines, runs: broken ? undefined : lines ? linesToRuns(value) : toRuns(value) };
+    return { label: path, start, end, lineStart: start, lineEnd: end, inline: false, lines: !!lines, quoted: !!spot.quoted, runs: broken ? undefined : read(value, spot, schema.definitions.version) };
   });
 }
 

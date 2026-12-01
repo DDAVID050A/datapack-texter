@@ -1,4 +1,5 @@
 import { parseValue, writeValue, type Value } from './snbt.ts';
+import { LATEST, SINCE, supports, type Feature } from './versions.ts';
 
 /** The content types a text component can hold besides formatted text, and their forms. */
 
@@ -18,6 +19,7 @@ export interface Field {
   /** The game's default, for yes/no fields. Left out of the output when unchanged. */
   default?: boolean;
   placeholder?: string;
+  since?: Feature;
 }
 
 export type Values = Record<string, string | boolean>;
@@ -26,7 +28,7 @@ const separator: Field = { name: 'separator', label: 'separator', type: 'compone
 const nbt: Field[] = [{ name: 'nbt', label: 'path', type: 'string', required: true, placeholder: 'Items[0].id' }];
 const nbtOptions: Field[] = [
   { name: 'interpret', label: 'interpret', type: 'bool', default: false },
-  { name: 'plain', label: 'plain', type: 'bool', default: false },
+  { name: 'plain', label: 'plain', type: 'bool', default: false, since: 'fallbacks' },
   separator,
 ];
 
@@ -48,14 +50,24 @@ export const KINDS: Record<Kind, Field[]> = {
   Atlas: [
     { name: 'sprite', label: 'sprite', type: 'string', required: true, placeholder: 'block/emerald_block' },
     { name: 'atlas', label: 'atlas', type: 'string', placeholder: 'minecraft:blocks' },
-    { name: 'fallback', label: 'fallback', type: 'component' },
+    { name: 'fallback', label: 'fallback', type: 'component', since: 'fallbacks' },
   ],
   Player: [
     { name: 'player', label: 'player', type: 'profile', required: true },
     { name: 'hat', label: 'hat', type: 'bool', default: true },
-    { name: 'fallback', label: 'fallback', type: 'component' },
+    { name: 'fallback', label: 'fallback', type: 'component', since: 'fallbacks' },
   ],
 };
+
+const KIND_SINCE: Partial<Record<Kind, Feature>> = { Atlas: 'objects', Player: 'objects' };
+
+/** The first version that has this kind, when the given one does not. */
+export function kindMissing(kind: Kind, version: string): string | undefined {
+  const feature = KIND_SINCE[kind];
+  return feature && !supports(version, feature) ? SINCE[feature] : undefined;
+}
+
+export const fieldsOf = (kind: Kind, version: string) => KINDS[kind].filter(f => !f.since || supports(version, f.since));
 
 /** Written first so the game never has to guess the type. */
 const OBJECT: Partial<Record<Kind, string>> = { Atlas: 'atlas', Player: 'player' };
@@ -104,12 +116,14 @@ export function readContent(source: string): { kind: Kind; values: Values } | un
 }
 
 /** Builds the members of a component. Properties the form does not cover are kept from the original. */
-export function writeContent(kind: Kind, values: Values, original = ''): string {
+export function writeContent(kind: Kind, values: Values, original = '', version = LATEST): string {
+  // Properties the version does not have are like any other the form does not cover.
+  const fields = fieldsOf(kind, version);
   const before = original ? parseMembers(original) : [];
   const entries: Entries = [];
   const object = OBJECT[kind];
   if (object) entries.push(['object', { t: 'string', v: object }]);
-  for (const field of KINDS[kind]) {
+  for (const field of fields) {
     const value = toValue(field, values[field.name]);
     if (!value) continue;
     const [outer, inner] = field.name.split('.');
@@ -122,12 +136,12 @@ export function writeContent(kind: Kind, values: Values, original = ''): string 
       parent = { t: 'object', entries: [] };
       entries.push([outer, parent]);
       const old = before.find(e => e[0] === outer)?.[1];
-      const covered = KINDS[kind].map(f => f.name);
+      const covered = fields.map(f => f.name);
       if (old?.t === 'object') parent.entries.push(...old.entries.filter(e => !covered.includes(`${outer}.${e[0]}`)));
     }
     if (parent.t === 'object') parent.entries.push([inner, value]);
   }
-  const covered = new Set(KINDS[kind].map(f => f.name.split('.')[0]));
+  const covered = new Set(fields.map(f => f.name.split('.')[0]));
   if (object) covered.add('object');
   entries.push(...before.filter(e => !covered.has(e[0])));
   return writeValue({ t: 'object', entries }).slice(1, -1);

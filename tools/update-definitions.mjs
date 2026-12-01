@@ -78,7 +78,8 @@ function compile(type, env = {}) {
     case 'indexed':
       return { x: compile(type.child, env), i: indices(type.parallelIndices) };
     case 'literal': return { v: type.value.value };
-    case 'string': return 's';
+    // Before 1.21.5, data holds components as strings of JSON.
+    case 'string': return type.attributes?.some(a => a.name === 'text_component') ? 'J' : 's';
     case 'boolean': case 'byte': case 'short': case 'int': case 'long': case 'float': case 'double': return 'n';
     case 'enum': return type.enumKind === 'string' ? 's' : 'n';
     default: return 0; // any, numeric arrays, ...
@@ -126,7 +127,7 @@ const keybinds = mcdoc['::java::util::text::Keybind'].values.filter(v => present
 // Keep only what can lead to a text component.
 const reaching = new Set(); // type names and "@registry"
 function reaches(t) {
-  if (t === 'T') return true;
+  if (t === 'T' || t === 'J') return true;
   if (typeof t === 'string') return t[0] === '#' && reaching.has(t.slice(1));
   if (!t) return false;
   if (t.s) return t.s.some(f => reaches(f[1]));
@@ -208,38 +209,41 @@ const commandRoot = node(commands);
 
 // ---------- sprites ----------
 
-const mcmeta = `https://raw.githubusercontent.com/misode/mcmeta/${version}-`;
-const textures = await load(undefined, mcmeta + 'registries/texture/data.json');
-const strip = id => id.replace(/^minecraft:/, '');
-const sprites = {};
-for (const atlas of (await load(undefined, mcmeta + 'registries/atlas/data.json')).map(strip)) {
-  const { sources } = await load(undefined, `${mcmeta}assets-json/assets/minecraft/atlases/${atlas}.json`);
-  const groups = [];
-  for (const source of sources) {
-    switch (strip(source.type)) {
-      case 'directory': {
-        const folder = source.source + '/';
-        groups.push([folder, source.prefix, textures.filter(t => t.startsWith(folder)).map(t => t.slice(folder.length))]);
-        break;
+// Texts cannot hold sprites before.
+if (compareVersions(version, '1.21.9') >= 0) {
+  const mcmeta = `https://raw.githubusercontent.com/misode/mcmeta/${version}-`;
+  const textures = await load(undefined, mcmeta + 'registries/texture/data.json');
+  const strip = id => id.replace(/^minecraft:/, '');
+  const sprites = {};
+  for (const atlas of (await load(undefined, mcmeta + 'registries/atlas/data.json')).map(strip)) {
+    const { sources } = await load(undefined, `${mcmeta}assets-json/assets/minecraft/atlases/${atlas}.json`);
+    const groups = [];
+    for (const source of sources) {
+      switch (strip(source.type)) {
+        case 'directory': {
+          const folder = source.source + '/';
+          groups.push([folder, source.prefix, textures.filter(t => t.startsWith(folder)).map(t => t.slice(folder.length))]);
+          break;
+        }
+        case 'single': {
+          const texture = strip(source.resource), sprite = strip(source.sprite ?? source.resource);
+          // Told apart only by the end they share.
+          groups.push(texture === sprite ? ['', '', [sprite]] : [null, '', [sprite]]);
+          break;
+        }
+        case 'paletted_permutations': // made by the game, so there is no picture
+          groups.push([null, '', source.textures.flatMap(t => Object.keys(source.permutations).map(p => strip(t) + (source.separator ?? '_') + p))]);
+          break;
+        default: console.warn(`${atlas}: ${source.type} is not supported`);
       }
-      case 'single': {
-        const texture = strip(source.resource), sprite = strip(source.sprite ?? source.resource);
-        // Told apart only by the end they share.
-        groups.push(texture === sprite ? ['', '', [sprite]] : [null, '', [sprite]]);
-        break;
-      }
-      case 'paletted_permutations': // made by the game, so there is no picture
-        groups.push([null, '', source.textures.flatMap(t => Object.keys(source.permutations).map(p => strip(t) + (source.separator ?? '_') + p))]);
-        break;
-      default: console.warn(`${atlas}: ${source.type} is not supported`);
     }
+    sprites[atlas] = groups.filter(g => g[2].length);
   }
-  sprites[atlas] = groups.filter(g => g[2].length);
+  const spriteFile = path.join(root, 'definitions', 'sprites', version + '.json');
+  fs.mkdirSync(path.dirname(spriteFile), { recursive: true });
+  fs.writeFileSync(spriteFile, JSON.stringify(sprites) + '\n');
+  console.log(`${path.relative(root, spriteFile)}: ${(fs.statSync(spriteFile).size / 1024).toFixed(0)} KB, ` + Object.entries(sprites).map(([a, g]) => `${a} ${g.reduce((n, x) => n + x[2].length, 0)}`).join(', '));
 }
-const spriteFile = path.join(root, 'definitions', 'sprites', version + '.json');
-fs.mkdirSync(path.dirname(spriteFile), { recursive: true });
-fs.writeFileSync(spriteFile, JSON.stringify(sprites) + '\n');
-console.log(`${path.relative(root, spriteFile)}: ${(fs.statSync(spriteFile).size / 1024).toFixed(0)} KB, ` + Object.entries(sprites).map(([a, g]) => `${a} ${g.reduce((n, x) => n + x[2].length, 0)}`).join(', '));
 
 // ---------- output ----------
 
@@ -250,7 +254,8 @@ fs.writeFileSync(file, JSON.stringify({ version, types: outTypes, registries: ou
 const manifestFile = path.join(root, 'package.json');
 const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
 const setting = manifest.contributes.configuration.properties['datapackTexter.minecraftVersion'];
-setting.enum = fs.readdirSync(path.dirname(file)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort((a, b) => compareVersions(b, a));
+setting.enum = ['Auto', ...fs.readdirSync(path.dirname(file)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort((a, b) => compareVersions(b, a))];
 fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
 console.log(`${path.relative(root, file)}: ${(fs.statSync(file).size / 1024).toFixed(0)} KB, ${outTypes.length} types, ${nodes.length} command nodes`);
+console.log('Also add a new version and its data pack format to src/text/versions.ts.');
 console.log('Resources with text:', Object.keys(outRegistries.resource).join(', '));

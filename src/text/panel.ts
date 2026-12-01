@@ -1,10 +1,13 @@
 import * as vscode from 'vscode';
 import { webviewHtml } from '../webviewHtml.ts';
-import { linesToRuns, toRuns } from './component.ts';
+import { fromLines, fromRuns, linesToRuns, splitLines, toRuns, type Run } from './component.ts';
+import type { VersionChoice } from './definitions.ts';
 import type { Found } from './detect.ts';
-import { layOut, type Layout } from './format.ts';
+import { layOut, type Layout, type Quote } from './format.ts';
+import { ACTIONS, type ShortcutSettings } from './shortcuts.ts';
 import type { FromTextWebview, OutputLines, SpriteImage, SpriteList, ToTextWebview } from './protocol.ts';
 import { parseValue } from './snbt.ts';
+import type { Definitions } from './schema.ts';
 import { textStrings } from './strings.ts';
 
 export const VIEW_TYPE = 'datapackTexter.text';
@@ -17,6 +20,12 @@ function tabSize(uri: vscode.Uri): number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 16 ? value : 4;
 }
 
+const SHORTCUTS = 'datapackTexter.shortcuts';
+function shortcuts(): ShortcutSettings {
+  const set = vscode.workspace.getConfiguration(SHORTCUTS);
+  return Object.fromEntries(ACTIONS.map(a => [a, set.get<unknown>(a)]));
+}
+
 /** Remembers the height of the output for every tab. */
 export interface OutputLinesStore {
   get(): OutputLines;
@@ -24,8 +33,14 @@ export interface OutputLinesStore {
 }
 
 export interface SpriteSource {
-  list(): Promise<SpriteList>;
-  images(keys: string[]): Promise<Record<string, SpriteImage | null>>;
+  list(version: string): Promise<SpriteList>;
+  images(version: string, keys: string[]): Promise<Record<string, SpriteImage | null>>;
+}
+
+export interface VersionSource {
+  definitions(uri: vscode.Uri): Definitions;
+  choice(uri: vscode.Uri): VersionChoice;
+  set(uri: vscode.Uri, version: string): Promise<void>;
 }
 
 /** One question at a time when several tabs close together. */
@@ -50,12 +65,14 @@ export class TextPanel {
   private closed = false;
   /** Unsaved content, on one line. Reaches the file only when saved. */
   private draft?: string;
+  /** The Minecraft version the draft is written for. */
+  private version = '';
   private conflict = false;
   /** Set while the component is deleted from the file: never mistake the next one for it. */
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
 
-  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly keybinds: () => string[], private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, column: vscode.ViewColumn) {
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, column: vscode.ViewColumn) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
     this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, vscode.l10n.t('Text Component'), column, {
       enableScripts: true,
@@ -73,6 +90,7 @@ export class TextPanel {
       }),
       vscode.workspace.onDidChangeConfiguration(e => {
         if (this.found && e.affectsConfiguration(TAB_SIZE, this.document?.uri)) this.post({ type: 'layout', layout: this.layout() });
+        if (e.affectsConfiguration(SHORTCUTS)) this.post({ type: 'shortcuts', shortcuts: shortcuts() });
       }),
       vscode.workspace.onDidCloseTextDocument(d => { if (d === this.document) this.panel.dispose(); }),
     );
@@ -107,6 +125,7 @@ export class TextPanel {
 
   open(document: vscode.TextDocument, found: Found) {
     this.document = document;
+    this.version = this.versions.definitions(document.uri).version;
     this.setDraft(undefined);
     this.deleted = undefined;
     this.opened = true;
@@ -167,15 +186,40 @@ export class TextPanel {
         runs: this.found.runs,
         layout: this.layout(),
         lines: this.found.lines,
-        keybinds: this.keybinds(),
+        version: this.version,
+        choice: this.versions.choice(this.document.uri),
+        keybinds: this.versions.definitions(this.document.uri).keybinds,
+        shortcuts: shortcuts(),
         source: this.shownSource(),
         outputLines: this.outputLines.get(),
         opened: this.opened,
-        draft: this.draft === undefined ? undefined : (this.found.lines ? linesToRuns : toRuns)(parseValue(this.draft).value),
+        draft: this.draftRuns(),
         conflict: this.conflict,
       },
     });
     if (this.ready) this.opened = false;
+  }
+
+  private draftRuns(): Run[] | undefined {
+    return this.draft === undefined ? undefined : (this.found?.lines ? linesToRuns : toRuns)(parseValue(this.draft).value, this.version);
+  }
+
+  /** Reads the component again, and rewrites unsaved content, for another version of the game. */
+  versionChanged() {
+    if (!this.document) return;
+    const { version } = this.versions.definitions(this.document.uri);
+    this.post({ type: 'version', choice: this.versions.choice(this.document.uri) });
+    if (version === this.version) return;
+    const runs = this.draftRuns();
+    this.version = version;
+    if (runs && this.found) this.draft = this.found.lines ? fromLines(splitLines(runs), version) : fromRuns(runs, version);
+    const found = this.find(this.document).find(f => f.start === this.start);
+    if (found?.runs) this.load(found);
+    else if (this.found) {
+      this.found = undefined;
+      this.revision++;
+      this.post({ type: 'lost' });
+    }
   }
 
   private detail(): string {
@@ -184,11 +228,14 @@ export class TextPanel {
   }
 
   private layout(): Layout {
-    if (this.found!.inline) return { inline: true };
+    const { inline, lines, quoted } = this.found!;
+    const quote: Quote | undefined = quoted ? { style: inline ? 'snbt' : 'json', lines } : undefined;
+    if (inline) return { inline: true, quote };
     const doc = this.document!;
     const line = doc.lineAt(doc.positionAt(this.start).line).text;
     return {
       inline: false,
+      quote,
       indent: ' '.repeat(tabSize(doc.uri)),
       base: /^\s*/.exec(line)![0],
       eol: doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n',
@@ -202,7 +249,7 @@ export class TextPanel {
 
   /** Also after the version or the game folder was changed. */
   async sendSprites() {
-    this.post({ type: 'sprites', list: await this.sprites.list() });
+    this.post({ type: 'sprites', list: await this.sprites.list(this.version) });
   }
 
   private async receive(message: FromTextWebview) {
@@ -219,6 +266,11 @@ export class TextPanel {
         if (message.revision === this.revision && this.found) this.setDraft(message.source ?? undefined);
         await this.save();
         break;
+      case 'version':
+        if (this.document) await this.versions.set(this.document.uri, message.version).then(undefined, e => vscode.window.showErrorMessage(String(e instanceof Error ? e.message : e)));
+        // Shows what it is now, whether that worked or not.
+        this.versionChanged();
+        break;
       case 'outputLines':
         this.outputLines.set(message.outputLines);
         break;
@@ -226,7 +278,7 @@ export class TextPanel {
         await this.sendSprites();
         break;
       case 'spriteImages':
-        this.post({ type: 'spriteImages', images: await this.sprites.images(message.sprites) });
+        this.post({ type: 'spriteImages', images: await this.sprites.images(this.version, message.sprites) });
         break;
       case 'copy':
         await vscode.env.clipboard.writeText(message.text);
@@ -304,6 +356,8 @@ export class TextPanel {
   }
 
   private reload() {
+    // The pack may have been changed without notice.
+    if (this.versions.definitions(this.document!.uri).version !== this.version) return this.versionChanged();
     const text = this.document!.getText();
     const all = this.find(this.document!);
     // Prefer the exact spot; otherwise the same thing in the command around it (its target may have been edited).

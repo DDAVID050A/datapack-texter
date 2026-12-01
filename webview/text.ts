@@ -7,23 +7,27 @@ import { EditorView } from 'prosemirror-view';
 import { fromLines } from '../src/text/component.ts';
 import { layOut, type Layout } from '../src/text/format.ts';
 import { AUTO_OUTPUT_LINES, MAX_OUTPUT_LINES, type OutputLines, type ToTextWebview } from '../src/text/protocol.ts';
+import type { VersionChoice } from '../src/text/definitions.ts';
+import { AUTO, VERSIONS } from '../src/text/versions.ts';
 import { followCaret } from './caret.ts';
 import { nodeViews } from './chip.ts';
-import { closeDialogs, submitDialog } from './dialog.ts';
+import { closeDialogs, isDialogOpen, submitDialog } from './dialog.ts';
 import { lineRuns, toDoc, writeText } from './document.ts';
 import { el } from './dom.ts';
 import { formatting, keepFocus } from './formatting.ts';
 import { vscode } from './host.ts';
 import { checkIcon, clipboardIcon } from './icons.ts';
 import { resizer } from './resizer.ts';
+import { isPressed, setShortcuts, withShortcut } from './shortcuts.ts';
 import { receiveSprites } from './sprites.ts';
 import { S } from './strings.ts';
+import { currentVersion, has, setVersion } from './version.ts';
 
 const DRAFT_DELAY = 100;
 
 /** The page as one text component, or as a list with one per line. */
 function write(doc: PMNode): string {
-  return asLines ? fromLines(lineRuns(doc)) : writeText(doc);
+  return asLines ? fromLines(lineRuns(doc), currentVersion()) : writeText(doc, currentVersion());
 }
 
 // ---------- page ----------
@@ -51,7 +55,19 @@ function save(): boolean {
   return true;
 }
 
-const tools = formatting(() => view, { json: () => !shown.inline, keybinds: () => keybinds }, () => lost);
+const versionSelect = el('select', { className: 'version', 'aria-label': S.version, onchange: () => {
+  vscode.postMessage({ type: 'version', version: versionSelect.value });
+  view.focus();
+} });
+function showVersion({ setting, auto }: VersionChoice) {
+  const choices = [AUTO, ...VERSIONS];
+  if (!choices.includes(setting)) choices.push(setting);
+  versionSelect.replaceChildren(...choices.map(v => el('option', { value: v }, v === AUTO ? `${AUTO} (${auto.version})` : v)));
+  versionSelect.value = setting;
+  versionSelect.title = setting === AUTO ? `${S.version}: ${auto.fromPack ? S.autoFromPack : S.autoLatest}` : S.version;
+}
+
+const tools = formatting(() => view, { json: () => !shown.inline || !has('snbt'), keybinds: () => keybinds }, () => lost);
 
 const title = el('h1');
 const detail = el('button', { type: 'button', className: 'detail', title: S.showSource, onclick: () => vscode.postMessage({ type: 'showSource' }) });
@@ -63,10 +79,11 @@ const copyButton = el('button', { type: 'button', className: 'copy', title: S.co
 const copyStatus = el('span', { className: 'copied', role: 'status' });
 let copyTimer: number | undefined;
 const output = el('output', { tabIndex: 0, 'aria-label': S.output });
-const saveButton = el('button', { type: 'button', className: 'tool save', title: `${S.save} (Ctrl+S)`, onmousedown: keepFocus, onclick: () => tools.run(save) }, S.save);
+const saveButton = el('button', { type: 'button', className: 'tool save', onmousedown: keepFocus, onclick: () => tools.run(save) }, S.save);
 function refreshSave() {
   const dirty = !lost && content() !== saved;
   saveButton.disabled = !dirty;
+  saveButton.title = withShortcut(S.save, 'save');
   dot.hidden = !dirty;
 }
 
@@ -86,7 +103,7 @@ function sizeOutput(lines = outputLines) {
 }
 
 document.getElementById('app')!.append(
-  el('header', {}, title, dot, detail), toolbar, banner, page,
+  el('header', {}, title, dot, detail, el('label', { className: 'versionlabel' }, el('span', {}, 'Minecraft'), versionSelect)), toolbar, banner, el('div', { className: 'pagebox' }, page, tools.find.dom),
   outputResizer.dom,
   el('footer', {}, el('div', { className: 'label' }, S.output, linesHint, copyStatus, copyButton), output));
 
@@ -104,13 +121,12 @@ function newState(doc: PMNode): EditorState {
     doc,
     plugins: [
       history(),
-      keymap({ ...tools.keys, 'Mod-s': save }),
+      ...tools.plugins,
       keymap(baseKeymap),
       new Plugin({
         props: {
           attributes: { 'aria-label': S.page, role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' },
           editable: () => !lost,
-          ...tools.props,
         },
       }),
     ],
@@ -172,6 +188,15 @@ function show(message: ToTextWebview) {
     sizeOutput(message.outputLines);
     return;
   }
+  if (message.type === 'version') {
+    showVersion(message.choice);
+    return;
+  }
+  if (message.type === 'shortcuts') {
+    setShortcuts(message.shortcuts);
+    refresh();
+    return;
+  }
   if (message.type === 'sprites' || message.type === 'spriteImages') {
     receiveSprites(message);
     return;
@@ -212,7 +237,10 @@ function show(message: ToTextWebview) {
     outputLines = state.outputLines;
     setLayout(state.layout);
     asLines = state.lines;
+    setVersion(state.version);
+    showVersion(state.choice);
     keybinds = state.keybinds;
+    setShortcuts(state.shortcuts);
     linesHint.hidden = !asLines;
     saved = write(toDoc(state.runs));
     told = null;
@@ -249,14 +277,20 @@ window.addEventListener('blur', () => {
 });
 // VS Code also acts on keys the page did not stop, e.g. Ctrl+B toggles its sidebar.
 document.addEventListener('keydown', e => {
-  if (e.defaultPrevented && (e.ctrlKey || e.metaKey)) e.stopPropagation();
-  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-    e.preventDefault();
-    e.stopPropagation();
-    // In a dialog, Ctrl+S confirms it; what it changes is then saved by the next one.
-    if (!submitDialog()) save();
-  }
+  if (!e.defaultPrevented) onKey(e);
+  if (e.defaultPrevented) e.stopPropagation();
 });
+/** Wherever the focus is. */
+function onKey(e: KeyboardEvent) {
+  if (isPressed('save', e)) {
+    // In a dialog, saving confirms it; what it changes is then saved by the next one.
+    if (!submitDialog()) save();
+  } else if (isDialogOpen()) return;
+  else if (isPressed('find', e)) tools.find.open(false);
+  else if (isPressed('replace', e)) tools.find.open(true);
+  else return;
+  e.preventDefault();
+}
 
 refresh();
 vscode.postMessage({ type: 'ready' });

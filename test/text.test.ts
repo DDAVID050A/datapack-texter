@@ -7,7 +7,13 @@ import zlib from 'node:zlib';
 import { BASE, fromLines, fromRuns, linesToRuns, toRuns } from '../src/text/component.ts';
 import { KINDS, contentLabel, readContent, writeContent, type Kind, type Values } from '../src/text/contents.ts';
 import { characters, gradient, spread } from '../src/text/gradient.ts';
+import { ACTIONS, DEFAULT_SHORTCUTS, parseShortcut, pressed, readShortcuts, showShortcut } from '../src/text/shortcuts.ts';
 import { Jar } from '../src/text/jar.ts';
+import { actionsOf, downgradeEvent } from '../src/text/events.ts';
+import { splitLines } from '../src/text/component.ts';
+import { fieldsOf, kindMissing, writeContent as write } from '../src/text/contents.ts';
+import { findIn, replacementFor } from '../src/text/find.ts';
+import { FORMATS, packVersion, VERSIONS } from '../src/text/versions.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
 import { checkEvent, eventLabel, EVENTS, readEvent, upgradeEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
 import { parseValue } from '../src/text/snbt.ts';
@@ -245,4 +251,146 @@ test('the sprite list', () => {
   assert.ok(has('blocks', 'entity/bell/bell_body'));
   assert.ok(has('gui', 'mob_effect/speed'));
   assert.ok(!has('blocks', 'item/apple'));
+});
+
+test('shortcuts', () => {
+  const press = (key: string, keyCode: number, mods = '') => ({ key, keyCode, isComposing: false, ctrlKey: mods.includes('c'), metaKey: mods.includes('m'), altKey: mods.includes('a'), shiftKey: mods.includes('s') });
+  for (const a of ACTIONS) assert.ok(parseShortcut(a, DEFAULT_SHORTCUTS[a])?.length, a);
+  const d = readShortcuts({});
+  assert.ok(pressed(d.bold, press('b', 66, 'c'), false));
+  // A Hangul or another layout, and Caps Lock.
+  assert.ok(pressed(d.bold, press('ㅠ', 66, 'c'), false));
+  assert.ok(pressed(d.bold, press('B', 66, 'c'), false));
+  assert.ok(!pressed(d.bold, press('b', 66, 'cs'), false));
+  assert.ok(!pressed(d.bold, press('b', 66, 'ca'), false));
+  assert.ok(!pressed(d.bold, press('b', 66), false));
+  assert.ok(pressed(d.bold, press('b', 66, 'm'), true));
+  assert.ok(!pressed(d.bold, press('b', 66, 'm'), false));
+  assert.ok(!pressed(d.findNext, { ...press('Enter', 229), isComposing: true }, false));
+  assert.ok(pressed(d.redo, press('Z', 90, 'cs'), false) && pressed(d.redo, press('y', 89, 'c'), false));
+  assert.ok(pressed(d.clear, press('\\', 220, 'c'), false));
+  assert.ok(pressed(d.replaceAll, press('Enter', 13, 's'), false) && !pressed(d.replaceOne, press('Enter', 13, 's'), false));
+  const own = (text: string) => readShortcuts({ bold: text }).bold;
+  assert.deepEqual(own(''), []);
+  assert.deepEqual(own(' alt + shift+ f2 '), [{ mod: false, shift: true, alt: true, key: 'f2' }]);
+  assert.ok(pressed(own('Ctrl++'), press('+', 187, 'cs'), false));
+  assert.ok(pressed(own('Ctrl+?'), press('?', 191, 'cs'), false));
+  assert.ok(pressed(own('Ctrl+1'), press('1', 49, 'c'), false) && !pressed(own('Ctrl+1'), press('!', 49, 'cs'), false));
+  assert.ok(pressed(own('F8'), press('F8', 119), false));
+  // Not usable: keys that are needed for typing, and mistakes.
+  for (const bad of ['b', 'Shift+B', 'Enter', 'Ctrl+', 'Ctrl+Foo', 'Hyper+B', 'Ctrl+B |']) assert.deepEqual(own(bad), d.bold, bad);
+  assert.deepEqual(readShortcuts({ bold: 5 }).bold, d.bold);
+  assert.equal(parseShortcut('replaceOne', 'x'), undefined);
+  assert.equal(parseShortcut('bold', 'Enter'), undefined);
+  assert.equal(showShortcut(d.pastePlain, false), 'Ctrl+Shift+V');
+  assert.equal(showShortcut(own('Cmd+PgUp'), true), 'Cmd+PageUp');
+  // What the settings accept is what works.
+  const settings = JSON.parse(fs.readFileSync('package.json', 'utf8')).contributes.configuration.properties;
+  for (const a of ACTIONS) {
+    const { pattern, default: value } = settings['datapackTexter.shortcuts.' + a];
+    assert.equal(value, DEFAULT_SHORTCUTS[a]);
+    for (const s of ['', value, 'Ctrl+B', 'shift+ctrl+b', 'Ctrl+B | F3', 'Ctrl++', 'b', 'Shift+B', 'Enter', 'Shift+Enter', 'Ctrl+', 'Ctrl+Foo', 'F25', 'Esc', 'Alt+Left', 'Ctrl+B |']) {
+      assert.equal(new RegExp(pattern, 'u').test(s), parseShortcut(a, s) !== undefined, a + ': ' + s);
+    }
+  }
+});
+
+test('versions', () => {
+  const OLD = '1.21.4';
+  const roundIn = (s: string, v: string) => short(fromRuns(toRuns(parseValue(s).value, v), v));
+  // The same names and formats come out.
+  const same = (s: string) => assert.equal(roundIn(s, OLD), s);
+  same('["",{"text":"a","clickEvent":{"action":"run_command","value":"/say hi"}}]');
+  same('["",{"text":"a","clickEvent":{"action":"change_page","value":"3"},"hoverEvent":{"action":"show_text","contents":{"text":"b","clickEvent":{"action":"open_url","value":"https://a.b"}}}}]');
+  same('["",{"text":"a","hoverEvent":{"action":"show_item","contents":{"id":"stone","count":2}}}]');
+  same('["",{"text":"a","hoverEvent":{"action":"show_entity","contents":{"type":"pig","id":"0-0-0-0-1","name":"x"}}}]');
+  assert.equal(roundIn('{"text":"a","hoverEvent":{"action":"show_text","value":"b"}}', OLD), '["",{"text":"a","hoverEvent":{"action":"show_text","contents":"b"}}]');
+  const deep = '["",{"translate":"a","with":[{"text":"w","clickEvent":{"action":"open_url","value":"https://a.b"}}],"hoverEvent":{"action":"show_entity","contents":{"type":"pig","id":"0-0-0-0-1","name":{"text":"n","hoverEvent":{"action":"show_text","contents":"x"}}}}}]';
+  same(deep);
+  const all = short(fromRuns(toRuns(parseValue(deep).value, OLD)));
+  assert.ok(!/clickEvent|hoverEvent|contents/.test(all), all);
+  assert.equal(roundIn(all, OLD), deep);
+  // Not understood, so carried along.
+  same('["",{"text":"a","hoverEvent":{"action":"show_item","value":"{id:stone}"}}]');
+  same('["",{"text":"a","clickEvent":{"action":"open_file","value":"x"}}]');
+  // From a newer version, and back.
+  const newer = '["",{"text":"a","click_event":{"action":"run_command","command":"/x"},"hover_event":{"action":"show_text","value":"b"}}]';
+  const older = '["",{"text":"a","clickEvent":{"action":"run_command","value":"/x"},"hoverEvent":{"action":"show_text","contents":"b"}}]';
+  assert.equal(roundIn(newer, OLD), older);
+  assert.equal(short(fromRuns(toRuns(parseValue(older).value, OLD), '26.3')), newer);
+  assert.equal(roundIn(newer, '1.21.5'), newer);
+  // No such event there: kept as it is. The game takes only the old name.
+  same('["",{"text":"a","click_event":{"action":"show_dialog","dialog":"a:b"}}]');
+  assert.equal(roundIn('{"text":"a","click_event":{"action":"run_command","command":"/y"},"clickEvent":{"action":"run_command","value":"/x"}}', OLD), '["",{"text":"a","clickEvent":{"action":"run_command","value":"/x"}}]');
+  // A child's own event replaces the one it inherits, whichever way they are known.
+  assert.equal(roundIn('[{"text":"a","clickEvent":{"action":"open_file","value":"x"}},{"text":"b","clickEvent":{"action":"run_command","value":"/x"}}]', OLD),
+    '["",{"text":"a","clickEvent":{"action":"open_file","value":"x"}},{"text":"b","clickEvent":{"action":"run_command","value":"/x"}}]');
+  assert.equal(downgradeEvent('click', '{"action":"custom","id":"a:b"}'), undefined);
+  assert.deepEqual(actionsOf('click', '1.21.5').includes('show_dialog'), false);
+  assert.deepEqual(actionsOf('click', '1.21.6').includes('show_dialog'), true);
+  const field = EVENTS.click.run_command[0];
+  assert.equal(checkEvent(field, 'say hi', OLD), 'needsSlash');
+  assert.equal(checkEvent(field, '/say hi', OLD), undefined);
+  assert.equal(checkEvent(field, 'say hi', '1.21.5'), undefined);
+  assert.equal(kindMissing('Atlas', '1.21.8'), '1.21.9');
+  assert.equal(kindMissing('Atlas', '1.21.10'), undefined);
+  assert.equal(kindMissing('Translate', '1.20.5'), undefined);
+  assert.ok(!fieldsOf('Atlas', '1.21.11').some(f => f.name === 'fallback') && fieldsOf('Atlas', '26.1').some(f => f.name === 'fallback'));
+  // A property the form does not show is not lost.
+  assert.equal(write('Atlas', { sprite: 'b', atlas: '' }, '"object":"atlas","sprite":"a","fallback":"x"', '1.21.9'), '"object":"atlas","sprite":"b","fallback":"x"');
+  const lines = toRuns(parseValue('"a\\n\\nb"').value);
+  assert.equal(short(fromLines(splitLines(lines))), '[[""],[""],[""]]'.replace('[""]', '["",{"text":"a"}]').replace(/\[""\]\]$/, '["",{"text":"b"}]]'));
+});
+
+test('find and replace', () => {
+  const find = (lines: string[], query: string, flags = '') => findIn(lines, { query, matchCase: flags.includes('c'), wholeWord: flags.includes('w'), regex: flags.includes('r') })?.map(h => lines.join('\n').slice(h.start, h.end) + '@' + h.start);
+  assert.deepEqual(find(['Beta beta', 'x BETA'], 'beta'), ['Beta@0', 'beta@5', 'BETA@12']);
+  assert.deepEqual(find(['Beta beta', 'x BETA'], 'beta', 'c'), ['beta@5']);
+  assert.deepEqual(find(['a.b axb a-b'], 'a.b'), ['a.b@0']);
+  assert.deepEqual(find(['a.b axb a-b'], 'a.b', 'r'), ['a.b@0', 'axb@4', 'a-b@8']);
+  assert.deepEqual(find(['cat cats concat cat.'], 'cat', 'w'), ['cat@0', 'cat@16']);
+  assert.deepEqual(find(['a-b'], 'a-b'), ['a-b@0']);
+  assert.deepEqual(find(['글자 글자들'], '글자', 'w'), ['글자@0']);
+  assert.deepEqual(find(['ab', 'cd'], '^.', 'r'), ['a@0', 'c@3']);
+  assert.deepEqual(find(['ab', 'cd'], '$', 'r'), ['@2', '@5']);
+  assert.deepEqual(find(['ab', 'cd'], 'b\\nc', 'r'), ['b\nc@1']);
+  assert.deepEqual(find(['ab', 'cd'], '[^z]+', 'r'), ['ab@0', 'cd@3']);
+  // A chip is not text.
+  assert.deepEqual(find(['a\u2028b', 'c'], '^', 'r'), ['@0', '@4']);
+  assert.deepEqual(find(['a\u2028b', 'c'], '^.|\\n$', 'r'), ['a@0', 'c@4']);
+  assert.deepEqual(find(['a\u2028b'], '.+', 'r'), ['a@0', 'b@2']);
+  assert.deepEqual(find(['a\u2028b'], 'a\\sb', 'r'), []);
+  assert.equal(find(['a'], '(', 'r'), undefined);
+  assert.deepEqual(find(['(a'], '('), ['(@0']);
+  assert.deepEqual(find(['a'], ''), []);
+  const put = (template: string, ...groups: string[]) => replacementFor(template, { groups }, { regex: true, preserveCase: false });
+  assert.equal(put('[$2-$1-$0-$&-$$-$9]', 'ab', 'a', 'b'), '[b-a-ab-ab-$-$9]');
+  assert.equal(put('$10', 'ab', 'a'), 'a0');
+  assert.equal(put('a\\n\\t\\\\n', ''), 'a\n\t\\n');
+  assert.equal(put('\\U$1 \\u$1 \\L$2 \\l$2 \\u\\L$2 $1', '', 'abc', 'DEF'), 'ABC Abc def dEF Def abc');
+  assert.equal(replacementFor('$1\\n', { groups: ['x'] }, { regex: false, preserveCase: false }), '$1\\n');
+  const like = (found: string, text: string) => replacementFor(text, { groups: [found] }, { regex: false, preserveCase: true });
+  assert.deepEqual([like('FOO', 'bar'), like('foo', 'BAR'), like('Foo', 'bar'), like('fOO', 'Bar'), like('Foo-BAR', 'one-two')], ['BAR', 'bar', 'Bar', 'bar', 'One-TWO']);
+});
+
+test('the version of a pack', () => {
+  const of = (pack: unknown, folder?: string, overlays?: unknown[]) => packVersion({ pack, ...(overlays ? { overlays: { entries: overlays } } : {}) }, folder);
+  assert.equal(of({ pack_format: 41 }), '1.20.6');
+  assert.equal(of({ pack_format: 48 }), '1.21.1');
+  assert.equal(of({ pack_format: 94.1 }), '1.21.11');
+  assert.equal(of({ pack_format: [101, 1] }), '26.1.2');
+  assert.equal(of({ pack_format: 121, min_format: 48, max_format: 121 }), '26.3');
+  // Too old, a snapshot, unknown, or nothing that can be read.
+  for (const bad of [26, 15, 45, 100, 9999, -1, '48', null, undefined, NaN, {}, []]) assert.equal(of({ pack_format: bad }), undefined, String(bad));
+  for (const bad of [undefined, null, 5, 'x', [], {}, { pack: 5 }]) assert.equal(packVersion(bad), undefined);
+  assert.equal(of({ min_format: [94, 1], max_format: 121 }), '1.21.11');
+  assert.equal(of({ min_format: 90, max_format: [101, 1] }), '1.21.11');
+  assert.equal(of({ min_format: 15, max_format: 121 }), undefined);
+  assert.equal(of({ min_format: 95, max_format: 100 }), undefined);
+  const overlays = [{ directory: 'old', formats: [48, 57] }, { directory: 'obj', formats: { min_inclusive: 61, max_inclusive: 71 } }, { directory: 'new', min_format: [101, 1], max_format: [121, 0] }, { directory: 'bad', formats: 'x' }];
+  assert.deepEqual(['old', 'obj', 'new', 'bad', 'data', undefined].map(f => of({ pack_format: 88 }, f, overlays)), ['1.21.1', '1.21.4', '26.1.2', '1.21.10', '1.21.10', '1.21.10']);
+  const files = fs.readdirSync('definitions').filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort();
+  assert.deepEqual(Object.keys(FORMATS).sort(), files);
+  const setting = JSON.parse(fs.readFileSync('package.json', 'utf8')).contributes.configuration.properties['datapackTexter.minecraftVersion'];
+  assert.deepEqual(setting.enum, ['Auto', ...VERSIONS]);
 });

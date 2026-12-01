@@ -27,6 +27,8 @@ export function submitDialog(): boolean {
   return true;
 }
 
+export const isDialogOpen = () => open.some(o => o.dialog.open);
+
 export function openDialog(options: DialogOptions): HTMLDialogElement {
   const form = el('form', { method: 'dialog' },
     el('h2', {}, [...open.filter(o => o.dialog.open).map(o => o.title), options.title].join(' › ')),

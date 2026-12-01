@@ -1,5 +1,7 @@
 import type { Run } from './component.ts';
+import type { VersionChoice } from './definitions.ts';
 import type { Layout } from './format.ts';
+import type { ShortcutSettings } from './shortcuts.ts';
 
 /** Messages between the extension and the text component editor. */
 
@@ -28,7 +30,11 @@ export interface TextState {
   layout: Layout;
   /** Each line of the page is an element of a list, as in item lore. */
   lines: boolean;
+  /** The Minecraft version. */
+  version: string;
+  choice: VersionChoice;
   keybinds: string[];
+  shortcuts: ShortcutSettings;
   /** The component as it is in the file, not indented as a whole. */
   source: string;
   /** Unsaved content to show instead, when the page is reloaded. */
@@ -49,9 +55,11 @@ export type ToTextWebview =
   /** The way the component is laid out was changed in the settings. */
   | { type: 'layout'; layout: Layout }
   | { type: 'outputLines'; outputLines: OutputLines }
+  | { type: 'shortcuts'; shortcuts: ShortcutSettings }
   | { type: 'sprites'; list: SpriteList }
   /** By "atlas sprite". */
   | { type: 'spriteImages'; images: Record<string, SpriteImage | null> }
+  | { type: 'version'; choice: VersionChoice }
   | { type: 'copied' }
   | { type: 'conflict' }
   /** The component is gone from the file or no longer readable. */
@@ -62,6 +70,7 @@ export type FromTextWebview =
   /** The page's content, on one line; null when it is the same as in the file. */
   | { type: 'draft'; revision: number; source: string | null }
   | { type: 'save'; revision: number; source: string | null }
+  | { type: 'version'; version: string }
   | { type: 'sprites' }
   | { type: 'spriteImages'; sprites: string[] }
   | { type: 'copy'; text: string }

@@ -5,6 +5,7 @@ import { EditorState, Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { toRuns } from '../src/text/component.ts';
 import { parseValue } from '../src/text/snbt.ts';
+import { LATEST } from '../src/text/versions.ts';
 import { followCaret } from './caret.ts';
 import { nodeViews } from './chip.ts';
 import { toDoc, writeText } from './document.ts';
@@ -37,9 +38,9 @@ export function miniEditor(source: string, label: string, environment: Environme
       doc,
       plugins: [
         history(),
-        keymap(tools.keys),
+        ...tools.plugins,
         keymap(baseKeymap),
-        new Plugin({ props: { attributes: { 'aria-label': label, role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' }, ...tools.props } }),
+        new Plugin({ props: { attributes: { 'aria-label': label, role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' } } }),
       ],
     }),
     dispatchTransaction: tr => {
@@ -57,10 +58,10 @@ export function miniEditor(source: string, label: string, environment: Environme
 
   const isEmpty = () => view.state.doc.childCount === 1 && view.state.doc.firstChild!.childCount === 0;
   return {
-    dom: el('div', { className: 'minieditor' }, el('div', { className: 'toolbar mini', role: 'toolbar', 'aria-label': S.formatting }, ...tools.groups), page),
+    dom: el('div', { className: 'minieditor' }, el('div', { className: 'toolbar mini', role: 'toolbar', 'aria-label': S.formatting }, ...tools.groups), el('div', { className: 'pagebox' }, page, tools.find.dom)),
     value: () => {
       tools.commit();
-      return isEmpty() ? '' : writeText(view.state.doc);
+      return isEmpty() ? '' : writeText(view.state.doc, LATEST);
     },
     focus: () => view.focus(),
     destroy: () => view.destroy(),

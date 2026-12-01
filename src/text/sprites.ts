@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Jar } from './jar.ts';
 import type { SpriteImage, SpriteList } from './protocol.ts';
+import { supports } from './versions.ts';
 
 /** definitions/sprites/<version>.json: for each atlas, [texture folder or null, start of the name, names]. */
 type SpriteFile = Record<string, [string | null, string, string[]][]>;
@@ -52,6 +53,7 @@ export class Sprites {
   }
 
   private load(version: string): SpriteFile | undefined {
+    if (!supports(version, 'objects')) return undefined;
     if (!this.lists.has(version)) {
       let file: SpriteFile | undefined;
       try {

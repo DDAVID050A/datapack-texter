@@ -1,4 +1,6 @@
-import { writeValue, type Value } from './snbt.ts';
+import { downgradeText, upgradeText } from './events.ts';
+import { parseValue, writeValue, type Value } from './snbt.ts';
+import { LATEST, supports } from './versions.ts';
 
 /** Turns text components into a flat list of styled runs, and back. */
 
@@ -19,7 +21,7 @@ export interface Style extends Partial<Record<Flag, boolean>> {
   font?: string;
   /** Text put into the chat box on Shift+click. */
   insertion?: string;
-  /** Sources of click_event and hover_event. */
+  /** Sources of click_event and hover_event. Those of older versions are rewritten to this while they are edited. */
   click?: string;
   hover?: string;
   /** Other inherited properties (old events, ...): name to value source. */
@@ -37,14 +39,15 @@ export interface Run {
 const REST = new Set(['clickEvent', 'hoverEvent', 'insertion', 'font']);
 const isFlag = (key: string): key is Flag => (FLAGS as readonly string[]).includes(key);
 
-export function toRuns(value: Value): Run[] {
+export function toRuns(value: Value, version = LATEST): Run[] {
   const runs: Run[] = [];
-  walk(value, {}, runs);
+  const old = !supports(version, 'snbt');
+  walk(old ? upgradeText(value) : value, {}, runs, old);
   return merge(runs);
 }
 
 /** Returns the style that later siblings in a list inherit when this is the first element. */
-function walk(value: Value, inherited: Style, out: Run[]): Style {
+function walk(value: Value, inherited: Style, out: Run[], old: boolean): Style {
   switch (value.t) {
     case 'string':
       out.push({ text: value.v, style: inherited });
@@ -56,7 +59,7 @@ function walk(value: Value, inherited: Style, out: Run[]): Style {
       // The first element is the parent of the rest.
       let style = inherited;
       value.items.forEach((item, i) => {
-        const own = walk(item, style, out);
+        const own = walk(item, style, out, old);
         if (i === 0) style = own;
       });
       return style;
@@ -77,12 +80,17 @@ function walk(value: Value, inherited: Style, out: Run[]): Style {
           style[key] = v.v;
         } else if (key === 'click_event') {
           style.click = writeValue(v);
+          if (old) delete style.rest!.clickEvent;
         } else if (key === 'hover_event') {
           style.hover = writeValue(v);
+          if (old) delete style.rest!.hoverEvent;
         } else if (key === 'extra' || key === 'text') {
           continue;
         } else if (REST.has(key) || (text && key !== 'type')) {
           style.rest![key] = writeValue(v);
+          // One that could not be rewritten, but takes the place of an inherited one.
+          if (old && key === 'clickEvent') delete style.click;
+          if (old && key === 'hoverEvent') delete style.hover;
         } else if (!text) {
           body.push([key, v]);
         }
@@ -91,22 +99,35 @@ function walk(value: Value, inherited: Style, out: Run[]): Style {
       else if (body.length) out.push({ atom: writeValue({ t: 'object', entries: body }).slice(1, -1), style });
       const extra = get('extra');
       // Unlike a bare list, every child here inherits from this object only.
-      if (extra?.t === 'list') for (const child of extra.items) walk(child, style, out);
-      else if (extra) walk(extra, style, out);
+      if (extra?.t === 'list') for (const child of extra.items) walk(child, style, out, old);
+      else if (extra) walk(extra, style, out, old);
       return style;
     }
   }
 }
 
 /** Like toRuns, but each element of a list is a line of its own. */
-export function linesToRuns(value: Value): Run[] {
-  if (value.t !== 'list') return toRuns(value);
-  return value.items.flatMap((item, i) => [...(i ? [{ text: '\n', style: {} }] : []), ...toRuns(item)]);
+export function linesToRuns(value: Value, version = LATEST): Run[] {
+  if (value.t !== 'list') return toRuns(value, version);
+  return value.items.flatMap((item, i) => [...(i ? [{ text: '\n', style: {} }] : []), ...toRuns(item, version)]);
 }
 
-export function fromLines(lines: Run[][]): string {
+/** The runs of each line. */
+export function splitLines(runs: Run[]): Run[][] {
+  const lines: Run[][] = [[]];
+  for (const run of runs) {
+    if (run.text === undefined) lines[lines.length - 1].push(run);
+    else run.text.split('\n').forEach((text, i) => {
+      if (i) lines.push([]);
+      if (text) lines[lines.length - 1].push({ ...run, text });
+    });
+  }
+  return lines;
+}
+
+export function fromLines(lines: Run[][], version = LATEST): string {
   if (lines.length === 1 && lines[0].length === 0) return '[]';
-  return '[' + lines.map(fromRuns).join(',') + ']';
+  return '[' + lines.map(l => fromRuns(l, version)).join(',') + ']';
 }
 
 /** The color of text that has none of its own. */
@@ -118,8 +139,9 @@ const BASE_COLOR = 'white';
  */
 export const BASE = '{"text":"",' + FLAGS.map(f => `"${f}":false`).join(',') + `,"color":"${BASE_COLOR}"}`;
 
-export function fromRuns(runs: Run[]): string {
-  return '[' + [BASE, ...merge(runs).map(writeRun)].join(',') + ']';
+export function fromRuns(runs: Run[], version = LATEST): string {
+  const source = '[' + [BASE, ...merge(runs).map(writeRun)].join(',') + ']';
+  return supports(version, 'snbt') ? source : writeValue(downgradeText(parseValue(source).value));
 }
 
 function writeRun(run: Run): string {

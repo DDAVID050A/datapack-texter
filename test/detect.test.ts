@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { detect, fileKind } from '../src/text/detect.ts';
 import { layOut } from '../src/text/format.ts';
 import { Schema } from '../src/text/schema.ts';
+import { compareVersions } from '../src/text/versions.ts';
 
 const schema = new Schema(JSON.parse(fs.readFileSync('definitions/26.3.json', 'utf8')));
 const fn = (s: string) => detect(s, 'function', schema).map(f => [f.label, s.slice(f.start, f.end), f.runs ? 'ok' : 'bad']);
@@ -128,4 +129,53 @@ test('lore is edited as a whole', () => {
   const found = detect(source, fileKind('/data/n/item_modifier/a.json', schema)!, schema);
   assert.deepEqual(found.map(f => [f.label, f.lines]), [['lore', true]]);
   assert.deepEqual(found[0].runs!.map(r => r.text), ['a', '\n', 'bc']);
+});
+
+test('older versions', () => {
+  const load = (v: string) => new Schema(JSON.parse(fs.readFileSync(`definitions/${v}.json`, 'utf8')));
+  const versions = fs.readdirSync('definitions').filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
+  assert.ok(versions.length >= 19 && versions.includes('1.20.5'));
+  for (const v of versions) {
+    const s = load(v);
+    assert.equal(s.definitions.version, v);
+    assert.equal(s.definitions.keybinds.includes('key.jump'), true, v);
+    const old = compareVersions(v, '1.21.5') < 0;
+    const find = (text: string) => detect(text, 'function', s).map(f => [f.label, text.slice(f.start, f.end), f.quoted, f.lines, f.runs?.map(r => r.text ?? r.atom).join('|')]);
+    assert.deepEqual(find('tellraw @a {"text":"x"}'), [['tellraw', '{"text":"x"}', false, false, 'x']], v);
+    assert.deepEqual(find('title @a title "x"'), [['title title', '"x"', false, false, 'x']], v);
+    const name = old ? `'{"text":"x"}'` : '{"text":"x"}';
+    assert.deepEqual(find(`give @s stick[custom_name=${name},damage=1] 2`), [['give custom_name', name, old, false, 'x']], v);
+    assert.deepEqual(find(`summon pig ~ ~ ~ {CustomName:${name}}`), [['summon CustomName', name, old, false, 'x']], v);
+    assert.deepEqual(find(`summon text_display ~ ~ ~ {text:${name}}`), [['summon text', name, old, false, 'x']], v);
+    assert.deepEqual(find(`give @s stick[lore=[${name},${name}]]`), [['give lore', `[${name},${name}]`, old, true, 'x|\n|x']], v);
+    assert.deepEqual(find(`setblock ~ ~ ~ oak_sign{front_text:{messages:[${name},${name},${name},${name}]}}`).length, 4, v);
+    assert.deepEqual(find(`data modify entity @s CustomName set value ${name}`), [['data CustomName', name, old, false, 'x']].map(x => [find(`data modify entity @s CustomName set value ${name}`)[0][0], ...x.slice(1)]), v);
+    const plural = compareVersions(v, '1.21') < 0;
+    assert.equal(!!fileKind('/p/data/a/loot_table/x.json', s), !plural, v);
+    assert.equal(!!fileKind('/p/data/a/loot_tables/x.json', s), plural, v);
+    assert.equal(!!fileKind('/p/data/a/item_modifiers/x.json', s), plural, v);
+    assert.equal(!!fileKind('/p/data/a/dialog/x.json', s), compareVersions(v, '1.21.6') >= 0, v);
+    const advancement = JSON.stringify({ display: { title: { text: 'a' }, description: 'b', icon: { id: 'stone' } } });
+    assert.equal(detect(advancement, fileKind(`/p/data/a/advancement${plural ? 's' : ''}/x.json`, s)!, s).length, 2, v);
+  }
+  const s = load('1.20.5');
+  const runs = (text: string) => detect(text, 'function', s)[0].runs;
+  // Strings in strings.
+  assert.deepEqual(runs(String.raw`give @s stick[custom_name='{"text":"it\'s \\"q\\" \\n"}']`), [{ text: 'it\'s "q" \n', style: { rest: {} } }]);
+  assert.deepEqual(runs(String.raw`give @s stick[custom_name="{\"text\":\"x\"}"]`)![0].text, 'x');
+  assert.equal(runs(`give @s stick[custom_name='{"text":']`), undefined);
+  assert.deepEqual(runs(`summon pig ~ ~ ~ {CustomName:''}`), []);
+  // Written for a newer version: saving puts it into a string.
+  assert.equal(detect('give @s stick[custom_name={"text":"x"}]', 'function', s)[0].quoted, true);
+  const content = String.raw`["",{"text":"it's \"q\" \n"}]`;
+  const inString = layOut(content, { inline: true, quote: { style: 'snbt', lines: false } });
+  assert.equal(inString, String.raw`'["",{"text":"it\'s \\"q\\" \\n"}]'`);
+  assert.equal(runs(`give @s stick[custom_name=${inString}]`)![0].text, 'it\'s "q" \n');
+  assert.equal(layOut('[["",{"text":"a"}],[""]]', { inline: true, quote: { style: 'snbt', lines: true } }), `['["",{"text":"a"}]','[""]']`);
+  // JSON files hold them as strings, too.
+  const item = JSON.stringify({ pools: [{ rolls: 1, entries: [{ type: 'item', name: 'stone', functions: [{ function: 'set_components', components: { custom_name: '{"text":"x"}', lore: ['"a"', '"b"'] } }, { function: 'set_name', name: { text: 'y' } }] }] }] });
+  const found = detect(item, fileKind('/p/data/a/loot_tables/x.json', s)!, s);
+  assert.deepEqual(found.map(f => [f.quoted, f.lines, f.runs?.map(r => r.text).join('|')]), [[true, false, 'x'], [true, true, 'a|\n|b'], [false, false, 'y']]);
+  assert.equal(layOut('["",{"text":"a"}]', { inline: false, indent: '  ', base: '', eol: '\n', quote: { style: 'json', lines: false } }), JSON.stringify('["",{"text":"a"}]'));
+  assert.equal(layOut('[[""],[""]]', { inline: false, indent: '  ', base: '', eol: '\n', quote: { style: 'json', lines: true } }), '[\n  "[\\"\\"]",\n  "[\\"\\"]"\n]');
 });

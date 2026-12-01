@@ -1,4 +1,5 @@
 import type { Value } from './snbt.ts';
+import { compareVersions } from './versions.ts';
 
 /**
  * Finds text components inside a value, given the data formats of a Minecraft version.
@@ -6,11 +7,11 @@ import type { Value } from './snbt.ts';
  */
 
 /**
- * 0: anything without text. "T": a text component. "#n": types[n]. "s"/"n": a string / a number or boolean.
+ * 0: anything without text. "T": a text component. "J": a string that holds one, as JSON. "#n": types[n]. "s"/"n": a string / a number or boolean.
  * s: object fields [name, type, optional?]; the name null matches any key and "..." includes another type's fields.
  * l: list. u: one of. v: exactly this value. d: the case of a registry chosen by i. x: the field i of another type.
  */
-export type Type = 0 | 'T' | 's' | 'n' | string
+export type Type = 0 | 'T' | 'J' | 's' | 'n' | string
   | { s: [string | null, Type, 1?][] }
   | { l: Type }
   | { u: Type[] }
@@ -47,6 +48,8 @@ export interface TextSpot {
   value: Value;
   /** The value is a list of components that are edited together, one per line. */
   lines?: boolean;
+  /** The component is in a string, or each line of it is. */
+  quoted?: boolean;
 }
 
 type Obj = Extract<Value, { t: 'object' }>;
@@ -55,6 +58,9 @@ interface Context { around: Obj[]; key?: string }
 
 /** Lists whose elements are the lines of one text. */
 const LINE_LISTS = new Set(['lore']);
+
+/** Folders that were plural before 1.21. */
+const RENAMED = new Set(['advancement', 'item_modifier', 'loot_table', 'predicate', 'recipe']);
 
 const strip = (id: string) => id.replace(/^minecraft:/, '');
 
@@ -71,6 +77,12 @@ export class Schema {
     return this.definitions.registries.resource?.[folder];
   }
 
+  /** The same for the folders of this version, some of which had other names. */
+  folder(folder: string): Type | undefined {
+    if (compareVersions(this.definitions.version, '1.21') >= 0) return this.resource(folder);
+    return RENAMED.has(folder) ? undefined : this.resource(RENAMED.has(folder.replace(/s$/, '')) ? folder.replace(/s$/, '') : folder);
+  }
+
   /** `key` is the name the value is under, when known. */
   find(value: Value, type: Type, key?: string): TextSpot[] {
     const spots = new Map<Value, TextSpot>();
@@ -80,6 +92,11 @@ export class Schema {
       if (t === 0 || t === 's' || t === 'n') return;
       if (t === 'T') {
         if (v.t !== 'raw' && !spots.has(v)) spots.set(v, { path, value: v });
+        return;
+      }
+      if (t === 'J') {
+        // Written the new way, it would not work, but saving makes it right.
+        if (v.t !== 'raw' && !spots.has(v)) spots.set(v, { path, value: v, quoted: true });
         return;
       }
       if (typeof t === 'string') {
@@ -95,7 +112,7 @@ export class Schema {
         for (const m of this.choose(v, t.u, ctx)) walk(v, m, ctx, path);
       } else if ('l' in t) {
         if (v.t !== 'list') return;
-        if (t.l === 'T' && LINE_LISTS.has(strip(ctx.key ?? ''))) spots.set(v, { path, value: v, lines: true });
+        if ((t.l === 'T' || t.l === 'J') && LINE_LISTS.has(strip(ctx.key ?? ''))) spots.set(v, { path, value: v, lines: true, quoted: t.l === 'J' });
         else v.items.forEach((item, i) => walk(item, t.l, ctx, `${path}[${i}]`));
       } else if ('d' in t) {
         for (const c of this.cases(t.d, t.i, ctx)) walk(v, c, ctx, path);
@@ -128,7 +145,7 @@ export class Schema {
   }
 
   private step(t: Type, step: string | null, ctx: Context, depth: number): { type: Type; ctx: Context }[] {
-    if (depth > 24 || t === 0 || t === 's' || t === 'n' || t === 'T') return [];
+    if (depth > 24 || t === 0 || t === 's' || t === 'n' || t === 'T' || t === 'J') return [];
     if (typeof t === 'string') return this.step(this.named(t), step, ctx, depth + 1);
     if ('u' in t) return t.u.flatMap(m => this.step(m, step, ctx, depth + 1));
     if ('d' in t) return this.cases(t.d, t.i, ctx).flatMap(c => this.step(c, step, ctx, depth + 1));
@@ -144,7 +161,7 @@ export class Schema {
 
   /** Whether a type can hold text at all. */
   reaches(t: Type): boolean {
-    if (t === 'T') return true;
+    if (t === 'T' || t === 'J') return true;
     if (!t || t === 's' || t === 'n') return false;
     const key = typeof t === 'string' ? t : JSON.stringify(t);
     const known = this.reachCache.get(key);
@@ -170,7 +187,7 @@ export class Schema {
   }
 
   private included(t: Type, ctx: Context, depth: number): [string | null, Type, 1?][] {
-    if (!t || t === 'T' || t === 's' || t === 'n' || depth > 24) return [];
+    if (!t || t === 'T' || t === 'J' || t === 's' || t === 'n' || depth > 24) return [];
     if (typeof t === 'string') return this.included(this.named(t), ctx, depth + 1);
     if ('s' in t) return this.fields(t, ctx);
     if ('d' in t) return this.cases(t.d, t.i, ctx).flatMap(c => this.included(c, ctx, depth + 1));
@@ -234,6 +251,7 @@ export class Schema {
     if (t === 's') return v.t === 'string' ? 1 : no;
     if (t === 'n') return v.t === 'raw' ? 1 : no;
     if (t === 'T') return looksLikeText(v) ? 2 : no;
+    if (t === 'J') return v.t === 'string' ? 2 : looksLikeText(v) ? .5 : no;
     if (typeof t === 'string') return this.score(v, this.named(t), ctx, depth + 1);
     if ('v' in t) return (v.t === 'string' && v.v === t.v) || (v.t === 'raw' && v.raw === String(t.v)) ? 2 : no;
     if ('u' in t) return Math.max(no, ...t.u.map(m => this.score(v, m, ctx, depth + 1)));

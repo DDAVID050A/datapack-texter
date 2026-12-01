@@ -12,6 +12,8 @@ export interface CommandSpot {
   value?: Value | null;
   /** A list of components that are edited together, one per line. */
   lines?: boolean;
+  /** The component is in a string, or each line of it is. */
+  quoted?: boolean;
 }
 
 interface Arg { name: string; parser?: string; start: number; end: number }
@@ -157,7 +159,7 @@ function readArgument(text: string, schema: Schema, args: (Arg & { last: boolean
   const search = (value: Value, type: Type, prefix = '', key?: string) => {
     for (const spot of schema.find(value, type, key)) {
       const [start, end] = spot.value.at!;
-      out.push({ label: [command, prefix, spot.path].filter(Boolean).join(' '), start, end, value: spot.value, lines: spot.lines });
+      out.push({ label: [command, prefix, spot.path].filter(Boolean).join(' '), start, end, value: spot.value, lines: spot.lines, quoted: spot.quoted });
     }
   };
   const searchAt = (start: number, types: Type[], prefix = '', key?: string) => {
@@ -301,12 +303,12 @@ function readItem(text: string, schema: Schema, arg: Arg, command: string, out: 
     try {
       const { value, end } = parseValue(text, i);
       for (const spot of schema.find(value, type, key)) {
-        out.push({ label: [command, spot.path ? `${key}.${spot.path}`.replace('.[', '[') : key].join(' '), start: spot.value.at![0], end: spot.value.at![1], value: spot.value, lines: spot.lines });
+        out.push({ label: [command, spot.path ? `${key}.${spot.path}`.replace('.[', '[') : key].join(' '), start: spot.value.at![0], end: spot.value.at![1], value: spot.value, lines: spot.lines, quoted: spot.quoted });
       }
       i = end;
     } catch {
       // Show the error only where the whole value is a text component.
-      if (schema.definitions.registries.data_component?.[key] === 'T' && m[3] === '=') {
+      if (['T', 'J'].includes(schema.definitions.registries.data_component?.[key] as string) && m[3] === '=') {
         out.push({ label: `${command} ${key}`, start: i, end: Math.max(i, arg.end - (text[arg.end - 1] === ']' ? 1 : 0)) });
       }
       return;

@@ -1,4 +1,5 @@
 import { parseValue, writeValue, type Value } from './snbt.ts';
+import { LATEST, supports, type Feature } from './versions.ts';
 
 /** Click and hover events: their actions, and the forms that edit them. */
 
@@ -15,11 +16,13 @@ export interface EventField {
   type: 'id' | 'string' | 'integer' | 'any' | 'ref' | 'object' | 'uuid' | 'text';
   required?: boolean;
   placeholder?: string;
+  /** Commands that needed a slash before 1.21.5. */
+  slash?: boolean;
 }
 
 export const EVENTS: Record<EventKind, Record<string, EventField[]>> = {
   click: {
-    run_command: [{ name: 'command', label: 'command', type: 'string', required: true, placeholder: 'say hi' }],
+    run_command: [{ name: 'command', label: 'command', type: 'string', required: true, placeholder: '/say hi', slash: true }],
     suggest_command: [{ name: 'command', label: 'command', type: 'string', required: true, placeholder: '/msg @p ' }],
     open_url: [{ name: 'url', label: 'url', type: 'id', required: true, placeholder: 'https://example.com' }],
     copy_to_clipboard: [{ name: 'value', label: 'copy', type: 'string', required: true }],
@@ -44,6 +47,11 @@ export const EVENTS: Record<EventKind, Record<string, EventField[]>> = {
     ],
   },
 };
+
+const ACTION_SINCE: Record<string, Feature> = { show_dialog: 'dialogs', custom: 'dialogs' };
+
+export const actionsOf = (kind: EventKind, version: string) =>
+  Object.keys(EVENTS[kind]).filter(a => !ACTION_SINCE[a] || supports(version, ACTION_SINCE[a]));
 
 type Entries = [string, Value][];
 type Obj = Extract<Value, { t: 'object' }>;
@@ -87,9 +95,10 @@ export function readEvent(kind: EventKind, source: string): { action: string; va
 }
 
 /** What is wrong with a value, if anything. */
-export function checkEvent(field: EventField, value: string): 'required' | 'badUrl' | 'badInteger' | 'badValue' | undefined {
+export function checkEvent(field: EventField, value: string, version = LATEST): 'required' | 'needsSlash' | 'badUrl' | 'badInteger' | 'badValue' | undefined {
   const trimmed = value.trim();
   if ((field.type === 'string' ? value : trimmed) === '') return field.required ? 'required' : undefined;
+  if (field.slash && value[0] !== '/' && !supports(version, 'snbt')) return 'needsSlash';
   if (field.label === 'url' && !/^https?:\/\/[^\s/]+/i.test(trimmed)) return 'badUrl';
   if (field.type === 'integer' && !/^[1-9]\d{0,8}$/.test(trimmed)) return 'badInteger';
   if (field.type === 'object' && !parseObject(trimmed)) return 'badValue';
@@ -136,7 +145,8 @@ export function upgradeEvent(kind: EventKind, source: string): string | undefine
   const entries = parseObject(source)?.entries;
   if (!entries) return undefined;
   const action = strip(text(find(entries, 'action')) ?? '');
-  const value = find(entries, 'contents') ?? find(entries, 'value');
+  // Other than text, an old "value" is data in yet another format.
+  const value = find(entries, 'contents') ?? (kind === 'click' || action === 'show_text' ? find(entries, 'value') : undefined);
   if (!value) return undefined;
   const out = (...members: Entries) => writeValue({ t: 'object', entries: [['action', { t: 'string', v: action }], ...members] });
   if (kind === 'click') {
@@ -153,6 +163,73 @@ export function upgradeEvent(kind: EventKind, source: string): string | undefine
     return out(...value.entries.map(([k, v]): [string, Value] => [rename[k] ?? k, v]));
   }
   return undefined;
+}
+
+/** Rewrites an event to the old format; undefined when that did not have it. */
+export function downgradeEvent(kind: EventKind, source: string): string | undefined {
+  const entries = parseObject(source)?.entries;
+  if (!entries) return undefined;
+  const action = strip(text(find(entries, 'action')) ?? '');
+  const out = (name: string, value: Value | undefined) =>
+    value && writeValue({ t: 'object', entries: [['action', { t: 'string', v: action }], [name, value]] });
+  if (kind === 'click') {
+    const name = ({ run_command: 'command', suggest_command: 'command', open_url: 'url', copy_to_clipboard: 'value', change_page: 'page' } as Record<string, string>)[action];
+    const value = name ? find(entries, name) : undefined;
+    return out('value', value?.t === 'raw' ? { t: 'string', v: value.raw } : value);
+  }
+  if (action === 'show_text') return out('contents', find(entries, 'value'));
+  const members = entries.filter(([k]) => k !== 'action');
+  if (action === 'show_item') return out('contents', { t: 'object', entries: members });
+  if (action === 'show_entity') {
+    const rename: Record<string, string> = { id: 'type', uuid: 'id' };
+    return out('contents', { t: 'object', entries: members.map(([k, v]): [string, Value] => [rename[k] ?? k, v]) });
+  }
+  return undefined;
+}
+
+/** Members of a component that hold other components. */
+const NESTED = new Set(['extra', 'with', 'separator', 'fallback']);
+const KIND_OF: Record<string, EventKind> = { clickEvent: 'click', hoverEvent: 'hover', click_event: 'click', hover_event: 'hover' };
+
+/** Rewrites all events in a component, also those in the text they show, from the format before 1.21.5. */
+export function upgradeText(value: Value): Value {
+  if (value.t === 'list') return { ...value, items: value.items.map(upgradeText) };
+  if (value.t !== 'object') return value;
+  const legacy = new Set(value.entries.map(e => e[0]));
+  return {
+    ...value,
+    entries: value.entries.flatMap(([key, v]): Entries => {
+      const kind = KIND_OF[key];
+      if (!kind) return [[key, NESTED.has(key) ? upgradeText(v) : v]];
+      // The game only takes the old name.
+      if (key !== LEGACY[kind]) return legacy.has(LEGACY[kind]) ? [] : [[key, v]];
+      const event = upgradeEvent(kind, writeValue(v));
+      return event === undefined ? [[key, v]] : [[kind + '_event', inEvent(parseValue(event).value, upgradeText)]];
+    }),
+  };
+}
+
+/** The other way around. Events that the old format does not have are kept, but mean nothing there. */
+export function downgradeText(value: Value): Value {
+  if (value.t === 'list') return { ...value, items: value.items.map(downgradeText) };
+  if (value.t !== 'object') return value;
+  return {
+    ...value,
+    entries: value.entries.map(([key, v]): [string, Value] => {
+      const kind = KIND_OF[key];
+      if (!kind || key === LEGACY[kind]) return [key, NESTED.has(key) ? downgradeText(v) : v];
+      const event = downgradeEvent(kind, writeValue(inEvent(v, downgradeText)));
+      return event === undefined ? [key, v] : [LEGACY[kind], parseValue(event).value];
+    }),
+  };
+}
+
+/** Changes the text that an event of the new format shows. */
+function inEvent(event: Value, change: (text: Value) => Value): Value {
+  if (event.t !== 'object') return event;
+  const action = strip(text(find(event.entries, 'action')) ?? '');
+  const name = action === 'show_text' ? 'value' : action === 'show_entity' ? 'name' : undefined;
+  return { ...event, entries: event.entries.map(([k, v]): [string, Value] => [k, k === name ? change(v) : v]) };
 }
 
 /** One line that says what an event does. */

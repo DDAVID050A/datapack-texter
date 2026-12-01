@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
-import { definitionsFor, onDidChangeVersion } from './definitions.ts';
+import { definitionsFor, onDidChangeVersion, setVersion, versionFor } from './definitions.ts';
 import { detect, fileKind, type Found } from './detect.ts';
 import { Maximizer } from './maximize.ts';
-import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource } from './panel.ts';
+import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
 import type { OutputLines } from './protocol.ts';
 import { Sprites } from './sprites.ts';
 
@@ -31,8 +31,13 @@ class TextFeature implements vscode.Disposable {
   private readonly maximizer = new Maximizer();
   private readonly sprites: Sprites;
   private readonly spriteSource: SpriteSource = {
-    list: () => this.sprites.list(this.version),
-    images: keys => this.sprites.images(this.version, keys),
+    list: version => this.sprites.list(version),
+    images: (version, keys) => this.sprites.images(version, keys),
+  };
+  private readonly versions: VersionSource = {
+    definitions: uri => definitionsFor(this.extensionUri, uri).definitions,
+    choice: versionFor,
+    set: setVersion,
   };
   private readonly outputLines: OutputLinesStore = {
     get: () => this.memory.get<OutputLines>('outputLines', {}),
@@ -58,6 +63,7 @@ class TextFeature implements vscode.Disposable {
       onDidChangeVersion(() => {
         this.cache = new WeakMap();
         this.decorateSoon();
+        for (const panel of this.panels) panel.versionChanged();
         this.spritesChanged();
       }),
       vscode.workspace.onDidChangeConfiguration(e => {
@@ -78,10 +84,6 @@ class TextFeature implements vscode.Disposable {
     for (const panel of this.panels) void panel.sendSprites();
   }
 
-  private get version(): string {
-    return definitionsFor(this.extensionUri).definitions.version;
-  }
-
   private find(doc: vscode.TextDocument): Found[] {
     const cached = this.cache.get(doc);
     if (cached?.version === doc.version) return cached.found;
@@ -91,8 +93,9 @@ class TextFeature implements vscode.Disposable {
   }
 
   private detect(doc: vscode.TextDocument): Found[] {
-    const schema = definitionsFor(this.extensionUri);
-    const kind = supported(doc) ? fileKind(doc.uri.path, schema) : undefined;
+    if (!supported(doc)) return [];
+    const schema = definitionsFor(this.extensionUri, doc.uri);
+    const kind = fileKind(doc.uri.path, schema);
     return kind ? detect(doc.getText(), kind, schema) : [];
   }
 
@@ -177,7 +180,7 @@ class TextFeature implements vscode.Disposable {
       return;
     }
     const column = editorColumn();
-    const panel = new TextPanel(this.extensionUri, d => this.find(d), () => definitionsFor(this.extensionUri).definitions.keybinds, this.outputLines, this.spriteSource, column ?? vscode.ViewColumn.Active);
+    const panel = new TextPanel(this.extensionUri, d => this.find(d), this.versions, this.outputLines, this.spriteSource, column ?? vscode.ViewColumn.Active);
     this.panels.push(panel);
     panel.onDidDispose(() => { this.panels = this.panels.filter(p => p !== panel); });
     panel.open(doc, found);

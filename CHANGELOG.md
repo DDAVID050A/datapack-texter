@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.22
+
+- Ctrl+Shift+V pastes without formatting.
+- Find (Ctrl+F) and replace (Ctrl+H), with match case, whole word, regular expressions, find in selection and preserve case as in VS Code. In the replace box, Enter replaces one and Shift+Enter replaces all.
+- All keyboard shortcuts can be changed in the settings (`datapackTexter.shortcuts.*`).
+- Minecraft 1.20.5 and all later versions can be chosen (`datapackTexter.minecraftVersion`). Detection, the written format and what can be inserted follow the version.
+- The version is `Auto` by default: it is taken from `pack_format` in `pack.mcmeta`. It can also be chosen at the top of the editor.
+
 ## 0.0.21
 
 - Sprites for Atlas can be chosen from a searchable list of the game's sprites. The atlas is filled in by itself. Pictures are read from the installed game.

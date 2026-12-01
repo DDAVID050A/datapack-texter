@@ -153,11 +153,11 @@ export function lineRuns(doc: PMNode): Run[][] {
   return lines;
 }
 
-/** The document as one text component. */
-export function writeText(doc: PMNode): string {
+/** The document as one text component. Those in events are in the newest format until the whole is written. */
+export function writeText(doc: PMNode, version: string): string {
   // A line break is invisible, so give it the style that splits the output least.
   return fromRuns(lineRuns(doc).reduce<Run[]>((all, line, i) =>
-    (i ? [...all, { text: '\n', style: all[all.length - 1]?.style ?? {} }, ...line] : line), []));
+    (i ? [...all, { text: '\n', style: all[all.length - 1]?.style ?? {} }, ...line] : line), []), version);
 }
 
 // ---------- commands ----------
@@ -258,11 +258,6 @@ export function activeMarks(state: EditorState): { has(flag: Flag): boolean; col
   }
   return { has: flag => all.has(flag), color: only(colors), shadow: only(shadows), font: only(fonts) };
 }
-
-export const formattingKeys: Record<string, Command> = {
-  'Mod-b': toggle('bold'), 'Mod-i': toggle('italic'), 'Mod-u': toggle('underlined'),
-  'Mod-Shift-x': toggle('strikethrough'), 'Mod-Shift-o': toggle('obfuscated'),
-};
 
 export const pasteProps: Pick<EditorProps, 'clipboardTextParser' | 'clipboardTextSerializer'> = {
   // Keeps leading spaces and turns each pasted line into one line here.

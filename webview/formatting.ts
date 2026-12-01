@@ -1,19 +1,26 @@
 import { chainCommands, splitBlockKeepMarks } from 'prosemirror-commands';
 import { redo, undo } from 'prosemirror-history';
+import { keymap } from 'prosemirror-keymap';
 import { Mark } from 'prosemirror-model';
-import { NodeSelection, type Command } from 'prosemirror-state';
-import type { EditorProps, EditorView } from 'prosemirror-view';
+import { NodeSelection, Plugin, type Command } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
 import { COLORS, type Flag } from '../src/text/component.ts';
-import { KINDS, readContent, type Kind } from '../src/text/contents.ts';
+import { KINDS, kindMissing, readContent, type Kind } from '../src/text/contents.ts';
 import type { EventKind } from '../src/text/events.ts';
+import type { Action } from '../src/text/shortcuts.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
 import { openContentDialog } from './contentDialog.ts';
-import { activeMarks, applyGradient, clearFormatting, cssColor, formattingKeys, pasteProps, schema, setValue, toggle } from './document.ts';
+import { activeMarks, applyGradient, clearFormatting, cssColor, pasteProps, schema, setValue, toggle } from './document.ts';
 import { el } from './dom.ts';
 import { eventRanges, setEvent, sharedEvent } from './eventCommands.ts';
 import { openEventDialog } from './eventDialog.ts';
+import { findBar, type FindBar } from './findBar.ts';
 import { openGradientDialog } from './gradientDialog.ts';
+import { pastePlain, pastePlainProps } from './pastePlain.ts';
+import { isPressed, withShortcut } from './shortcuts.ts';
+import { SINCE } from '../src/text/versions.ts';
 import { S } from './strings.ts';
+import { currentVersion, has } from './version.ts';
 import { openValueDialog } from './valueDialog.ts';
 
 /** Everything that can be done to the text, for the page and for the small editors in dialogs. */
@@ -29,8 +36,9 @@ export interface Environment {
 export interface Formatting {
   /** The groups of the toolbar. */
   groups: HTMLElement[];
-  keys: Record<string, Command>;
-  props: EditorProps;
+  find: FindBar;
+  /** They come before the basic keys. */
+  plugins: Plugin[];
   /** To be called whenever the editor changes. */
   refresh(): void;
   /** Takes over a number that is still being typed. */
@@ -52,7 +60,7 @@ export function formatting(view: () => EditorView, environment: Environment, loc
   // ---------- commands that ask ----------
 
   function insertContent(kind: Kind) {
-    if (locked()) return;
+    if (locked() || kindMissing(kind, currentVersion())) return;
     openContentDialog({
       kind,
       keybinds: environment.keybinds(),
@@ -122,20 +130,48 @@ export function formatting(view: () => EditorView, environment: Environment, loc
     });
   }
 
+  // ---------- keys ----------
+
+  const find = findBar(view, locked);
+  refreshers.push(find.refresh);
+  const commands: [Action, Command][] = [
+    ['undo', undo], ['redo', redo], ...(['bold', 'italic', 'underlined', 'strikethrough', 'obfuscated'] as const).map((f): [Action, Command] => [f, toggle(f)]),
+    ['clear', clearFormatting],
+  ];
+  function onKey(e: KeyboardEvent): boolean {
+    if (find.isOpen() && isPressed('closeFind', e)) find.close();
+    else if (isPressed('find', e)) find.open(false);
+    else if (isPressed('replace', e)) find.open(true);
+    else if (isPressed('pastePlain', e)) {
+      if (!locked()) pastePlain(view());
+    } else {
+      const command = commands.find(([action]) => isPressed(action, e))?.[1];
+      if (!command) return false;
+      if (!locked()) command(view().state, view().dispatch, view());
+    }
+    return true;
+  }
+  /** Only what the shortcuts do: the browser's own would come back for keys that are free. */
+  function beforeInput(event: InputEvent): boolean {
+    if (!/^(format|history)/.test(event.inputType)) return false;
+    event.preventDefault();
+    return true;
+  }
+
   // ---------- buttons ----------
 
-  function button(label: string, shortcut: string, command: Command, content: string, className = '', pressed?: () => boolean) {
-    const title = shortcut ? `${label} (${shortcut})` : label;
-    const b = el('button', { type: 'button', title, 'aria-label': label, className: 'tool ' + className, onmousedown: keepFocus, onclick: () => run(command) }, content);
+  function button(label: string, shortcut: Action, command: Command, content: string, className = '', pressed?: () => boolean) {
+    const b = el('button', { type: 'button', 'aria-label': label, className: 'tool ' + className, onmousedown: keepFocus, onclick: () => run(command) }, content);
     refreshers.push(() => {
+      b.title = withShortcut(label, shortcut);
       if (pressed) b.setAttribute('aria-pressed', String(pressed()));
       else b.disabled = locked() || !command(view().state);
     });
     return b;
   }
 
-  const flagButton = (flag: Flag, shortcut: string, letter: string) =>
-    button(S[flag], shortcut, toggle(flag), letter, flag, () => activeMarks(view().state).has(flag));
+  const flagButton = (flag: Flag, letter: string) =>
+    button(S[flag], flag, toggle(flag), letter, flag, () => activeMarks(view().state).has(flag));
 
   function colorButton(name: string | null) {
     const label = name ? S.colors[name] : S.noColor;
@@ -161,9 +197,14 @@ export function formatting(view: () => EditorView, environment: Environment, loc
     gradientButton.title = gradientButton.disabled ? `${S.gradient} (${S.selectFirst})` : S.gradient;
   });
 
+  function needsShadow(control: HTMLInputElement | HTMLButtonElement, label: string) {
+    control.disabled = locked() || !has('shadow');
+    control.title = has('shadow') ? label : S.needsVersion.replace('{0}', SINCE.shadow);
+  }
   function shadowButton(label: string, className: string, value: string | null) {
     const b = el('button', { type: 'button', title: label, 'aria-label': label, className: 'swatch ' + className, onmousedown: keepFocus, onclick: () => run(setValue('shadow', value)) });
     refreshers.push(() => {
+      needsShadow(b, label);
       const shadow = activeMarks(view().state).shadow;
       b.setAttribute('aria-pressed', String(value === null ? shadow === null : typeof shadow === 'string' && readShadow(shadow)?.alpha === 0));
     });
@@ -193,7 +234,8 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       shadowOpacity.value = String(Math.max(1, Math.round(rgba.alpha / 2.55)));
     }
     shadowColor.classList.toggle('active', on);
-    for (const input of [shadowColor, shadowOpacity]) input.disabled = locked();
+    needsShadow(shadowColor, S.shadowColor);
+    needsShadow(shadowOpacity, S.shadowOpacity);
   });
 
   function eventButton(kind: EventKind, label: string) {
@@ -222,15 +264,15 @@ export function formatting(view: () => EditorView, environment: Environment, loc
   const named = (className: string, label: string, ...children: HTMLElement[]) => group(className, label, el('span', { className: 'grouplabel' }, label), ...children);
   const groups = [
     el('div', { className: 'group' },
-      button(S.undo, 'Ctrl+Z', undo, '↶'),
-      button(S.redo, 'Ctrl+Y', redo, '↷')),
+      button(S.undo, 'undo', undo, '↶'),
+      button(S.redo, 'redo', redo, '↷')),
     el('div', { className: 'group' },
-      flagButton('bold', 'Ctrl+B', 'B'),
-      flagButton('italic', 'Ctrl+I', 'I'),
-      flagButton('underlined', 'Ctrl+U', 'U'),
-      flagButton('strikethrough', 'Ctrl+Shift+X', 'S'),
-      flagButton('obfuscated', 'Ctrl+Shift+O', 'abc'),
-      button(S.clear, 'Ctrl+\\', clearFormatting, 'Tx', 'clear', () => false)),
+      flagButton('bold', 'B'),
+      flagButton('italic', 'I'),
+      flagButton('underlined', 'U'),
+      flagButton('strikethrough', 'S'),
+      flagButton('obfuscated', 'abc'),
+      button(S.clear, 'clear', clearFormatting, 'Tx', 'clear', () => false)),
     group('colors', S.color, colorButton(null), ...Object.keys(COLORS).map(colorButton), custom, gradientButton),
     named('colors', S.shadow,
       shadowButton(S.defaultShadow, 'default', null), shadowButton(S.noShadow, 'none', NO_SHADOW),
@@ -239,18 +281,31 @@ export function formatting(view: () => EditorView, environment: Environment, loc
     named('insert', S.otherGroup, valueButton('font', S.font), valueButton('insertion', S.insertion)),
     named('insert', S.insert, ...(Object.keys(KINDS) as Kind[]).map(kind => {
       const b = el('button', { type: 'button', className: 'tool', onmousedown: keepFocus, onclick: () => insertContent(kind) }, kind);
-      refreshers.push(() => { b.disabled = locked(); });
+      refreshers.push(() => {
+        const since = kindMissing(kind, currentVersion());
+        b.disabled = locked() || !!since;
+        b.title = since ? S.needsVersion.replace('{0}', since) : kind;
+      });
       return b;
     })),
   ];
 
   return {
     groups,
-    keys: {
-      'Mod-z': undo, 'Mod-y': redo, 'Mod-Shift-z': redo, ...formattingKeys, 'Mod-\\': clearFormatting,
-      'Enter': chainCommands(editSelected, splitBlockKeepMarks), 'Shift-Enter': splitBlockKeepMarks,
-    },
-    props: { handleDoubleClickOn: (_view, _pos, node, nodePos) => node.type.name === 'atom' && editContent(nodePos), ...pasteProps },
+    find,
+    plugins: [
+      new Plugin({
+        props: {
+          handleKeyDown: (_view, e) => onKey(e),
+          handleDoubleClickOn: (_view, _pos, node, nodePos) => node.type.name === 'atom' && editContent(nodePos),
+          ...pasteProps,
+          ...pastePlainProps,
+          handleDOMEvents: { ...pastePlainProps.handleDOMEvents, beforeinput: (_view, e) => beforeInput(e) },
+        },
+      }),
+      find.plugin,
+      keymap({ 'Enter': chainCommands(editSelected, splitBlockKeepMarks), 'Shift-Enter': splitBlockKeepMarks }),
+    ],
     refresh: () => { for (const r of refreshers) r(); },
     commit: () => { if (document.activeElement === shadowOpacity) applyShadow(); },
     run,

@@ -63,6 +63,8 @@ input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; bor
   min-height: 100%; padding: 20px 24px; outline: none; font-size: 18px; line-height: 1.5;
   white-space: pre-wrap; white-space: break-spaces; overflow-wrap: anywhere; caret-color: #fff; font-variant-ligatures: none;
 }
+/* The mouse pointer leans over italic letters, too. */
+.ProseMirror em { cursor: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2724%27 height=%2724%27 fill=%27none%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M11.2 3.5Q13.2 3.5 14 4.6Q15.2 3.5 17.2 3.5M14 4.6L10 19.4M6.8 20.5Q8.8 20.5 10 19.4Q10.8 20.5 12.8 20.5%27 stroke=%27black%27 stroke-opacity=%27.75%27 stroke-width=%272.6%27/%3E%3Cpath d=%27M11.2 3.5Q13.2 3.5 14 4.6Q15.2 3.5 17.2 3.5M14 4.6L10 19.4M6.8 20.5Q8.8 20.5 10 19.4Q10.8 20.5 12.8 20.5%27 stroke=%27white%27 stroke-width=%271.2%27/%3E%3C/svg%3E") 12 12, text; }
 /* Follows the angle of italic letters. */
 .caret { position: absolute; width: 1px; transform: skewX(-12deg); pointer-events: none; animation: blink 1.06s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }

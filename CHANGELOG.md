@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.20
+
+- The mouse pointer is slanted over italic text.
+
 ## 0.0.19
 
 - Added fonts and insertion.

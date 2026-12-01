@@ -8,5 +8,7 @@
   "cfg.version": "The Minecraft version you are making a datapack for.",
   "cfg.tabSize": "The number of spaces for each level of indentation when a text component is written to a JSON file. Commands are always written on one line.",
   "cmd.addText": "Open Text Component in New Tab",
-  "cfg.maximizeDelay": "The time in seconds from when the editor window is created until it is maximized (Windows only)."
+  "cfg.maximizeDelay": "The time in seconds from when the editor window is created until it is maximized (Windows only).",
+  "cfg.minecraftFolder": "The .minecraft folder, for the pictures of sprites. Leave it empty to use the usual place.",
+  "cfg.spriteLimit": "How many sprites the list for Atlas shows at once: 1 or more, or -1 for no limit."
 }

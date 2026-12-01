@@ -3,7 +3,7 @@ import { webviewHtml } from '../webviewHtml.ts';
 import { linesToRuns, toRuns } from './component.ts';
 import type { Found } from './detect.ts';
 import { layOut, type Layout } from './format.ts';
-import type { FromTextWebview, OutputLines, ToTextWebview } from './protocol.ts';
+import type { FromTextWebview, OutputLines, SpriteImage, SpriteList, ToTextWebview } from './protocol.ts';
 import { parseValue } from './snbt.ts';
 import { textStrings } from './strings.ts';
 
@@ -21,6 +21,11 @@ function tabSize(uri: vscode.Uri): number {
 export interface OutputLinesStore {
   get(): OutputLines;
   set(lines: OutputLines): void;
+}
+
+export interface SpriteSource {
+  list(): Promise<SpriteList>;
+  images(keys: string[]): Promise<Record<string, SpriteImage | null>>;
 }
 
 /** One question at a time when several tabs close together. */
@@ -50,7 +55,7 @@ export class TextPanel {
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
 
-  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly keybinds: () => string[], private readonly outputLines: OutputLinesStore, column: vscode.ViewColumn) {
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly keybinds: () => string[], private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, column: vscode.ViewColumn) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
     this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, vscode.l10n.t('Text Component'), column, {
       enableScripts: true,
@@ -195,6 +200,11 @@ export class TextPanel {
     return layout.inline ? this.source : this.source.replaceAll(layout.eol + layout.base, '\n');
   }
 
+  /** Also after the version or the game folder was changed. */
+  async sendSprites() {
+    this.post({ type: 'sprites', list: await this.sprites.list() });
+  }
+
   private async receive(message: FromTextWebview) {
     switch (message.type) {
       case 'ready':
@@ -211,6 +221,12 @@ export class TextPanel {
         break;
       case 'outputLines':
         this.outputLines.set(message.outputLines);
+        break;
+      case 'sprites':
+        await this.sendSprites();
+        break;
+      case 'spriteImages':
+        this.post({ type: 'spriteImages', images: await this.sprites.images(message.sprites) });
         break;
       case 'copy':
         await vscode.env.clipboard.writeText(message.text);

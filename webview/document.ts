@@ -5,6 +5,7 @@ import type { EditorProps } from 'prosemirror-view';
 import { COLORS, FLAGS, fromRuns, type Flag, type Run, type Style } from '../src/text/component.ts';
 import { contentLabel } from '../src/text/contents.ts';
 import { eventLabel } from '../src/text/events.ts';
+import { characters, gradient, type Stop } from '../src/text/gradient.ts';
 import { readShadow } from '../src/text/shadow.ts';
 import { S } from './strings.ts';
 
@@ -85,6 +86,7 @@ export const schema = new Schema({
     atom: {
       group: 'inline', inline: true, atom: true, attrs: { source: {} },
       parseDOM: [{ tag: 'span[data-atom]', getAttrs: el => ({ source: (el as HTMLElement).dataset.atom }) }],
+      // For the clipboard; on the page it is a chip.
       toDOM: node => ['span', { 'data-atom': node.attrs.source, class: 'atom', title: node.attrs.source + '\n' + S.editHint }, contentLabel(node.attrs.source)],
     },
   },
@@ -175,6 +177,39 @@ export const setValue = (name: 'color' | 'shadow' | 'font', value: string | null
       if (value) tr.addMark($from.pos, $to.pos, type.create({ value }));
     }
   }
+  dispatch(tr);
+  return true;
+};
+
+/** Colors the selection character by character. */
+export const applyGradient = (stops: Stop[]): Command => (state, dispatch) => {
+  const pieces: { from: number; to: number; blank: boolean }[] = [];
+  for (const { $from, $to } of state.selection.ranges) {
+    state.doc.nodesBetween($from.pos, $to.pos, (node, pos) => {
+      if (!node.isInline) return;
+      if (!node.isText) {
+        pieces.push({ from: pos, to: pos + node.nodeSize, blank: false });
+        return;
+      }
+      const start = Math.max(pos, $from.pos);
+      const lined = node.marks.some(m => m.type.name === 'underlined' || m.type.name === 'strikethrough');
+      let at = start;
+      for (const c of characters(node.text!.slice(start - pos, $to.pos - pos))) {
+        pieces.push({ from: at, to: at + c.length, blank: !lined && c.trim() === '' });
+        at += c.length;
+      }
+    });
+  }
+  if (!pieces.length) return false;
+  if (!dispatch) return true;
+  const colors = gradient(stops, pieces.length);
+  const tr = state.tr;
+  const type = schema.marks.color;
+  pieces.forEach(({ from, to, blank }, i) => {
+    // Spaces show no color, so they need none of their own.
+    if (blank && i > 0) colors[i] = colors[i - 1];
+    tr.removeMark(from, to, type).addMark(from, to, type.create({ value: colors[i] }));
+  });
   dispatch(tr);
   return true;
 };

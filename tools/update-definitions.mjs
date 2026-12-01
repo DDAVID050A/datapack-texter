@@ -206,6 +206,41 @@ function node(source) {
 }
 const commandRoot = node(commands);
 
+// ---------- sprites ----------
+
+const mcmeta = `https://raw.githubusercontent.com/misode/mcmeta/${version}-`;
+const textures = await load(undefined, mcmeta + 'registries/texture/data.json');
+const strip = id => id.replace(/^minecraft:/, '');
+const sprites = {};
+for (const atlas of (await load(undefined, mcmeta + 'registries/atlas/data.json')).map(strip)) {
+  const { sources } = await load(undefined, `${mcmeta}assets-json/assets/minecraft/atlases/${atlas}.json`);
+  const groups = [];
+  for (const source of sources) {
+    switch (strip(source.type)) {
+      case 'directory': {
+        const folder = source.source + '/';
+        groups.push([folder, source.prefix, textures.filter(t => t.startsWith(folder)).map(t => t.slice(folder.length))]);
+        break;
+      }
+      case 'single': {
+        const texture = strip(source.resource), sprite = strip(source.sprite ?? source.resource);
+        // Told apart only by the end they share.
+        groups.push(texture === sprite ? ['', '', [sprite]] : [null, '', [sprite]]);
+        break;
+      }
+      case 'paletted_permutations': // made by the game, so there is no picture
+        groups.push([null, '', source.textures.flatMap(t => Object.keys(source.permutations).map(p => strip(t) + (source.separator ?? '_') + p))]);
+        break;
+      default: console.warn(`${atlas}: ${source.type} is not supported`);
+    }
+  }
+  sprites[atlas] = groups.filter(g => g[2].length);
+}
+const spriteFile = path.join(root, 'definitions', 'sprites', version + '.json');
+fs.mkdirSync(path.dirname(spriteFile), { recursive: true });
+fs.writeFileSync(spriteFile, JSON.stringify(sprites) + '\n');
+console.log(`${path.relative(root, spriteFile)}: ${(fs.statSync(spriteFile).size / 1024).toFixed(0)} KB, ` + Object.entries(sprites).map(([a, g]) => `${a} ${g.reduce((n, x) => n + x[2].length, 0)}`).join(', '));
+
 // ---------- output ----------
 
 const file = path.join(root, 'definitions', version + '.json');

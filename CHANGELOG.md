@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.21
+
+- Sprites for Atlas can be chosen from a searchable list of the game's sprites. The atlas is filled in by itself. Pictures are read from the installed game.
+- The setting `datapackTexter.spriteLimit` sets how many sprites the list shows at once (800 by default, -1 for no limit).
+- Added gradients: select text and press the rainbow button beside the colors. The colors can be moved with the mouse.
+- Atlas is shown as its picture on the page, with its color as the background. A sprite the game does not have is shown as text with a red border.
+- The text of a hover event can be edited like the page itself: shadow colors, gradients, inserted contents, fonts, insertions and further click and hover events.
+
 ## 0.0.20
 
 - The mouse pointer is slanted over italic text.

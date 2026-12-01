@@ -9,6 +9,16 @@ export const MAX_OUTPUT_LINES = 8;
 /** How far it grows with its content while no height is chosen. */
 export const AUTO_OUTPUT_LINES: Required<OutputLines> = { inline: 4, json: 6 };
 
+export interface SpriteList {
+  version: string;
+  atlases: { atlas: string; sprites: string[] }[];
+  /** Whether pictures can be had: they come from the installed game. */
+  images: boolean;
+  /** How many to show at once; -1 for all. */
+  limit: number;
+}
+export interface SpriteImage { uri: string; animated: boolean }
+
 export interface TextState {
   /** Changes whenever the extension replaces the content; stale writes are dropped. */
   revision: number;
@@ -39,6 +49,9 @@ export type ToTextWebview =
   /** The way the component is laid out was changed in the settings. */
   | { type: 'layout'; layout: Layout }
   | { type: 'outputLines'; outputLines: OutputLines }
+  | { type: 'sprites'; list: SpriteList }
+  /** By "atlas sprite". */
+  | { type: 'spriteImages'; images: Record<string, SpriteImage | null> }
   | { type: 'copied' }
   | { type: 'conflict' }
   /** The component is gone from the file or no longer readable. */
@@ -49,6 +62,8 @@ export type FromTextWebview =
   /** The page's content, on one line; null when it is the same as in the file. */
   | { type: 'draft'; revision: number; source: string | null }
   | { type: 'save'; revision: number; source: string | null }
+  | { type: 'sprites' }
+  | { type: 'spriteImages'; sprites: string[] }
   | { type: 'copy'; text: string }
   | { type: 'outputLines'; outputLines: OutputLines }
   | { type: 'showSource' };

@@ -2,6 +2,8 @@ import { KINDS, writeContent, type Field, type Kind, type Values } from '../src/
 import { choices } from './choices.ts';
 import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
+import { spritePicker } from './spritePicker.ts';
+import { knows } from './sprites.ts';
 import { S } from './strings.ts';
 
 export interface DialogRequest {
@@ -36,12 +38,16 @@ export function openContentDialog(request: DialogRequest) {
       : el('label', {}, el('span', {}, label, ...(field.required ? [el('b', { title: S.required }, ' *')] : [])), input);
   });
 
+  const sprites = kind === 'Atlas' ? spriteModes(inputs, rows, !!existing) : undefined;
   openDialog({
     title: kind,
-    body: [...rows, ...(kind === 'Keybind' ? [choices(inputs.get('keybind') as HTMLInputElement, request.keybinds)] : [])],
+    body: [...(sprites ? sprites.body : rows), ...(kind === 'Keybind' ? [choices(inputs.get('keybind') as HTMLInputElement, request.keybinds)] : [])],
     submitLabel: existing ? S.apply : S.insert,
     onRemove: request.onRemove,
-    onClose: request.onClose,
+    onClose: () => {
+      sprites?.destroy();
+      request.onClose();
+    },
     onSubmit: () => {
       const plain = inputs.get('plain') as HTMLInputElement | undefined;
       if (plain?.checked && (inputs.get('interpret') as HTMLInputElement).checked) {
@@ -53,6 +59,10 @@ export function openContentDialog(request: DialogRequest) {
       // Typed spaces around an identifier are never meant.
       for (const f of KINDS[kind]) if (f.required) values[f.name] = String(values[f.name]).trim();
       const empty = KINDS[kind].find(f => f.required && values[f.name] === '');
+      if (empty && sprites?.choosing()) {
+        sprites.missing();
+        return false;
+      }
       if (empty) {
         reject(inputs.get(empty.name)!, S.required);
         return false;
@@ -61,4 +71,46 @@ export function openContentDialog(request: DialogRequest) {
       return true;
     },
   });
+  sprites?.focus();
+}
+
+/** The Atlas form: a list to choose from, or fields to write in. Both fill the same inputs. */
+function spriteModes(inputs: Map<string, HTMLInputElement | HTMLTextAreaElement>, rows: HTMLElement[], editing: boolean) {
+  const sprite = inputs.get('sprite')!, atlas = inputs.get('atlas')!;
+  const [spriteRow, atlasRow, ...others] = rows;
+  const problem = el('p', { className: 'problem', role: 'alert', hidden: true }, S.chooseSprite);
+  let choosing = true;
+  let touched = false;
+  const picker = spritePicker({ sprite: sprite.value, atlas: atlas.value }, (picked, done) => {
+    sprite.value = picked.sprite;
+    atlas.value = picked.atlas;
+    touched = true;
+    problem.hidden = true;
+    if (done) sprite.form!.requestSubmit();
+  }, () => {
+    // A sprite of a resource pack is not in the list, so it has to be written.
+    if (editing && !touched && knows({ sprite: sprite.value, atlas: atlas.value }) === false) show(false);
+  });
+  const fields = el('div', { className: 'fields' }, spriteRow, atlasRow);
+  const mode = (label: string, list: boolean) => el('button', { type: 'button', className: 'mode', onclick: () => { touched = true; show(list); } }, label);
+  const fromList = mode(S.chooseFromList, true), written = mode(S.writeSprite, false);
+  function show(list: boolean) {
+    choosing = list;
+    picker.dom.hidden = !list;
+    fields.hidden = list;
+    problem.hidden = true;
+    // Fields that cannot be seen must not be checked by the browser.
+    sprite.required = !list;
+    fromList.setAttribute('aria-pressed', String(list));
+    written.setAttribute('aria-pressed', String(!list));
+    if (picker.dom.isConnected) (list ? picker : sprite).focus();
+  }
+  show(true);
+  return {
+    body: [el('div', { className: 'modes', role: 'group' }, fromList, written), picker.dom, fields, problem, ...others],
+    focus: () => (choosing ? picker : sprite).focus(),
+    choosing: () => choosing,
+    missing: () => { problem.hidden = false; },
+    destroy: () => picker.destroy(),
+  };
 }

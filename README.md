@@ -28,10 +28,10 @@ The first element turns off formatting that the game adds by itself, such as the
 
 ## Features
 
-- Bold, italic, underline, strikethrough, obfuscated, the 16 named colors, custom colors and shadow colors
-- Insert Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas and Player. Double-click one to change it.
+- Bold, italic, underline, strikethrough, obfuscated, the 16 named colors, custom colors, gradients and shadow colors
+- Insert Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas and Player. Double-click one to change it. Sprites for Atlas can be chosen from a searchable list, with pictures if this version of Minecraft is installed. A red border means the game has no such sprite.
 - Item lore is edited as a whole, one line per lore line
-- Click and hover events. The text shown on hover is formatted the same way.
+- Click and hover events. The text shown on hover is edited the same way, with everything the page can do.
 - Fonts, and insertion (text put into the chat box on Shift+click)
 - Other properties are kept
 - Commands are written on one line, JSON files over several lines
@@ -51,6 +51,8 @@ Command storage, function arguments, NBT path filters and commands inside string
 | `datapackTexter.textEditor.openIn` | Open the editor in a new window or beside the text editor |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
+| `datapackTexter.minecraftFolder` | The `.minecraft` folder, for the pictures of sprites (the usual place by default) |
+| `datapackTexter.spriteLimit` | How many sprites the list for Atlas shows at once: 1 or more, or -1 for no limit (800 by default) |
 
 ## Notes
 
@@ -88,10 +90,10 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 
 ### 기능
 
-- 굵게, 기울임, 밑줄, 취소선, 난독화, 기본 16색, 사용자 지정 색, 그림자 색
-- Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas, Player 삽입. 더블클릭하면 수정할 수 있습니다.
+- 굵게, 기울임, 밑줄, 취소선, 난독화, 기본 16색, 사용자 지정 색, 그라데이션, 그림자 색
+- Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas, Player 삽입. 더블클릭하면 수정할 수 있습니다. Atlas의 스프라이트는 목록에서 검색해 고를 수 있고, 해당 버전의 마인크래프트가 설치되어 있으면 그림도 보입니다. 테두리가 빨간색이면 게임에 없는 스프라이트입니다.
 - 아이템 lore는 한 줄이 lore 한 줄이 되도록 전체를 한 번에 편집
-- 클릭 이벤트와 호버 이벤트. 호버할 때 보이는 글자도 똑같이 꾸밀 수 있습니다.
+- 클릭 이벤트와 호버 이벤트. 호버할 때 보이는 글자도 본문과 똑같이 모든 기능으로 편집할 수 있습니다.
 - 글꼴(`font`)과 삽입 텍스트(`insertion`, Shift+클릭하면 채팅창에 입력되는 텍스트)
 - 다른 속성은 그대로 유지
 - 명령어는 한 줄, JSON은 여러 줄로 출력
@@ -104,6 +106,8 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 | `datapackTexter.textEditor.openIn` | 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |
+| `datapackTexter.minecraftFolder` | 스프라이트 그림을 읽을 `.minecraft` 폴더 (비워 두면 기본 위치) |
+| `datapackTexter.spriteLimit` | Atlas 목록에 한 번에 표시할 스프라이트 수: 1 이상, -1이면 제한 없음 (기본값 800) |
 
 ### 알아둘 점
 

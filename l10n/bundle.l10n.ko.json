@@ -119,5 +119,21 @@
   "Font ID": "글꼴 ID",
   "Use lowercase letters, numbers and _ - . / only, such as minecraft:uniform.": "minecraft:uniform처럼 영문 소문자, 숫자, _ - . / 만 쓸 수 있습니다.",
   "Insertion": "삽입 텍스트",
-  "Text put into the chat box on Shift+click": "Shift+클릭하면 채팅창에 입력되는 텍스트"
+  "Text put into the chat box on Shift+click": "Shift+클릭하면 채팅창에 입력되는 텍스트",
+  "Gradient": "그라데이션",
+  "Add a color": "색 추가",
+  "Reverse the order": "순서 뒤집기",
+  "Spread evenly": "균등하게 배치",
+  "Position": "위치",
+  "Drag a color to move it. Click the bar to add one, double-click a color to change it.": "색을 끌어서 옮깁니다. 막대를 클릭하면 색이 추가되고, 색을 더블클릭하면 바꿀 수 있습니다.",
+  "The game has no such sprite in this atlas.": "게임의 이 아틀라스에는 이런 스프라이트가 없습니다.",
+  "Choose from list": "목록에서 선택",
+  "Type it in": "직접 입력",
+  "Choose a sprite.": "스프라이트를 선택하세요.",
+  "Search sprites, for example apple": "스프라이트 검색 (예: apple)",
+  "All atlases": "모든 아틀라스",
+  "Loading…": "불러오는 중…",
+  "{0} sprites": "스프라이트 {0}개",
+  "Showing {0} of {1} sprites. Search to narrow them down.": "스프라이트 {1}개 중 {0}개를 표시합니다. 검색하면 줄어듭니다.",
+  "Pictures are shown when this version of Minecraft is installed.": "이 버전의 마인크래프트가 설치되어 있으면 그림이 표시됩니다."
 }

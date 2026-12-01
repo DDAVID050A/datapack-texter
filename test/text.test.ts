@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
 import { BASE, fromLines, fromRuns, linesToRuns, toRuns } from '../src/text/component.ts';
 import { KINDS, contentLabel, readContent, writeContent, type Kind, type Values } from '../src/text/contents.ts';
+import { characters, gradient, spread } from '../src/text/gradient.ts';
+import { Jar } from '../src/text/jar.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
 import { checkEvent, eventLabel, EVENTS, readEvent, upgradeEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
 import { parseValue } from '../src/text/snbt.ts';
@@ -189,4 +195,54 @@ test('font and insertion', () => {
   // An empty insertion is not the same as none.
   assert.equal(round('[{"text":"a","insertion":""},{"text":"b"}]'), '["",{"text":"ab","insertion":""}]');
   assert.equal(round('["",{"text":"a","insertion":""},{"text":"b"}]'), '["",{"text":"a","insertion":""},{"text":"b"}]');
+});
+
+test('gradients', () => {
+  const even = (...colors: string[]) => spread(colors.map((color, i) => ({ color, at: i / 100 })));
+  assert.deepEqual(gradient(even('#000000', '#ffffff'), 3), ['#000000', '#808080', '#ffffff']);
+  assert.deepEqual(gradient(even('#ff0000', '#00ff00', '#0000ff'), 5), ['#ff0000', '#808000', '#00ff00', '#008080', '#0000ff']);
+  assert.deepEqual(gradient(even('#123456', '#ffffff'), 1), ['#123456']);
+  assert.deepEqual(gradient(even('#123456', '#ffffff'), 0), []);
+  // Placed freely, in any order; the outer colors go on to the ends.
+  const free = [{ color: '#ffffff', at: .75 }, { color: '#000000', at: .25 }];
+  assert.deepEqual(gradient(free, 5), ['#000000', '#000000', '#808080', '#ffffff', '#ffffff']);
+  assert.deepEqual(gradient([{ color: '#000000', at: .5 }, { color: '#ffffff', at: .5 }], 3), ['#000000', '#ffffff', '#ffffff']);
+  assert.deepEqual(spread(free), [{ color: '#000000', at: 0 }, { color: '#ffffff', at: 1 }]);
+  assert.deepEqual(characters('a한👨‍👩‍👧e\u0301'), ['a', '한', '👨‍👩‍👧', 'e\u0301']);
+});
+
+test('reading files out of a jar', async () => {
+  const entry = (name: string, data: Buffer, method: 0 | 8) => {
+    const body = method ? zlib.deflateRawSync(data) : data, n = Buffer.from(name);
+    const local = Buffer.alloc(30), central = Buffer.alloc(46);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(method, 8); local.writeUInt32LE(body.length, 18); local.writeUInt16LE(n.length, 26);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(method, 10); central.writeUInt32LE(body.length, 20); central.writeUInt16LE(n.length, 28);
+    return { local: Buffer.concat([local, n, body]), central, n };
+  };
+  const all = [entry('a/stored.txt', Buffer.from('one'), 0), entry('b/packed.txt', Buffer.from('two'.repeat(500)), 8)];
+  let offset = 0;
+  const directory = Buffer.concat(all.flatMap(e => { e.central.writeUInt32LE(offset, 42); offset += e.local.length; return [e.central, e.n]; }));
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt32LE(directory.length, 12); end.writeUInt32LE(offset, 16);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'texter-'));
+  const file = path.join(folder, 'x.jar'), bad = path.join(folder, 'bad.jar');
+  fs.writeFileSync(file, Buffer.concat([...all.map(e => e.local), directory, end, Buffer.from('a comment')]));
+  fs.writeFileSync(bad, 'nothing');
+  const jar = await Jar.open(file);
+  assert.equal((await jar.read('a/stored.txt'))!.toString(), 'one');
+  assert.equal((await jar.read('b/packed.txt'))!.toString(), 'two'.repeat(500));
+  assert.equal(await jar.read('missing'), undefined);
+  await jar.close();
+  await assert.rejects(Jar.open(bad));
+  await assert.rejects(Jar.open(path.join(folder, 'none.jar')));
+});
+
+test('the sprite list', () => {
+  const sprites: Record<string, [string | null, string, string[]][]> = JSON.parse(fs.readFileSync('definitions/sprites/26.3.json', 'utf8'));
+  const has = (atlas: string, sprite: string) => sprites[atlas].some(([, start, names]) => names.some(n => start + n === sprite));
+  assert.ok(has('items', 'item/apple'));
+  assert.ok(has('blocks', 'block/stone'));
+  assert.ok(has('blocks', 'entity/bell/bell_body'));
+  assert.ok(has('gui', 'mob_effect/speed'));
+  assert.ok(!has('blocks', 'item/apple'));
 });

@@ -11,23 +11,25 @@ export interface DialogOptions {
   onClose(): void;
 }
 
-let current: HTMLDialogElement | undefined;
+/** The open ones; each was opened from the one before it. */
+const open: { dialog: HTMLDialogElement; title: string }[] = [];
 
-export function closeDialog() {
-  current?.close();
+export function closeDialogs() {
+  for (const { dialog } of [...open].reverse()) dialog.close();
 }
 
-/** Submits the open dialog, if there is one. */
+/** Submits the topmost open dialog, if there is one. */
 export function submitDialog(): boolean {
-  if (!current) return false;
-  current.querySelector('form')!.requestSubmit();
+  // A closed one stays in the list for a moment.
+  const top = open.filter(o => o.dialog.open).pop();
+  if (!top) return false;
+  top.dialog.querySelector('form')!.requestSubmit();
   return true;
 }
 
 export function openDialog(options: DialogOptions): HTMLDialogElement {
-  closeDialog();
   const form = el('form', { method: 'dialog' },
-    el('h2', {}, options.title),
+    el('h2', {}, [...open.filter(o => o.dialog.open).map(o => o.title), options.title].join(' › ')),
     ...options.body,
     el('div', { className: 'buttons' },
       ...(options.onRemove ? [el('button', { type: 'button', className: 'secondary remove', onclick: () => { options.onRemove!(); dialog.close(); } }, S.remove)] : []),
@@ -38,10 +40,10 @@ export function openDialog(options: DialogOptions): HTMLDialogElement {
     if (options.onSubmit()) dialog.close();
   });
   const dialog = el('dialog', { 'aria-label': options.title }, form);
-  current = dialog;
+  open.push({ dialog, title: options.title });
   dialog.addEventListener('close', () => {
     dialog.remove();
-    if (current === dialog) current = undefined;
+    open.splice(open.findIndex(o => o.dialog === dialog), 1);
     options.onClose();
   });
   // Enter that finishes a Hangul syllable must not submit.

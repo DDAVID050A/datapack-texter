@@ -1,6 +1,7 @@
 import { checkEvent, EVENTS, readEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
 import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
+import type { Environment } from './formatting.ts';
 import { miniEditor, type MiniEditor } from './miniEditor.ts';
 import { S } from './strings.ts';
 
@@ -8,8 +9,7 @@ export interface EventRequest {
   kind: EventKind;
   /** The event to change, if there is one. */
   source?: string;
-  /** Whether the file is JSON, which takes fewer ways of writing values. */
-  json: boolean;
+  environment: Environment;
   onDone(source: string): void;
   onRemove?(): void;
   onClose(): void;
@@ -50,7 +50,7 @@ export function openEventDialog(request: EventRequest) {
       const label = S.eventFields[field.label];
       const heading = el('span', {}, label, ...(field.required ? [el('b', { title: S.required }, ' *')] : []));
       if (field.type === 'text') {
-        const editor = miniEditor(values[field.name] ?? '', label, () => { problem.hidden = true; });
+        const editor = miniEditor(values[field.name] ?? '', label, request.environment, () => { problem.hidden = true; });
         editors.set(field.name, editor);
         return el('div', { className: 'field' }, heading, editor.dom);
       }
@@ -89,7 +89,7 @@ export function openEventDialog(request: EventRequest) {
         return false;
       }
       const result = writeEvent(kind, action, values, source);
-      if (request.json && !isJson(result)) {
+      if (request.environment.json() && !isJson(result)) {
         problem.textContent = S.notJson;
         problem.hidden = false;
         return false;

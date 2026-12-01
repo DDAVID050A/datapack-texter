@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "0.0.20",
+  "version": "0.0.21",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -119,6 +119,21 @@
           "minimum": 0.1,
           "maximum": 1.5,
           "description": "%cfg.maximizeDelay%"
+        },
+        "datapackTexter.minecraftFolder": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "%cfg.minecraftFolder%"
+        },
+        "datapackTexter.spriteLimit": {
+          "type": "integer",
+          "default": 800,
+          "minimum": -1,
+          "not": {
+            "const": 0
+          },
+          "description": "%cfg.spriteLimit%"
         }
       }
     }

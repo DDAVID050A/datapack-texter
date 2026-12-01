@@ -144,6 +144,8 @@
   "Minecraft version": "마인크래프트 버전",
   "From pack_format in pack.mcmeta": "pack.mcmeta의 pack_format에서 읽음",
   "No usable pack_format in pack.mcmeta, so the newest version": "pack.mcmeta에서 쓸 수 있는 pack_format을 찾지 못해 최신 버전 사용",
+  "Names and objectives of the project are listed when the Spyglass extension is installed.": "Spyglass 확장이 설치되어 있으면 프로젝트에 등록된 이름과 스코어보드가 표시됩니다.",
+  "This has to select one target only, for example @s, @n or @a[limit=1].": "@s, @n, @a[limit=1]처럼 대상을 하나만 지정해야 합니다.",
   "Reverse the order": "순서 뒤집기",
   "Spread evenly": "균등하게 배치",
   "Position": "위치",

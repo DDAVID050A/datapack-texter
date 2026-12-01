@@ -21,6 +21,7 @@ import { resizer } from './resizer.ts';
 import { isPressed, setShortcuts, withShortcut } from './shortcuts.ts';
 import { receiveSprites } from './sprites.ts';
 import { S } from './strings.ts';
+import { receiveCompletions, setListsShown } from './suggest.ts';
 import { currentVersion, has, setVersion } from './version.ts';
 
 const DRAFT_DELAY = 100;
@@ -192,6 +193,14 @@ function show(message: ToTextWebview) {
     showVersion(message.choice);
     return;
   }
+  if (message.type === 'completions') {
+    receiveCompletions(message.id, message.answer);
+    return;
+  }
+  if (message.type === 'showLists') {
+    setListsShown(message.showLists);
+    return;
+  }
   if (message.type === 'shortcuts') {
     setShortcuts(message.shortcuts);
     refresh();
@@ -240,6 +249,7 @@ function show(message: ToTextWebview) {
     setVersion(state.version);
     showVersion(state.choice);
     keybinds = state.keybinds;
+    setListsShown(state.showLists);
     setShortcuts(state.shortcuts);
     linesHint.hidden = !asLines;
     saved = write(toDoc(state.runs));

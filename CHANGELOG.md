@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.23
+
+- The forms of inserted contents complete what is written with [Spyglass](https://github.com/SpyglassMC/Spyglass), if it is installed: score holders and objectives, selectors, NBT paths, positions, storages, translation keys and more.
+- Score, Keybind and fonts complete while writing. The setting `datapackTexter.showLists` shows lists below the fields, too (off by default).
+- Score and Entity are shown with a red border when their selector can mean more than one target.
+
 ## 0.0.22
 
 - Ctrl+Shift+V pastes without formatting.

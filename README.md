@@ -29,7 +29,7 @@ The first element turns off formatting that the game adds by itself, such as the
 ## Features
 
 - Bold, italic, underline, strikethrough, obfuscated, the 16 named colors, custom colors, gradients and shadow colors
-- Insert Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas and Player. Double-click one to change it. Sprites for Atlas can be chosen from a searchable list, with pictures if this version of Minecraft is installed. A red border means the game has no such sprite.
+- Insert Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas and Player. Double-click one to change it. Sprites for Atlas can be chosen from a searchable list, with pictures if this version of Minecraft is installed. A red border means the game has no such sprite. If the [Spyglass](https://github.com/SpyglassMC/Spyglass) extension is installed, it completes what you write in the forms, such as score holders, objectives, selectors and NBT paths. Score and Entity get a red border when their selector can mean more than one target.
 - Item lore is edited as a whole, one line per lore line
 - Find and replace with match case, whole word and regular expressions, and pasting without formatting
 - Click and hover events. The text shown on hover is edited the same way, with everything the page can do.
@@ -54,6 +54,7 @@ Command storage, function arguments, NBT path filters and commands inside string
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
 | `datapackTexter.minecraftFolder` | The `.minecraft` folder, for the pictures of sprites (the usual place by default) |
 | `datapackTexter.spriteLimit` | How many sprites the list for Atlas shows at once: 1 or more, or -1 for no limit (800 by default) |
+| `datapackTexter.showLists` | Whether forms show lists below their fields, as for Score, Keybind and fonts (false by default). Completion while writing works either way |
 
 ### Shortcuts
 
@@ -129,7 +130,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 ### 기능
 
 - 굵게, 기울임, 밑줄, 취소선, 난독화, 기본 16색, 사용자 지정 색, 그라데이션, 그림자 색
-- Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas, Player 삽입. 더블클릭하면 수정할 수 있습니다. Atlas의 스프라이트는 목록에서 검색해 고를 수 있고, 해당 버전의 마인크래프트가 설치되어 있으면 그림도 보입니다. 테두리가 빨간색이면 게임에 없는 스프라이트입니다.
+- Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas, Player 삽입. 더블클릭하면 수정할 수 있습니다. Atlas의 스프라이트는 목록에서 검색해 고를 수 있고, 해당 버전의 마인크래프트가 설치되어 있으면 그림도 보입니다. 테두리가 빨간색이면 게임에 없는 스프라이트입니다. [Spyglass](https://github.com/SpyglassMC/Spyglass) 확장이 설치되어 있으면 점수 이름, 스코어보드, 선택자, NBT 경로 등을 자동 완성해 줍니다. Score와 Entity는 선택자가 둘 이상을 가리킬 수 있으면 테두리가 빨간색이 됩니다.
 - 아이템 lore는 한 줄이 lore 한 줄이 되도록 전체를 한 번에 편집
 - 찾기와 바꾸기(대소문자, 단어 단위, 정규식), 서식 없이 붙여넣기
 - 클릭 이벤트와 호버 이벤트. 호버할 때 보이는 글자도 본문과 똑같이 모든 기능으로 편집할 수 있습니다.
@@ -147,6 +148,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |
 | `datapackTexter.minecraftFolder` | 스프라이트 그림을 읽을 `.minecraft` 폴더 (비워 두면 기본 위치) |
 | `datapackTexter.spriteLimit` | Atlas 목록에 한 번에 표시할 스프라이트 수: 1 이상, -1이면 제한 없음 (기본값 800) |
+| `datapackTexter.showLists` | Score, Keybind, 글꼴의 입력 칸 아래에 목록을 표시할지 여부 (기본값 false). 꺼도 입력 중 자동 완성은 작동 |
 
 #### 단축키
 

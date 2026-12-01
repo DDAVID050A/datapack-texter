@@ -1,7 +1,7 @@
-import { choices } from './choices.ts';
 import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
 import { S } from './strings.ts';
+import { suggest } from './suggest.ts';
 
 /** Fonts of the game itself; resource packs add their own. */
 const FONTS = ['minecraft:default', 'minecraft:uniform', 'minecraft:alt', 'minecraft:illageralt'];
@@ -20,15 +20,19 @@ export function openValueDialog({ name, value, onDone, onRemove, onClose }: Valu
   const font = name === 'font';
   const input = el('input', { type: 'text', spellcheck: false, value: value ?? '', placeholder: font ? 'minecraft:uniform' : '' });
   input.addEventListener('input', () => input.setCustomValidity(''));
+  const fonts = font ? suggest(input, { always: () => FONTS, list: true }) : undefined;
   openDialog({
     title: font ? S.font : S.insertion,
     body: [
       el('label', {}, el('span', {}, font ? S.fontId : S.insertionText, el('b', { title: S.required }, ' *')), input),
-      ...(font ? [choices(input, FONTS)] : []),
+      ...(fonts ? [...fonts.list, fonts.popup] : []),
     ],
     submitLabel: S.apply,
     onRemove,
-    onClose,
+    onClose: () => {
+      fonts?.destroy();
+      onClose();
+    },
     onSubmit: () => {
       // Spaces may be wanted in the inserted text, but never in an ID.
       const result = font ? input.value.trim() : input.value;

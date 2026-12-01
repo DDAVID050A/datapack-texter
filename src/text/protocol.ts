@@ -1,4 +1,5 @@
 import type { Run } from './component.ts';
+import type { Completions, Question } from './completions.ts';
 import type { VersionChoice } from './definitions.ts';
 import type { Layout } from './format.ts';
 import type { ShortcutSettings } from './shortcuts.ts';
@@ -35,6 +36,8 @@ export interface TextState {
   choice: VersionChoice;
   keybinds: string[];
   shortcuts: ShortcutSettings;
+  /** Whether forms show lists below their fields. */
+  showLists: boolean;
   /** The component as it is in the file, not indented as a whole. */
   source: string;
   /** Unsaved content to show instead, when the page is reloaded. */
@@ -56,10 +59,12 @@ export type ToTextWebview =
   | { type: 'layout'; layout: Layout }
   | { type: 'outputLines'; outputLines: OutputLines }
   | { type: 'shortcuts'; shortcuts: ShortcutSettings }
+  | { type: 'showLists'; showLists: boolean }
   | { type: 'sprites'; list: SpriteList }
   /** By "atlas sprite". */
   | { type: 'spriteImages'; images: Record<string, SpriteImage | null> }
   | { type: 'version'; choice: VersionChoice }
+  | { type: 'completions'; id: number; answer: Completions }
   | { type: 'copied' }
   | { type: 'conflict' }
   /** The component is gone from the file or no longer readable. */
@@ -71,6 +76,7 @@ export type FromTextWebview =
   | { type: 'draft'; revision: number; source: string | null }
   | { type: 'save'; revision: number; source: string | null }
   | { type: 'version'; version: string }
+  | { type: 'complete'; id: number; question: Question }
   | { type: 'sprites' }
   | { type: 'spriteImages'; sprites: string[] }
   | { type: 'copy'; text: string }

@@ -70,6 +70,8 @@ export function textStrings() {
     searchSprites: t('Search sprites, for example apple'),
     allAtlases: t('All atlases'),
     loadingSprites: t('Loading…'),
+    noSpyglass: t('Names and objectives of the project are listed when the Spyglass extension is installed.'),
+    oneTarget: t('This has to select one target only, for example @s, @n or @a[limit=1].'),
     spritesFound: t('{0} sprites', '{0}'),
     spritesMore: t('Showing {0} of {1} sprites. Search to narrow them down.', '{0}', '{1}'),
     noSpriteImages: t('Pictures are shown when this version of Minecraft is installed.'),

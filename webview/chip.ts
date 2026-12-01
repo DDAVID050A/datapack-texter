@@ -1,6 +1,7 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import type { NodeView } from 'prosemirror-view';
 import { contentLabel, kindMissing, readContent } from '../src/text/contents.ts';
+import { isSingleTarget } from '../src/text/selectors.ts';
 import { cssColor } from './document.ts';
 import { el } from './dom.ts';
 import { askImage, askList, DEFAULT_ATLAS, full, imageOf, key, knows, onSprites, spriteList } from './sprites.ts';
@@ -21,7 +22,9 @@ export function chip(node: PMNode): NodeView {
     const sprite = content?.kind === 'Atlas' && !missing ? { sprite: full(String(content.values.sprite)), atlas: full(String(content.values.atlas) || DEFAULT_ATLAS) } : undefined;
     let uri: string | undefined;
     let animated = false;
-    let bad = missing;
+    const target = content?.kind === 'Score' ? content.values['score.name'] : content?.kind === 'Entity' ? content.values.entity : undefined;
+    const many = target !== undefined && !isSingleTarget(String(target), currentVersion());
+    let bad = missing || many;
     if (sprite) {
       stop ??= onSprites(draw);
       askList(false);
@@ -34,12 +37,12 @@ export function chip(node: PMNode): NodeView {
       stop = undefined;
     }
     // Other chips change far more often than this one.
-    const now = JSON.stringify([source, uri, bad, color, missing && currentVersion()]);
+    const now = JSON.stringify([source, uri, bad, color, missing && currentVersion(), many]);
     if (now === shown) return;
     shown = now;
     const label = contentLabel(source);
     dom.dataset.atom = source;
-    dom.title = `${missing ? S.notInVersion.replace('{0}', currentVersion()) + '\n' : bad ? S.badSprite + '\n' : ''}${source}\n${S.editHint}`;
+    dom.title = `${missing ? S.notInVersion.replace('{0}', currentVersion()) + '\n' : many ? S.oneTarget + '\n' : bad ? S.badSprite + '\n' : ''}${source}\n${S.editHint}`;
     dom.classList.toggle('bad', bad);
     // A picture shows no color, so a sprite has it behind; text there must stay readable on it.
     const behind = sprite && !bad ? color : undefined;

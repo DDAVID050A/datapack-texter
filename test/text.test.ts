@@ -14,6 +14,8 @@ import { splitLines } from '../src/text/component.ts';
 import { fieldsOf, kindMissing, writeContent as write } from '../src/text/contents.ts';
 import { findIn, replacementFor } from '../src/text/find.ts';
 import { FORMATS, packVersion, VERSIONS } from '../src/text/versions.ts';
+import { commandFor, fitting, plainSnippet, type Completion } from '../src/text/completions.ts';
+import { isSingleTarget } from '../src/text/selectors.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
 import { checkEvent, eventLabel, EVENTS, readEvent, upgradeEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
 import { parseValue } from '../src/text/snbt.ts';
@@ -393,4 +395,33 @@ test('the version of a pack', () => {
   assert.deepEqual(Object.keys(FORMATS).sort(), files);
   const setting = JSON.parse(fs.readFileSync('package.json', 'utf8')).contributes.configuration.properties['datapackTexter.minecraftVersion'];
   assert.deepEqual(setting.enum, ['Auto', ...VERSIONS]);
+});
+
+test('selectors of one target', () => {
+  for (const one of ['@s', '@n', '@p', '@r', '@a[limit=1]', '@e[type=pig,limit=1,sort=nearest]', '@e[ limit = 1 ]', '@s[tag=a]', '@n[type=pig]', '@p[limit=1]', '@e[nbt={a:"]"},limit=1]', '@e[name="a,limit=2",limit=1]', 'Steve', '#fake', '*', '0-0-0-0-1', '$(name)', '@e[limit=$(n)]', '', ' @s ']) assert.equal(isSingleTarget(one), true, one);
+  for (const many of ['@a', '@e', '@e[type=pig]', '@a[limit=2]', '@p[limit=2]', '@r[limit=10]', '@n[limit=3]', '@e[limit=]', '@e[name="limit=1"]', '@e[nbt={limit=1}]', '@e[scores={limit=1}]', '@x', '@', '@e[limit=1', '@e[]x', '@a[limit=-1]', '@e[notlimit=1]']) assert.equal(isSingleTarget(many), false, many);
+  assert.equal(isSingleTarget('@n', '1.20.6'), false);
+  assert.equal(isSingleTarget('@n', '1.21'), true);
+});
+
+test('completions', () => {
+  const field = (kind: Kind, name: string) => KINDS[kind].find(f => f.name === name)!;
+  assert.deepEqual(commandFor('Score', field('Score', 'score.objective'), {}), { before: 'scoreboard players set @s ', after: '' });
+  assert.deepEqual(commandFor('Entity', field('Entity', 'nbt'), { entity: '@e[limit=1]' })?.before, 'data get entity @e[limit=1] ');
+  assert.deepEqual(commandFor('Block', field('Block', 'nbt'), { block: '' })?.before, 'data get block ~ ~ ~ ');
+  assert.deepEqual(commandFor('Translate', field('Translate', 'translate'), { translate: 'a' }), { before: 'tellraw @a {"translate":"', after: '"}' });
+  assert.equal(commandFor('Translate', field('Translate', 'translate'), { translate: 'a"b' }), undefined);
+  assert.equal(commandFor('Selector', field('Selector', 'separator'), { separator: ', ' }), undefined);
+  assert.deepEqual(commandFor('Selector', field('Selector', 'separator'), { separator: '{"te' })?.before, 'tellraw @a ');
+  assert.equal(commandFor('Player', field('Player', 'player'), { player: 'x' }), undefined);
+  assert.deepEqual(plainSnippet('[$1]'), { text: '[]', cursor: 1 });
+  assert.deepEqual(plainSnippet('a${2:b}c${1:d}$0'), { text: 'abcd', cursor: 3 });
+  assert.deepEqual(plainSnippet('${1|x,y|}z'), { text: 'xz', cursor: 0 });
+  assert.deepEqual(plainSnippet('\\$1 x'), { text: '$1 x', cursor: 4 });
+  assert.deepEqual(plainSnippet('a{b}'), { text: 'a{b}', cursor: 4 });
+  const item = (label: string, start: number, end: number): Completion => ({ label, filter: label, start, end, text: label, cursor: label.length });
+  const list = [item('limit', 3, 5), item('distance', 3, 5), item('tag', 3, 5), item('not_li', 3, 5)];
+  assert.deepEqual(fitting(list, '@e[li', 5).map(i => i.label), ['limit', 'not_li']);
+  assert.deepEqual(fitting(list, '@e[li', 3).map(i => i.label), ['limit', 'distance', 'tag', 'not_li']);
+  assert.deepEqual(fitting([item('@a', 0, 2)], '@a', 2), []);
 });

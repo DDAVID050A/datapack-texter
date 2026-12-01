@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "0.0.22",
+  "version": "0.0.23",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -154,6 +154,11 @@
             "const": 0
           },
           "description": "%cfg.spriteLimit%"
+        },
+        "datapackTexter.showLists": {
+          "type": "boolean",
+          "default": false,
+          "description": "%cfg.showLists%"
         },
         "datapackTexter.shortcuts.save": {
           "type": "string",

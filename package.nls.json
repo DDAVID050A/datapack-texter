@@ -33,5 +33,6 @@
   "cfg.shortcut.wholeWord": "Shortcut: Match whole word, in the find widget. Separate several with |. Leave empty for none.",
   "cfg.shortcut.regex": "Shortcut: Use regular expression, in the find widget. Separate several with |. Leave empty for none.",
   "cfg.shortcut.preserveCase": "Shortcut: Preserve case, in the find widget. Separate several with |. Leave empty for none.",
-  "cfg.shortcut.findInSelection": "Shortcut: Find in selection, in the find widget. Separate several with |. Leave empty for none."
+  "cfg.shortcut.findInSelection": "Shortcut: Find in selection, in the find widget. Separate several with |. Leave empty for none.",
+  "cfg.showLists": "Whether forms show lists below their fields, such as the names and objectives for Score. Completion while writing works either way."
 }

@@ -1,10 +1,12 @@
 import { fieldsOf, writeContent, type Field, type Kind, type Values } from '../src/text/contents.ts';
-import { choices } from './choices.ts';
+import { commandFor } from '../src/text/completions.ts';
 import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
+import { scoreLists } from './scoreLists.ts';
 import { spritePicker } from './spritePicker.ts';
 import { knows } from './sprites.ts';
 import { S } from './strings.ts';
+import { suggest } from './suggest.ts';
 import { currentVersion } from './version.ts';
 
 export interface DialogRequest {
@@ -41,13 +43,22 @@ export function openContentDialog(request: DialogRequest) {
   });
 
   const sprites = kind === 'Atlas' ? spriteModes(inputs, rows, !!existing) : undefined;
+  /** The command in which Spyglass is asked to complete a field. */
+  function around(name: string) {
+    const values = Object.fromEntries([...inputs].map(([n, i]) => [n, i.value]));
+    return commandFor(kind, form.find(f => f.name === name)!, values);
+  }
+  const scores = kind === 'Score' ? scoreLists(inputs.get('score.name') as HTMLInputElement, inputs.get('score.objective') as HTMLInputElement, rows, around) : undefined;
+  const suggests = scores ? [] : form.filter(f => f.type === 'string' || f.type === 'component').map(f => suggest(inputs.get(f.name) as HTMLInputElement,
+    f.name === 'keybind' ? { always: () => request.keybinds, list: true } : { around: () => around(f.name) }));
   openDialog({
     title: kind,
-    body: [...(sprites ? sprites.body : rows), ...(kind === 'Keybind' ? [choices(inputs.get('keybind') as HTMLInputElement, request.keybinds)] : [])],
+    body: [...((sprites ?? scores)?.body ?? rows), ...suggests.flatMap(s => [...s.list, s.popup])],
     submitLabel: existing ? S.apply : S.insert,
     onRemove: request.onRemove,
     onClose: () => {
-      sprites?.destroy();
+      (sprites ?? scores)?.destroy();
+      for (const s of suggests) s.destroy();
       request.onClose();
     },
     onSubmit: () => {

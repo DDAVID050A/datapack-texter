@@ -8,6 +8,7 @@ import { ACTIONS, type ShortcutSettings } from './shortcuts.ts';
 import type { FromTextWebview, OutputLines, SpriteImage, SpriteList, ToTextWebview } from './protocol.ts';
 import { parseValue } from './snbt.ts';
 import type { Definitions } from './schema.ts';
+import type { Spyglass } from './spyglass.ts';
 import { textStrings } from './strings.ts';
 
 export const VIEW_TYPE = 'datapackTexter.text';
@@ -25,6 +26,10 @@ function shortcuts(): ShortcutSettings {
   const set = vscode.workspace.getConfiguration(SHORTCUTS);
   return Object.fromEntries(ACTIONS.map(a => [a, set.get<unknown>(a)]));
 }
+
+const SHOW_LISTS = 'datapackTexter.showLists';
+/** Only true, since settings.json may hold anything. */
+const showLists = () => vscode.workspace.getConfiguration().get<unknown>(SHOW_LISTS) === true;
 
 /** Remembers the height of the output for every tab. */
 export interface OutputLinesStore {
@@ -72,7 +77,7 @@ export class TextPanel {
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
 
-  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, column: vscode.ViewColumn) {
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, private readonly spyglass: Spyglass, column: vscode.ViewColumn) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
     this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, vscode.l10n.t('Text Component'), column, {
       enableScripts: true,
@@ -90,6 +95,7 @@ export class TextPanel {
       }),
       vscode.workspace.onDidChangeConfiguration(e => {
         if (this.found && e.affectsConfiguration(TAB_SIZE, this.document?.uri)) this.post({ type: 'layout', layout: this.layout() });
+        if (e.affectsConfiguration(SHOW_LISTS)) this.post({ type: 'showLists', showLists: showLists() });
         if (e.affectsConfiguration(SHORTCUTS)) this.post({ type: 'shortcuts', shortcuts: shortcuts() });
       }),
       vscode.workspace.onDidCloseTextDocument(d => { if (d === this.document) this.panel.dispose(); }),
@@ -190,6 +196,7 @@ export class TextPanel {
         choice: this.versions.choice(this.document.uri),
         keybinds: this.versions.definitions(this.document.uri).keybinds,
         shortcuts: shortcuts(),
+        showLists: showLists(),
         source: this.shownSource(),
         outputLines: this.outputLines.get(),
         opened: this.opened,
@@ -274,6 +281,11 @@ export class TextPanel {
       case 'outputLines':
         this.outputLines.set(message.outputLines);
         break;
+      case 'complete': {
+        const answer = await this.spyglass.complete(this, message.question);
+        if (answer) this.post({ type: 'completions', id: message.id, answer });
+        break;
+      }
       case 'sprites':
         await this.sendSprites();
         break;

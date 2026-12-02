@@ -4,9 +4,9 @@ Edit the text components of Minecraft: Java Edition datapacks like a document.
 
 [한국어](#한국어)
 
-![Opening a tellraw text component with Ctrl+Alt+click and typing text in the editor window](gif.gif)
+![Editing text components of a datapack with Datapack TextER](gif.gif)
 
-▶ [Watch the full video on YouTube](https://youtu.be/JtrfJdnYBtw)
+▶ [Watch the full video on YouTube](https://youtu.be/ZB28Wy_q8oI)
 
 ## How to use
 
@@ -116,7 +116,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합니다.
 
-▶ [전체 영상 보기 (YouTube)](https://youtu.be/JtrfJdnYBtw)
+▶ [전체 영상 보기 (YouTube)](https://youtu.be/ZB28Wy_q8oI)
 
 ### 사용 방법
 

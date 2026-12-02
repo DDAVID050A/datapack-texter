@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+- The first full release. A new demonstration video and animation.
+
 ## 0.0.27
 
 - Completion no longer needs Spyglass: the extension completes commands, selectors, score holders, objectives, tags, teams, storages, NBT paths, IDs of items, entities, blocks and dialogs, data components, translation keys and text components itself, from the data of each Minecraft version and from the datapack's own files.

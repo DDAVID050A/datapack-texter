@@ -23,7 +23,14 @@ export interface SpriteList {
 export interface SpriteImage { uri: string; animated: boolean }
 
 /** What a tab is for; the page keeps it, and VS Code keeps it over a restart. */
-export interface Place { uri: string; start: number; label: string; draft?: string | null }
+export interface Place {
+  uri: string;
+  start: number;
+  label: string;
+  /** The component as it is in the file, to know it again after a restart. */
+  text?: string;
+  draft?: string | null;
+}
 
 export interface TextState {
   /** Changes whenever the extension replaces the content; stale writes are dropped. */
@@ -55,6 +62,8 @@ export interface TextState {
   draft?: Run[];
   /** The file's component was changed elsewhere while there is a draft. */
   conflict: boolean;
+  /** Unsaved content from before a restart whose component could not be found for sure; shown, but not linked to the file. */
+  orphan?: boolean;
   outputLines: OutputLines;
   /** True when the user just opened this component. */
   opened: boolean;
@@ -62,10 +71,10 @@ export interface TextState {
 
 export type ToTextWebview =
   /** The component moved to another line; nothing else changed. */
-  | { type: 'moved'; detail: string; start: number }
+  | { type: 'moved'; detail: string; start: number; text: string }
   | { type: 'state'; state: TextState }
   /** The component was written to the file as this (on one line). */
-  | { type: 'saved'; source: string }
+  | { type: 'saved'; source: string; text: string }
   /** The way the component is laid out was changed in the settings. */
   | { type: 'layout'; layout: Layout }
   | { type: 'outputLines'; outputLines: OutputLines }

@@ -44,6 +44,8 @@ let asLines = false;
 let keybinds: string[] = [];
 let onSign = false;
 let macro: { others: boolean } | undefined;
+/** Unsaved content from before a restart that is not linked to the file. */
+let orphan = false;
 /** Kept by VS Code, so that the tab comes back after a restart. */
 let place: Place | undefined;
 function keepPlace() {
@@ -195,7 +197,7 @@ function setBanner(text: string) {
 function show(message: ToTextWebview) {
   if (message.type === 'moved') {
     detail.textContent = message.detail;
-    if (place) place = { ...place, start: message.start };
+    if (place) place = { ...place, start: message.start, text: message.text };
     keepPlace();
     return;
   }
@@ -246,6 +248,7 @@ function show(message: ToTextWebview) {
   }
   if (message.type === 'saved') {
     saved = message.source;
+    if (place) place = { ...place, text: message.text };
     setBanner('');
     told = draft();
     keepPlace();
@@ -261,7 +264,8 @@ function show(message: ToTextWebview) {
   } else {
     const { state } = message;
     revision = state.revision;
-    lost = false;
+    orphan = !!state.orphan;
+    lost = orphan;
     title.textContent = state.title;
     detail.textContent = state.detail;
     outputLines = state.outputLines;
@@ -297,7 +301,7 @@ function show(message: ToTextWebview) {
       view.dispatch(view.state.tr.setSelection(Selection.near($pos)));
     }
   }
-  if (lost) setBanner(S.lost);
+  if (lost) setBanner(orphan ? S.orphan : S.lost);
   document.body.classList.toggle('lost', lost);
   view.setProps({});
   refresh();

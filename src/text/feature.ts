@@ -168,15 +168,22 @@ class TextFeature implements vscode.Disposable {
     try {
       if (!place || typeof place.uri !== 'string' || typeof place.start !== 'number') throw new Error('nothing kept');
       const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(place.uri));
-      const all = this.find(doc);
       // The file may have changed while VS Code was closed.
-      const found = all.find(f => f.start === place.start && f.label === place.label)
-        ?? all.filter(f => f.label === place.label).sort((a, b) => Math.abs(a.start - place.start!) - Math.abs(b.start - place.start!))[0];
-      if (!found?.runs) throw new Error('component gone');
+      const content = doc.getText();
+      const all = this.find(doc).filter(f => f.runs && f.label === place.label);
+      const nearest = (list: Found[]) => list.sort((a, b) => Math.abs(a.start - place.start!) - Math.abs(b.start - place.start!))[0];
+      // Known by its text; tabs of older versions kept only the spot.
+      const same = typeof place.text === 'string'
+        ? nearest(all.filter(f => content.slice(f.start, f.end) === place.text))
+        : all.find(f => f.start === place.start);
+      const draft = typeof place.draft === 'string' ? place.draft : undefined;
+      const found = same ?? all.find(f => f.start === place.start) ?? nearest(all);
+      if (!found) throw new Error('component gone');
       const text = new TextPanel(this.extensionUri, d => this.find(d), this.versions, this.outputLines, this.spriteSource, this.completer, panel.viewColumn ?? vscode.ViewColumn.Active, panel);
       this.panels.push(text);
       text.onDidDispose(() => { this.panels = this.panels.filter(p => p !== text); });
-      text.open(doc, found, typeof place.draft === 'string' ? place.draft : undefined);
+      // Unsaved changes are never put on a component that may be another one.
+      text.open(doc, found, draft, !same && draft !== undefined);
     } catch (e) {
       console.error(e);
       panel.dispose();

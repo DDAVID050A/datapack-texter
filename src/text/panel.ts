@@ -76,6 +76,9 @@ export class TextPanel {
   /** The Minecraft version the draft is written for. */
   private version = '';
   private conflict = false;
+  /** Showing unsaved content from before a restart that is not linked to the file; see `open`. */
+  private orphan = false;
+  private orphanDraft?: string;
   /** Set while the component is deleted from the file: never mistake the next one for it. */
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
@@ -140,18 +143,23 @@ export class TextPanel {
     this.panel.dispose();
   }
 
-  /** `draft` is unsaved content that a restarted VS Code kept. */
-  open(document: vscode.TextDocument, found: Found, draft?: string) {
+  /**
+   * `draft` is unsaved content that a restarted VS Code kept. As an `orphan` it is only shown:
+   * `found` may be another component, which saving would overwrite.
+   */
+  open(document: vscode.TextDocument, found: Found, draft?: string, orphan = false) {
     this.document = document;
     this.version = this.versions.definitions(document.uri).version;
-    this.setDraft(draft);
+    this.orphan = orphan;
+    this.orphanDraft = orphan ? draft : undefined;
+    this.setDraft(orphan ? undefined : draft);
     this.deleted = undefined;
     this.opened = true;
     this.load(found);
   }
 
   isShowing(document: vscode.TextDocument, found: Found): boolean {
-    return this.document?.uri.toString() === document.uri.toString() && this.found?.start === found.start;
+    return !this.orphan && this.document?.uri.toString() === document.uri.toString() && this.found?.start === found.start;
   }
 
   /** Asks what to do with the unsaved content of a closed tab. */
@@ -216,15 +224,17 @@ export class TextPanel {
         outputLines: this.outputLines.get(),
         opened: this.opened,
         draft: this.draftRuns(),
-        place: { uri: this.document.uri.toString(), start: this.start, label: this.found.label },
+        place: { uri: this.document.uri.toString(), start: this.start, label: this.found.label, text: this.source },
         conflict: this.conflict,
+        orphan: this.orphan,
       },
     });
     if (this.ready) this.opened = false;
   }
 
   private draftRuns(): Run[] | undefined {
-    return this.draft === undefined ? undefined : (this.found?.lines ? linesToRuns : toRuns)(parseValue(this.draft).value, this.version);
+    const draft = this.draft ?? this.orphanDraft;
+    return draft === undefined ? undefined : (this.found?.lines ? linesToRuns : toRuns)(parseValue(draft).value, this.version);
   }
 
   /** Reads the component again, and rewrites unsaved content, for another version of the game. */
@@ -232,7 +242,7 @@ export class TextPanel {
     if (!this.document) return;
     const { version } = this.versions.definitions(this.document.uri);
     this.post({ type: 'version', choice: this.versions.choice(this.document.uri) });
-    if (version === this.version) return;
+    if (version === this.version || this.orphan) return;
     const runs = this.draftRuns();
     this.version = version;
     if (runs && this.found) this.draft = this.found.lines ? fromLines(splitLines(runs), version) : fromRuns(runs, version);
@@ -338,29 +348,30 @@ export class TextPanel {
     }
     const doc = this.document;
     const draft = this.draft;
-    if (draft !== undefined) {
-      if (!this.found) return false;
-      const text = layOut(draft, this.layout());
-      const previous = this.source;
-      if (text !== previous) {
-        const edit = new vscode.WorkspaceEdit();
-        edit.replace(doc.uri, new vscode.Range(doc.positionAt(this.start), doc.positionAt(this.start + previous.length)), text);
-        this.source = text; // so our own change event is recognised
-        if (!(await vscode.workspace.applyEdit(edit))) {
-          this.source = previous;
-          return false;
-        }
+    if (draft === undefined) return saveFile(doc);
+    if (!this.found) return false;
+    const text = layOut(draft, this.layout());
+    const previous = this.source;
+    if (text !== previous) {
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(doc.uri, new vscode.Range(doc.positionAt(this.start), doc.positionAt(this.start + previous.length)), text);
+      this.source = text; // so our own change event is recognised
+      if (!(await vscode.workspace.applyEdit(edit))) {
+        this.source = previous;
+        return false;
       }
-      // More may have been typed meanwhile.
-      if (this.draft === draft) this.setDraft(undefined);
-      this.conflict = false;
-      this.post({ type: 'saved', source: draft });
     }
-    return doc.save();
+    // Saved only once it is on the disk: until then the draft and its mark stay, and saving again tries again.
+    if (!(await saveFile(doc))) return false;
+    // More may have been typed meanwhile.
+    if (this.draft === draft) this.setDraft(undefined);
+    this.conflict = false;
+    this.post({ type: 'saved', source: draft, text: this.source });
+    return true;
   }
 
   private documentChanged(changes: readonly vscode.TextDocumentContentChangeEvent[]) {
-    if (!changes.length) return;
+    if (!changes.length || this.orphan) return;
     let start = this.start;
     const end = start + this.source.length;
     for (const c of changes) {
@@ -412,7 +423,7 @@ export class TextPanel {
       this.source = text.slice(found.start, found.end);
       this.conflict = true;
       this.updateTitle();
-      this.post({ type: 'moved', detail: this.detail(), start: this.start });
+      this.post({ type: 'moved', detail: this.detail(), start: this.start, text: this.source });
       this.post({ type: 'conflict' });
       return;
     }
@@ -421,9 +432,18 @@ export class TextPanel {
       this.start = found.start;
       this.found = found;
       this.updateTitle();
-      this.post({ type: 'moved', detail: this.detail(), start: this.start });
+      this.post({ type: 'moved', detail: this.detail(), start: this.start, text: this.source });
     } else {
       this.load(found);
     }
+  }
+}
+
+async function saveFile(doc: vscode.TextDocument): Promise<boolean> {
+  try {
+    return await doc.save();
+  } catch (e) {
+    console.error(e);
+    return false;
   }
 }

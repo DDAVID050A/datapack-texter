@@ -175,5 +175,6 @@
   "Loading…": "불러오는 중…",
   "{0} sprites": "스프라이트 {0}개",
   "Showing {0} of {1} sprites. Search to narrow them down.": "스프라이트 {1}개 중 {0}개를 표시합니다. 검색하면 줄어듭니다.",
-  "Pictures are shown when this version of Minecraft is installed.": "이 버전의 마인크래프트가 설치되어 있으면 그림이 표시됩니다."
+  "Pictures are shown when this version of Minecraft is installed.": "이 버전의 마인크래프트가 설치되어 있으면 그림이 표시됩니다.",
+  "After VS Code was restarted, the text component of these unsaved changes could not be found for sure, so they are not linked to the file. Copy what you need from below.": "VS Code를 다시 시작한 뒤 이 저장하지 않은 변경 사항의 텍스트 컴포넌트를 확실히 찾지 못해 파일과 연결하지 않았습니다. 필요한 내용은 아래에서 복사하세요."
 }

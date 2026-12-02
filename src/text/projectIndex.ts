@@ -14,6 +14,8 @@ export class ProjectIndex implements vscode.Disposable {
   private readonly subscriptions: vscode.Disposable[] = [];
   private ready?: Promise<void>;
   private pending = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Folders taken out of the workspace; what is read from them is not kept. */
+  private removed: vscode.Uri[] = [];
 
   constructor() {
     const watcher = vscode.workspace.createFileSystemWatcher(FILES);
@@ -24,7 +26,7 @@ export class ProjectIndex implements vscode.Disposable {
       watcher.onDidDelete(uri => this.forget(uri)),
       // What is typed counts before it is saved.
       vscode.workspace.onDidChangeTextDocument(e => { if (e.document.uri.scheme === 'file') this.readSoon(e.document.uri, e.document); }),
-      vscode.workspace.onDidChangeWorkspaceFolders(() => { this.ready = undefined; }),
+      vscode.workspace.onDidChangeWorkspaceFolders(e => this.foldersChanged(e)),
     );
   }
 
@@ -37,6 +39,27 @@ export class ProjectIndex implements vscode.Disposable {
     this.ready ??= this.readAll();
     await this.ready;
     return this.merged ??= mergeFacts(this.byFile.values());
+  }
+
+  private foldersChanged(e: vscode.WorkspaceFoldersChangeEvent) {
+    this.removed.push(...e.removed.map(f => f.uri));
+    for (const key of [...this.byFile.keys(), ...this.pending.keys()]) {
+      if (!this.gone(vscode.Uri.parse(key))) continue;
+      this.byFile.delete(key);
+      clearTimeout(this.pending.get(key));
+      this.pending.delete(key);
+    }
+    this.merged = undefined;
+    // Added folders are read on the next question.
+    this.ready = undefined;
+  }
+
+  /** In a folder that was removed, and not in one that is open now. */
+  private gone(uri: vscode.Uri): boolean {
+    if (vscode.workspace.getWorkspaceFolder(uri)) return false;
+    // As strings, which have the drive letter in lower case.
+    const file = uri.toString() + '/';
+    return this.removed.some(f => file.startsWith(f.toString().replace(/\/?$/, '/')));
   }
 
   private async readAll() {
@@ -73,6 +96,8 @@ export class ProjectIndex implements vscode.Disposable {
       // Unreadable for now; the next change reads it again.
     }
     if (id) facts[id.kind].push(id.id);
+    // Its folder may have been removed while it was read.
+    if (this.gone(uri)) return;
     this.byFile.set(uri.toString(), facts);
     this.merged = undefined;
   }

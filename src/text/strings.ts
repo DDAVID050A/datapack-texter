@@ -33,6 +33,7 @@ export function textStrings() {
     save: t('Save'),
     unsaved: t('Unsaved changes'),
     conflict: t('This text component was changed in the file. Saving here replaces that change.'),
+    orphan: t('After VS Code was restarted, the text component of these unsaved changes could not be found for sure, so they are not linked to the file. Copy what you need from below.'),
     events: t('Events'),
     clickEvent: t('Click event'),
     hoverEvent: t('Hover event'),

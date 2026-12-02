@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.8
+
+- After a restart, unsaved changes come back only on the text component they were written for, found by its text. When it cannot be found for sure (it was deleted or changed while VS Code was closed), they are shown but not linked to the file, so saving can no longer overwrite another component.
+- When the file cannot be written to the disk (it is read-only, for example), the changes stay unsaved and keep their mark; saving again tries again.
+- Completions no longer offer what is in a folder that was removed from the workspace.
+
 ## 1.0.7
 
 - The language can be chosen in the settings (`datapackTexter.language`): Auto (English, or Korean where VS Code is in Korean), English or 한국어. It applies at once, also to open editors.

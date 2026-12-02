@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.9
+
+- A damaged or foreign Minecraft jar can no longer make the extension allocate gigabytes or crash the extension host: the sizes and positions the jar gives are checked against the file before anything is read.
+
 ## 1.0.8
 
 - After a restart, unsaved changes come back only on the text component they were written for, found by its text. When it cannot be found for sure (it was deleted or changed while VS Code was closed), they are shown but not linked to the file, so saving can no longer overwrite another component.

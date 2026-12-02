@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+
+- Replace all is Ctrl+Alt+Enter only by default; Shift+Enter no longer replaces all. It can be set again in `datapackTexter.shortcuts.replaceAll`.
+
 ## 1.0.3
 
 - Ctrl+Alt+Enter replaces all, as in VS Code; it works in the find box, too.

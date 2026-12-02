@@ -78,7 +78,7 @@ Every shortcut can be changed in the settings. Write it like `Ctrl+Shift+B`, sep
 | `datapackTexter.shortcuts.findNext` | Next match, in the find box | `Enter` |
 | `datapackTexter.shortcuts.findPrevious` | Previous match, in the find box | `Shift+Enter` |
 | `datapackTexter.shortcuts.replaceOne` | Replace one, in the replace box | `Enter` |
-| `datapackTexter.shortcuts.replaceAll` | Replace all; Ctrl+Alt+Enter also in the find box, as in VS Code | `Shift+Enter`, `Ctrl+Alt+Enter` |
+| `datapackTexter.shortcuts.replaceAll` | Replace all, in the find and the replace box, as in VS Code | `Ctrl+Alt+Enter` |
 | `datapackTexter.shortcuts.closeFind` | Close the find widget | `Escape` |
 | `datapackTexter.shortcuts.matchCase` | Match case | `Alt+C` |
 | `datapackTexter.shortcuts.wholeWord` | Match whole word | `Alt+W` |
@@ -173,7 +173,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 | `datapackTexter.shortcuts.findNext` | 다음 찾기(찾기 칸에서) | `Enter` |
 | `datapackTexter.shortcuts.findPrevious` | 이전 찾기(찾기 칸에서) | `Shift+Enter` |
 | `datapackTexter.shortcuts.replaceOne` | 하나 바꾸기(바꾸기 칸에서) | `Enter` |
-| `datapackTexter.shortcuts.replaceAll` | 모두 바꾸기. Ctrl+Alt+Enter는 VS Code처럼 찾기 칸에서도 | `Shift+Enter`, `Ctrl+Alt+Enter` |
+| `datapackTexter.shortcuts.replaceAll` | 모두 바꾸기(VS Code처럼 찾기 칸과 바꾸기 칸에서) | `Ctrl+Alt+Enter` |
 | `datapackTexter.shortcuts.closeFind` | 찾기 닫기 | `Escape` |
 | `datapackTexter.shortcuts.matchCase` | 대소문자 구분 | `Alt+C` |
 | `datapackTexter.shortcuts.wholeWord` | 단어 단위로 | `Alt+W` |

@@ -3,6 +3,8 @@ import { S } from './strings.ts';
 
 export interface DialogOptions {
   title: string;
+  /** Shown in place of the last part of the title, such as a choice of what the dialog is for. */
+  titleControl?: HTMLElement;
   body: Node[];
   submitLabel: string;
   /** Returns false to keep the dialog open. */
@@ -31,7 +33,7 @@ export const isDialogOpen = () => open.some(o => o.dialog.open);
 
 export function openDialog(options: DialogOptions): HTMLDialogElement {
   const form = el('form', { method: 'dialog' },
-    el('h2', {}, [...open.filter(o => o.dialog.open).map(o => o.title), options.title].join(' › ')),
+    el('h2', {}, ...[...open.filter(o => o.dialog.open).map(o => o.title + ' › ')], options.titleControl ?? options.title),
     ...options.body,
     el('div', { className: 'buttons' },
       ...(options.onRemove ? [el('button', { type: 'button', className: 'secondary remove', onclick: () => { options.onRemove!(); dialog.close(); } }, S.remove)] : []),

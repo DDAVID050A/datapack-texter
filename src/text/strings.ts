@@ -57,6 +57,7 @@ export function textStrings() {
       hoverText: t('Text'), item: t('Item ID'), count: t('Count'), components: t('Components'),
       entityType: t('Entity type'), uuid: t('UUID'), entityName: t('Name'),
     },
+    contentKind: t('Kind of content'),
     gradient: t('Gradient'),
     shadowGradient: t('Shadow gradient'),
     addColor: t('Add a color'),

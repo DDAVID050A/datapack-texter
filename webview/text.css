@@ -155,6 +155,7 @@ dialog {
 }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 dialog form { display: flex; flex-direction: column; gap: 10px; }
+dialog h2 .kindselect { width: auto; min-width: 130px; height: 28px; font-weight: 600; }
 dialog h2 { margin: 0; font-size: 1.15em; font-weight: 600; }
 dialog .signnote.warning { padding: 6px 8px; border-radius: 2px; color: var(--vscode-inputValidation-warningForeground, inherit); background: var(--vscode-inputValidation-warningBackground); border: 1px solid var(--vscode-inputValidation-warningBorder); }
 dialog .note { margin: 0; color: var(--vscode-descriptionForeground); }

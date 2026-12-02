@@ -1,4 +1,4 @@
-import { fieldsOf, writeContent, type Field, type Kind, type Values } from '../src/text/contents.ts';
+import { fieldsOf, KINDS, kindMissing, writeContent, type Field, type Kind, type Values } from '../src/text/contents.ts';
 import { commandFor } from '../src/text/completions.ts';
 import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
@@ -15,6 +15,8 @@ export interface DialogRequest {
   keybinds: string[];
   /** Present when changing an existing component. */
   existing?: { source: string; values: Values };
+  /** It was of another kind; what it had is not carried over. */
+  converted?: boolean;
   onDone(source: string): void;
   onRemove?(): void;
   onClose(): void;
@@ -51,15 +53,31 @@ export function openContentDialog(request: DialogRequest) {
   const scores = kind === 'Score' ? scoreLists(inputs.get('score.name') as HTMLInputElement, inputs.get('score.objective') as HTMLInputElement, rows, around) : undefined;
   const suggests = scores ? [] : form.filter(f => f.type === 'string' || f.type === 'component').map(f => suggest(inputs.get(f.name) as HTMLInputElement,
     f.name === 'keybind' ? { always: () => request.keybinds, list: true } : { around: () => around(f.name) }));
-  openDialog({
+  // An existing one can become another kind; what both have is kept.
+  const kindSelect = existing ? el('select', { className: 'kindselect', 'aria-label': S.contentKind, title: S.contentKind, onchange: () => convert(kindSelect!.value as Kind) },
+    ...(Object.keys(KINDS) as Kind[]).map(k => {
+      const since = kindMissing(k, currentVersion());
+      return el('option', { value: k, selected: k === kind, disabled: !!since && k !== kind }, since ? `${k} (${S.needsVersion.replace('{0}', since)})` : k);
+    })) : undefined;
+  let converting = false;
+  function convert(to: Kind) {
+    const values: Values = {};
+    for (const [name, input] of inputs) values[name] = input.type === 'checkbox' ? (input as HTMLInputElement).checked : input.value;
+    converting = true;
+    dialog.close();
+    openContentDialog({ ...request, kind: to, converted: true, existing: { source: '', values: carry(values, kind, to) } });
+  }
+  const dialog = openDialog({
     title: kind,
+    titleControl: kindSelect,
     body: [...((sprites ?? scores)?.body ?? rows), ...suggests.flatMap(s => [...s.list, s.popup])],
     submitLabel: existing ? S.apply : S.insert,
     onRemove: request.onRemove,
     onClose: () => {
       (sprites ?? scores)?.destroy();
       for (const s of suggests) s.destroy();
-      request.onClose();
+      // The dialog of the other kind takes over.
+      if (!converting) request.onClose();
     },
     onSubmit: () => {
       const values: Values = {};
@@ -75,7 +93,8 @@ export function openContentDialog(request: DialogRequest) {
         reject(inputs.get(empty.name)!, S.required);
         return false;
       }
-      request.onDone(writeContent(kind, values, existing?.source, currentVersion()));
+      // Converted, nothing of the old kind may stay behind.
+      request.onDone(writeContent(kind, values, request.converted ? undefined : existing?.source, currentVersion()));
       return true;
     },
   });
@@ -121,4 +140,17 @@ function spriteModes(inputs: Map<string, HTMLInputElement | HTMLTextAreaElement>
     missing: () => { problem.hidden = false; },
     destroy: () => picker.destroy(),
   };
+}
+
+/** Fields that mean the same in another kind: a target, an NBT path, the options of NBT, a fallback. */
+const SAME: string[][] = [['score.name', 'selector', 'entity'], ['nbt'], ['interpret'], ['plain'], ['separator'], ['fallback']];
+
+function carry(values: Values, from: Kind, to: Kind): Values {
+  const out: Values = {};
+  for (const field of KINDS[to]) {
+    const group = SAME.find(g => g.includes(field.name)) ?? [field.name];
+    const source = KINDS[from].find(f => group.includes(f.name) && values[f.name] !== undefined && values[f.name] !== '');
+    if (source && typeof values[source.name] === (field.type === 'bool' ? 'boolean' : 'string')) out[field.name] = values[source.name];
+  }
+  return out;
 }

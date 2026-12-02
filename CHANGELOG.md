@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- An inserted content can become another kind: choose it at the top left of its form when changing it, for example Score into Entity. What both kinds have, such as the target, is kept.
+
 ## 1.0.0
 
 - The first full release. A new demonstration video and animation.

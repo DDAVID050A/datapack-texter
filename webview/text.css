@@ -131,6 +131,8 @@ input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; bor
 .atom img { height: 1.35em; max-width: 100%; object-fit: contain; vertical-align: -.3em; image-rendering: pixelated; }
 /* The frames of an animation are stacked; show the first. */
 .atom img.animated { width: 1.35em; object-fit: cover; object-position: top; }
+/* The game refuses it, and the whole file with it. */
+.atom.invalid { border-color: #8b0000; background: #8b0000; color: #fff; box-shadow: 0 0 0 1px #ff4d4d; }
 .atom.bad { border-color: #ff5555; box-shadow: 0 0 0 1px #ff5555; background: rgba(255, 85, 85, .14); }
 /* Lines do not reach into an inline block by themselves. */
 u .atom { text-decoration: underline; }

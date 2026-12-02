@@ -195,6 +195,7 @@ export class TextPanel {
         version: this.version,
         choice: this.versions.choice(this.document.uri),
         keybinds: this.versions.definitions(this.document.uri).keybinds,
+        entityTypes: this.versions.definitions(this.document.uri).entityTypes ?? [],
         shortcuts: shortcuts(),
         showLists: showLists(),
         source: this.shownSource(),

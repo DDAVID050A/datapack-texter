@@ -39,6 +39,8 @@ export interface Definitions {
   pack: Type;
   /** Names for the Keybind content. */
   keybinds: string[];
+  /** Without their namespace. */
+  entityTypes?: string[];
   commands: { root: number; nodes: CommandNode[] };
 }
 

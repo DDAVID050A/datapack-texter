@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.24
+
+- Inserted contents that Minecraft refuses, so that it does not load the whole file or function, are shown as dark red capsules: wrong selectors, positions, NBT paths, IDs, player names and more, as each version reads them. The rules were found by reading components with the game itself.
+- Keybind gets a red border for a key that the game does not have.
+- No NBT coloring and interpreting can be chosen together again; it is marked instead.
+
 ## 0.0.23
 
 - The forms of inserted contents complete what is written with [Spyglass](https://github.com/SpyglassMC/Spyglass), if it is installed: score holders and objectives, selectors, NBT paths, positions, storages, translation keys and more.

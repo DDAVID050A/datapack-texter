@@ -35,6 +35,8 @@ export interface TextState {
   version: string;
   choice: VersionChoice;
   keybinds: string[];
+  /** For selectors that ask for a type. */
+  entityTypes: string[];
   shortcuts: ShortcutSettings;
   /** Whether forms show lists below their fields. */
   showLists: boolean;

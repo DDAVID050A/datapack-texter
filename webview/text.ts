@@ -22,7 +22,7 @@ import { isPressed, setShortcuts, withShortcut } from './shortcuts.ts';
 import { receiveSprites } from './sprites.ts';
 import { S } from './strings.ts';
 import { receiveCompletions, setListsShown } from './suggest.ts';
-import { currentVersion, has, setVersion } from './version.ts';
+import { currentVersion, has, setDefinitions, setVersion } from './version.ts';
 
 const DRAFT_DELAY = 100;
 
@@ -246,6 +246,7 @@ function show(message: ToTextWebview) {
     outputLines = state.outputLines;
     setLayout(state.layout);
     asLines = state.lines;
+    setDefinitions(state.entityTypes, state.keybinds);
     setVersion(state.version);
     showVersion(state.choice);
     keybinds = state.keybinds;

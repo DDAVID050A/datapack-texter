@@ -245,11 +245,15 @@ if (compareVersions(version, '1.21.9') >= 0) {
   console.log(`${path.relative(root, spriteFile)}: ${(fs.statSync(spriteFile).size / 1024).toFixed(0)} KB, ` + Object.entries(sprites).map(([a, g]) => `${a} ${g.reduce((n, x) => n + x[2].length, 0)}`).join(', '));
 }
 
+// ---------- entity types ----------
+
+const entityTypes = await load(undefined, `https://raw.githubusercontent.com/misode/mcmeta/${version}-registries/entity_type/data.json`);
+
 // ---------- output ----------
 
 const file = path.join(root, 'definitions', version + '.json');
 fs.mkdirSync(path.dirname(file), { recursive: true });
-fs.writeFileSync(file, JSON.stringify({ version, types: outTypes, registries: outRegistries, pack, keybinds, commands: { root: commandRoot, nodes } }) + '\n');
+fs.writeFileSync(file, JSON.stringify({ version, types: outTypes, registries: outRegistries, pack, keybinds, entityTypes, commands: { root: commandRoot, nodes } }) + '\n');
 
 const manifestFile = path.join(root, 'package.json');
 const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));

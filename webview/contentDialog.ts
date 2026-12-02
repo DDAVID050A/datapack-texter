@@ -62,11 +62,6 @@ export function openContentDialog(request: DialogRequest) {
       request.onClose();
     },
     onSubmit: () => {
-      const plain = inputs.get('plain') as HTMLInputElement | undefined;
-      if (plain?.checked && (inputs.get('interpret') as HTMLInputElement).checked) {
-        reject(plain, S.plainConflict);
-        return false;
-      }
       const values: Values = {};
       for (const [name, input] of inputs) values[name] = input.type === 'checkbox' ? (input as HTMLInputElement).checked : input.value;
       // Typed spaces around an identifier are never meant.

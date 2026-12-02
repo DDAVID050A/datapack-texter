@@ -26,7 +26,7 @@
   "cfg.shortcut.findNext": "Shortcut: Next match, in the find box. Separate several with |. Leave empty for none.",
   "cfg.shortcut.findPrevious": "Shortcut: Previous match, in the find box. Separate several with |. Leave empty for none.",
   "cfg.shortcut.replaceOne": "Shortcut: Replace one, in the replace box. Separate several with |. Leave empty for none.",
-  "cfg.shortcut.replaceAll": "Shortcut: Replace all, in the replace box. Separate several with |. Leave empty for none.",
+  "cfg.shortcut.replaceAll": "Shortcut: Replace all, in the find widget (keys without Ctrl or Alt only in the replace box). Separate several with |. Leave empty for none.",
   "cfg.shortcut.closeFind": "Shortcut: Close the find bar. Separate several with |. Leave empty for none.",
   "cfg.shortcut.error": "Write it like Ctrl+Shift+B, with Ctrl or Alt, or as a function key such as F3.",
   "cfg.shortcut.matchCase": "Shortcut: Match case, in the find widget. Separate several with |. Leave empty for none.",

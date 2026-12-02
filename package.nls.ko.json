@@ -26,7 +26,7 @@
   "cfg.shortcut.findNext": "단축키: 다음 찾기(찾기 칸에서). 여러 개는 |로 구분하고, 비워 두면 사용하지 않습니다.",
   "cfg.shortcut.findPrevious": "단축키: 이전 찾기(찾기 칸에서). 여러 개는 |로 구분하고, 비워 두면 사용하지 않습니다.",
   "cfg.shortcut.replaceOne": "단축키: 하나 바꾸기(바꾸기 칸에서). 여러 개는 |로 구분하고, 비워 두면 사용하지 않습니다.",
-  "cfg.shortcut.replaceAll": "단축키: 모두 바꾸기(바꾸기 칸에서). 여러 개는 |로 구분하고, 비워 두면 사용하지 않습니다.",
+  "cfg.shortcut.replaceAll": "단축키: 모두 바꾸기(찾기 창에서. Ctrl이나 Alt가 없는 키는 바꾸기 칸에서만). 여러 개는 |로 구분하고, 비워 두면 사용하지 않습니다.",
   "cfg.shortcut.closeFind": "단축키: 찾기 닫기. 여러 개는 |로 구분하고, 비워 두면 사용하지 않습니다.",
   "cfg.shortcut.error": "Ctrl+Shift+B처럼 Ctrl이나 Alt를 넣어 쓰거나 F3 같은 기능 키를 쓰세요.",
   "cfg.shortcut.matchCase": "단축키: 대소문자 구분(찾기 창에서). 여러 개는 |로 구분하고, 비워 두면 사용하지 않습니다.",

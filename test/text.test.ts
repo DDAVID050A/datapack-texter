@@ -274,6 +274,7 @@ test('shortcuts', () => {
   assert.ok(pressed(d.redo, press('Z', 90, 'cs'), false) && pressed(d.redo, press('y', 89, 'c'), false));
   assert.ok(pressed(d.clear, press('\\', 220, 'c'), false));
   assert.ok(pressed(d.replaceAll, press('Enter', 13, 's'), false) && !pressed(d.replaceOne, press('Enter', 13, 's'), false));
+  assert.ok(pressed(d.replaceAll, press('Enter', 13, 'ca'), false) && !pressed(d.replaceAll, press('Enter', 13, 'c'), false));
   const own = (text: string) => readShortcuts({ bold: text }).bold;
   assert.deepEqual(own(''), []);
   assert.deepEqual(own(' alt + shift+ f2 '), [{ mod: false, shift: true, alt: true, key: 'f2' }]);

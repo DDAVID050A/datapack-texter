@@ -201,7 +201,9 @@ export function findBar(view: () => EditorView, locked: () => boolean): FindBar 
     const keys: [Action, () => void][] = [
       ...(replacing
         ? [['replaceOne', replaceOne], ['replaceAll', replaceAll]] as [Action, () => void][]
-        : [['findNext', () => step(1)], ['findPrevious', () => step(-1)]] as [Action, () => void][]),
+        : [['findNext', () => step(1)], ['findPrevious', () => step(-1)],
+          // As in VS Code, replacing also works from the find box, but not by keys that move between matches there.
+          ...(e.ctrlKey || e.altKey || e.metaKey ? [['replaceOne', replaceOne], ['replaceAll', replaceAll]] as [Action, () => void][] : [])] as [Action, () => void][]),
       ['closeFind', close], ['find', () => open(false)], ['replace', () => open(true)],
       ['matchCase', matchCase.toggle], ['wholeWord', wholeWord.toggle], ['regex', regex.toggle], ['preserveCase', preserveCase.toggle], ['findInSelection', toggleScope],
     ];

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Ctrl+Alt+Enter replaces all, as in VS Code; it works in the find box, too.
+
 ## 1.0.2
 
 - In macro lines of functions, $(name) can also stand for a value without quotes, such as "bold":$(b); such components can now be opened and are written back as they were.

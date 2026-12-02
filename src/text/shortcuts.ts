@@ -18,7 +18,7 @@ export const DEFAULT_SHORTCUTS = {
   findNext: 'Enter',
   findPrevious: 'Shift+Enter',
   replaceOne: 'Enter',
-  replaceAll: 'Shift+Enter',
+  replaceAll: 'Shift+Enter | Ctrl+Alt+Enter',
   closeFind: 'Escape',
   matchCase: 'Alt+C',
   wholeWord: 'Alt+W',

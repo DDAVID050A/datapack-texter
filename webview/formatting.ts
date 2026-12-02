@@ -31,6 +31,8 @@ export interface Environment {
   json(): boolean;
   /** Offered for the Keybind content. */
   keybinds(): string[];
+  /** The text is on a sign. */
+  onSign?(): boolean;
 }
 
 export interface Formatting {

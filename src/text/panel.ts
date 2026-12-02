@@ -8,7 +8,7 @@ import { ACTIONS, type ShortcutSettings } from './shortcuts.ts';
 import type { FromTextWebview, OutputLines, SpriteImage, SpriteList, ToTextWebview } from './protocol.ts';
 import { parseValue } from './snbt.ts';
 import type { Definitions } from './schema.ts';
-import type { Spyglass } from './spyglass.ts';
+import type { Completer } from './completer.ts';
 import { textStrings } from './strings.ts';
 
 export const VIEW_TYPE = 'datapackTexter.text';
@@ -27,6 +27,8 @@ function shortcuts(): ShortcutSettings {
   return Object.fromEntries(ACTIONS.map(a => [a, set.get<unknown>(a)]));
 }
 
+/** Where text is on a sign, by the label of what was found. */
+const SIGN = /\b(front_text|back_text|Text[1-4])\b/;
 const SHOW_LISTS = 'datapackTexter.showLists';
 /** Only true, since settings.json may hold anything. */
 const showLists = () => vscode.workspace.getConfiguration().get<unknown>(SHOW_LISTS) === true;
@@ -77,7 +79,7 @@ export class TextPanel {
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
 
-  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, private readonly spyglass: Spyglass, column: vscode.ViewColumn) {
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, private readonly completer: Completer, column: vscode.ViewColumn) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
     this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, vscode.l10n.t('Text Component'), column, {
       enableScripts: true,
@@ -197,6 +199,7 @@ export class TextPanel {
         keybinds: this.versions.definitions(this.document.uri).keybinds,
         entityTypes: this.versions.definitions(this.document.uri).entityTypes ?? [],
         shortcuts: shortcuts(),
+        onSign: SIGN.test(this.found.label),
         showLists: showLists(),
         source: this.shownSource(),
         outputLines: this.outputLines.get(),
@@ -283,8 +286,8 @@ export class TextPanel {
         this.outputLines.set(message.outputLines);
         break;
       case 'complete': {
-        const answer = await this.spyglass.complete(this, message.question);
-        if (answer) this.post({ type: 'completions', id: message.id, answer });
+        if (!this.document) break;
+        this.post({ type: 'completions', id: message.id, answer: await this.completer.complete(message.question, this.versions.definitions(this.document.uri)) });
         break;
       }
       case 'sprites':

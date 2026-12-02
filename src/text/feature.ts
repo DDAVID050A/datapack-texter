@@ -5,7 +5,7 @@ import { Maximizer } from './maximize.ts';
 import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
 import type { OutputLines } from './protocol.ts';
 import { Sprites } from './sprites.ts';
-import { Spyglass } from './spyglass.ts';
+import { Completer } from './completer.ts';
 
 const SELECTOR: vscode.DocumentSelector = [{ language: 'mcfunction' }, { pattern: '**/*.{mcfunction,json,mcmeta}' }];
 const MAX_CLICK_DELAY = 250;
@@ -31,7 +31,7 @@ class TextFeature implements vscode.Disposable {
   private readonly subscriptions: vscode.Disposable[] = [];
   private readonly maximizer = new Maximizer();
   private readonly sprites: Sprites;
-  private readonly spyglass = new Spyglass();
+  private readonly completer: Completer;
   private readonly spriteSource: SpriteSource = {
     list: version => this.sprites.list(version),
     images: (version, keys) => this.sprites.images(version, keys),
@@ -52,10 +52,11 @@ class TextFeature implements vscode.Disposable {
 
   constructor(private readonly extensionUri: vscode.Uri, private readonly memory: vscode.Memento) {
     this.sprites = new Sprites(extensionUri);
+    this.completer = new Completer(extensionUri, version => this.sprites.list(version));
     this.subscriptions.push(
       this.underline,
       this.sprites,
-      this.spyglass,
+      this.completer,
       vscode.commands.registerTextEditorCommand('datapackTexter.editTextComponent', e => this.openAtCursor(e)),
       vscode.commands.registerCommand('datapackTexter.addTextComponent', () => this.pick()),
       vscode.window.onDidChangeTextEditorSelection(e => this.selectionChanged(e)),
@@ -183,7 +184,7 @@ class TextFeature implements vscode.Disposable {
       return;
     }
     const column = editorColumn();
-    const panel = new TextPanel(this.extensionUri, d => this.find(d), this.versions, this.outputLines, this.spriteSource, this.spyglass, column ?? vscode.ViewColumn.Active);
+    const panel = new TextPanel(this.extensionUri, d => this.find(d), this.versions, this.outputLines, this.spriteSource, this.completer, column ?? vscode.ViewColumn.Active);
     this.panels.push(panel);
     panel.onDidDispose(() => { this.panels = this.panels.filter(p => p !== panel); });
     panel.open(doc, found);

@@ -43,7 +43,7 @@ export function openContentDialog(request: DialogRequest) {
   });
 
   const sprites = kind === 'Atlas' ? spriteModes(inputs, rows, !!existing) : undefined;
-  /** The command in which Spyglass is asked to complete a field. */
+  /** What a field is completed as. */
   function around(name: string) {
     const values = Object.fromEntries([...inputs].map(([n, i]) => [n, i.value]));
     return commandFor(kind, form.find(f => f.name === name)!, values);

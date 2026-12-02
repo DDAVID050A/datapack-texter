@@ -1,4 +1,4 @@
-import { fitting, type Around, type Completion, type Completions } from '../src/text/completions.ts';
+import { fitting, type Completion, type Completions, type Context } from '../src/text/completions.ts';
 import { el } from './dom.ts';
 import { vscode } from './host.ts';
 
@@ -32,8 +32,8 @@ export interface Suggest {
 }
 
 export interface SuggestOptions {
-  /** The command that Spyglass completes; undefined when there is nothing to complete. */
-  around?(): Around | undefined;
+  /** What the field is completed as; undefined when there is nothing to complete. */
+  around?(): Context | undefined;
   /** Offered in any case, for the whole input. */
   always?(): string[];
   /** Whether there is a list that stays. It shows everything until something is typed. */
@@ -82,7 +82,7 @@ export function suggest(input: HTMLInputElement, { around, always, list: withLis
   function send(text: string, at: number, listing: boolean, take: (answer: Completions) => void): number | undefined {
     const command = around?.();
     if (!command) {
-      take({ items: [], installed: true });
+      take({ items: [] });
       return undefined;
     }
     const id = ++last;
@@ -91,7 +91,7 @@ export function suggest(input: HTMLInputElement, { around, always, list: withLis
       onAnswer?.(answer);
     });
     // The list and the popup are asked for apart from each other.
-    vscode.postMessage({ type: 'complete', id, question: { ...command, input: number * 2 + Number(listing), text, cursor: at } });
+    vscode.postMessage({ type: 'complete', id, question: { context: command, input: number * 2 + Number(listing), text, cursor: at } });
     return id;
   }
   function ask(delay = DELAY) {

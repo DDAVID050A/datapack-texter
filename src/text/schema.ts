@@ -1,3 +1,4 @@
+import type { NbtKeys } from './complete.ts';
 import type { Value } from './snbt.ts';
 import { compareVersions } from './versions.ts';
 
@@ -27,6 +28,8 @@ export interface CommandNode {
   /** String type: word, phrase or greedy. */
   q?: string;
   x?: 1;
+  /** The registry of a resource argument. */
+  g?: string;
   /** Path of the node to continue at; empty for the root. */
   r?: string[];
   c?: Record<string, number>;
@@ -41,6 +44,9 @@ export interface Definitions {
   keybinds: string[];
   /** Without their namespace. */
   entityTypes?: string[];
+  /** IDs of registries, for completing. */
+  ids?: Record<string, string[]>;
+  nbt?: NbtKeys;
   commands: { root: number; nodes: CommandNode[] };
 }
 

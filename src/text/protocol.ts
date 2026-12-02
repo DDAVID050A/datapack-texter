@@ -38,6 +38,8 @@ export interface TextState {
   /** For selectors that ask for a type. */
   entityTypes: string[];
   shortcuts: ShortcutSettings;
+  /** The text is on a sign, where click events need allow_op_features. */
+  onSign: boolean;
   /** Whether forms show lists below their fields. */
   showLists: boolean;
   /** The component as it is in the file, not indented as a whole. */

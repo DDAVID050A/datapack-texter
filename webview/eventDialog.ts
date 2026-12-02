@@ -1,9 +1,11 @@
+import { eventChoices, eventCommandFor } from '../src/text/completions.ts';
 import { actionsOf, checkEvent, EVENTS, readEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
 import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
 import type { Environment } from './formatting.ts';
 import { miniEditor, type MiniEditor } from './miniEditor.ts';
 import { S } from './strings.ts';
+import { suggest, type Suggest } from './suggest.ts';
 import { currentVersion, has } from './version.ts';
 
 export interface EventRequest {
@@ -28,9 +30,18 @@ export function openEventDialog(request: EventRequest) {
 
   let inputs = new Map<string, HTMLInputElement>();
   let editors = new Map<string, MiniEditor>();
+  let suggests: Suggest[] = [];
   const area = el('div', { className: 'fields' });
+  /** Since 26.3, a sign runs these only when it allows them; said wherever text may end up on one. */
+  const signNote = el('p', { className: 'note signnote', hidden: true });
+  const showSignNote = () => {
+    const needed = kind === 'click' && has('signPermission') && ['run_command', 'show_dialog', 'custom'].includes(select.value);
+    signNote.hidden = !needed;
+    signNote.classList.toggle('warning', !!request.environment.onSign?.());
+    signNote.textContent = request.environment.onSign?.() ? S.signNoteHere : S.signNote;
+  };
   const problem = el('p', { className: 'problem', role: 'alert', hidden: true });
-  const select = el('select', { onchange: () => { keep(); build(); } },
+  const select = el('select', { onchange: () => { keep(); build(); showSignNote(); } },
     ...actions.map(a => el('option', { value: a, selected: a === existing?.action }, S.actions[a])));
   let action = existing?.action ?? actions[0];
 
@@ -38,7 +49,11 @@ export function openEventDialog(request: EventRequest) {
     ...Object.fromEntries([...inputs].map(([name, i]) => [name, i.value])),
     ...Object.fromEntries([...editors].map(([name, e]) => [name, e.value()])),
   });
-  const discard = () => { for (const e of editors.values()) e.destroy(); };
+  const discard = () => {
+    for (const e of editors.values()) e.destroy();
+    for (const s of suggests) s.destroy();
+    suggests = [];
+  };
   function keep() {
     entered.set(action, read());
     action = select.value;
@@ -63,14 +78,19 @@ export function openEventDialog(request: EventRequest) {
         problem.hidden = true;
       });
       inputs.set(field.name, input);
+      const fieldAction = action;
+      const around = () => eventCommandFor(fieldAction, field.name);
+      const choices = eventChoices(fieldAction, field.name);
+      if (around() || choices.length) suggests.push(suggest(input, { around, always: () => choices }));
       return el('label', {}, heading, input);
-    }));
+    }), ...suggests.map(s => s.popup));
   }
   build();
+  showSignNote();
 
   openDialog({
     title: kind === 'click' ? S.clickEvent : S.hoverEvent,
-    body: [el('label', {}, el('span', {}, S.action), select), area, problem],
+    body: [el('label', {}, el('span', {}, S.action), select), signNote, area, problem],
     submitLabel: S.apply,
     onRemove: request.onRemove,
     onClose: () => {

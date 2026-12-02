@@ -86,7 +86,7 @@ function matchCommand(text: string, schema: Schema): (Arg & { last: boolean })[]
 
 const COORDINATE = /^(\^|~|[+-]?[\d.]|\$\()/;
 
-function argumentEnd(text: string, start: number, node: CommandNode, endOfText: number): number | undefined {
+export function argumentEnd(text: string, start: number, node: CommandNode, endOfText: number): number | undefined {
   const words = (count: number): number | undefined => {
     let i = start;
     for (let n = 0; n < count; n++) {
@@ -125,7 +125,7 @@ function argumentEnd(text: string, start: number, node: CommandNode, endOfText: 
 }
 
 /** End of a word, where brackets and the quotes inside them may hold spaces. */
-function tokenEnd(text: string, start: number): number {
+export function tokenEnd(text: string, start: number): number {
   let depth = 0;
   let quote = '';
   let i = start;

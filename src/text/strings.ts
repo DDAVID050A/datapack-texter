@@ -71,7 +71,6 @@ export function textStrings() {
     searchSprites: t('Search sprites, for example apple'),
     allAtlases: t('All atlases'),
     loadingSprites: t('Loading…'),
-    noSpyglass: t('Names and objectives of the project are listed when the Spyglass extension is installed.'),
     invalid: t('Minecraft refuses this, and with it the whole file or function:'),
     unknownKey: t('Minecraft has no such key, so the name of the key itself is shown.'),
     problems: {
@@ -85,6 +84,8 @@ export function textStrings() {
       player: t('The player name may have up to 16 ASCII characters, except spaces.'),
       plainAndInterpret: t('No NBT coloring cannot be used together with interpreting as a text component.'),
     },
+    signNote: t('If this text is put on a sign: since Minecraft 26.3, this click action only works when the sign has allow_op_features:true. New signs have false, and then nothing happens; the player is only told that click actions are disabled for this sign. With true, commands run with game master permissions (level 2). Signs made before 26.3 get true when the world is updated.'),
+    signNoteHere: t('This text is on a sign: since Minecraft 26.3, this click action only works when the sign has allow_op_features:true. New signs have false, and then nothing happens; the player is only told that click actions are disabled for this sign. With true, commands run with game master permissions (level 2). Signs made before 26.3 get true when the world is updated.'),
     oneTarget: t('This has to select one target only, for example @s, @n or @a[limit=1].'),
     spritesFound: t('{0} sprites', '{0}'),
     spritesMore: t('Showing {0} of {1} sprites. Search to narrow them down.', '{0}', '{1}'),

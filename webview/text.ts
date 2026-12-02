@@ -41,6 +41,7 @@ let lost = true;
 /** Each line of the page is an element of a list. */
 let asLines = false;
 let keybinds: string[] = [];
+let onSign = false;
 let timer: number | undefined;
 /** The content that is in the file, as the page would write it. */
 let saved = '';
@@ -68,7 +69,7 @@ function showVersion({ setting, auto }: VersionChoice) {
   versionSelect.title = setting === AUTO ? `${S.version}: ${auto.fromPack ? S.autoFromPack : S.autoLatest}` : S.version;
 }
 
-const tools = formatting(() => view, { json: () => !shown.inline || !has('snbt'), keybinds: () => keybinds }, () => lost);
+const tools = formatting(() => view, { json: () => !shown.inline || !has('snbt'), keybinds: () => keybinds, onSign: () => onSign }, () => lost);
 
 const title = el('h1');
 const detail = el('button', { type: 'button', className: 'detail', title: S.showSource, onclick: () => vscode.postMessage({ type: 'showSource' }) });
@@ -250,6 +251,7 @@ function show(message: ToTextWebview) {
     setVersion(state.version);
     showVersion(state.choice);
     keybinds = state.keybinds;
+    onSign = state.onSign;
     setListsShown(state.showLists);
     setShortcuts(state.shortcuts);
     linesHint.hidden = !asLines;

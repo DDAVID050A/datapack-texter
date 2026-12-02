@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.27
+
+- Completion no longer needs Spyglass: the extension completes commands, selectors, score holders, objectives, tags, teams, storages, NBT paths, IDs of items, entities, blocks and dialogs, data components, translation keys and text components itself, from the data of each Minecraft version and from the datapack's own files.
+- The fields of click and hover events are completed, too: the command, the dialog, the item and its components, the entity type, the count, the page, the address and the UUID of an entity.
+- The click event form explains allow_op_features: since 26.3, run_command, show_dialog and custom on a sign only work when the sign allows them. The note stands out when the text is on a sign.
+
 ## 0.0.26
 
 - Double-clicking a color on the bar of a gradient opens its color picker, as does Enter or Space.

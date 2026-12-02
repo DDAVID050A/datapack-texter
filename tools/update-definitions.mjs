@@ -1,5 +1,7 @@
 /**
- * Builds definitions/<version>.json: where text components can appear in that version.
+ * Builds definitions/<version>.json: where text components can appear in that version, and what can be
+ * completed there: the command tree, the IDs of registries and the keys of NBT. The newest version also
+ * writes definitions/lang/en_us.json, the translation keys.
  *
  *   node tools/update-definitions.mjs 26.3
  *
@@ -196,6 +198,7 @@ function node(source) {
   if (source.type === 'argument') {
     out.p = source.parser.replace(/^minecraft:/, '');
     if (source.properties?.type && out.p === 'brigadier:string') out.q = source.properties.type;
+    if (source.properties?.registry) out.g = source.properties.registry.replace(/^minecraft:/, '');
   }
   if (source.executable) out.x = 1;
   if (source.redirect) out.r = source.redirect;
@@ -249,16 +252,133 @@ if (compareVersions(version, '1.21.9') >= 0) {
 
 const entityTypes = await load(undefined, `https://raw.githubusercontent.com/misode/mcmeta/${version}-registries/entity_type/data.json`);
 
+// ---------- what can be completed ----------
+
+const mcmetaOf = branch => `https://raw.githubusercontent.com/misode/mcmeta/${version}-${branch}/`;
+async function loadIf(url) {
+  const response = await fetch(url);
+  return response.ok ? response.json() : undefined;
+}
+/** Registries whose IDs are offered; those a version does not have are left out. */
+const ID_LISTS = ['item', 'block', 'dialog', 'data_component_type', 'mob_effect', 'enchantment', 'attribute', 'damage_type', 'particle_type',
+  'worldgen/biome', 'worldgen/structure', 'point_of_interest_type', 'world_clock', 'timeline', 'test_instance', 'jukebox_song', 'instrument', 'trim_material', 'trim_pattern'];
+const idLists = {};
+for (const name of ID_LISTS) {
+  const list = await loadIf(mcmetaOf('registries') + name + '/data.json');
+  if (Array.isArray(list)) idLists[name] = list;
+}
+
+/** The keys of NBT: each struct is { key: "" (anything else), "n" (struct n), "[" or "[n" (a list of it) }. */
+const nbt = { structs: [], entity: {}, blockEntity: '' };
+const structFor = new Map();
+function nbtRef(type, depth = 0) {
+  if (!type || !present(type.attributes) || depth > 40) return '';
+  switch (type.kind) {
+    case 'reference': case 'concrete': {
+      const p = type.kind === 'reference' ? type.path : type.child.path;
+      if (!structFor.has(p)) {
+        const definition = mcdoc[p];
+        if (!definition || !present(definition.attributes)) return '';
+        const at = nbt.structs.push({}) - 1;
+        structFor.set(p, String(at));
+        const inner = nbtRef(definition.kind === 'template' ? definition.child : definition, depth + 1);
+        // Not a struct after all: use what it is.
+        if (!/^\d+$/.test(inner)) { structFor.set(p, inner); nbt.structs[at] = null; }
+        else nbt.structs[at] = nbt.structs[Number(inner)];
+      }
+      return structFor.get(p);
+    }
+    case 'struct': case 'union': {
+      const keys = fieldsOf(type, depth);
+      if (!Object.keys(keys).length) return '';
+      return String(nbt.structs.push(keys) - 1);
+    }
+    case 'list': {
+      const item = nbtRef(type.item, depth + 1);
+      return '[' + item;
+    }
+    case 'dispatcher': {
+      const index = type.parallelIndices[0];
+      const cases = dispatchers[type.registry] ?? {};
+      if (index?.kind === 'static' && cases[index.value]) return nbtRef(cases[index.value], depth + 1);
+      return '';
+    }
+    default: return '';
+  }
+}
+function fieldsOf(type, depth) {
+  const keys = {};
+  const add = (more) => { for (const [k, v] of Object.entries(more)) if (!(k in keys) || (!keys[k] && v)) keys[k] = v; };
+  if (type.kind === 'union') {
+    for (const m of type.members) if (present(m.attributes)) add(spreadOf(m, depth));
+    return keys;
+  }
+  for (const f of type.fields) {
+    if (!present(f.attributes)) continue;
+    if (f.kind === 'spread') add(spreadOf(f.type, depth));
+    else if (typeof f.key === 'string') add({ [f.key]: nbtRef(f.type, depth + 1) });
+  }
+  return keys;
+}
+/** The keys of a type that is spread into a struct. */
+function spreadOf(type, depth) {
+  const ref = nbtRef(type, depth + 1);
+  return /^\d+$/.test(ref) ? nbt.structs[Number(ref)] ?? {} : {};
+}
+for (const [id, type] of Object.entries(dispatchers['minecraft:entity'] ?? {})) {
+  if (id.startsWith('%') || type.kind === 'template') continue;
+  const ref = nbtRef(type);
+  if (ref) nbt.entity[id] = ref;
+}
+const blockEntityKeys = {};
+for (const [id, type] of Object.entries(dispatchers['minecraft:block_entity'] ?? {})) {
+  if (id.startsWith('%') || type.kind === 'template') continue;
+  const ref = nbtRef(type);
+  if (/^\d+$/.test(ref)) Object.assign(blockEntityKeys, nbt.structs[Number(ref)]);
+}
+nbt.blockEntity = String(nbt.structs.push(blockEntityKeys) - 1);
+// Only what is used, and each struct once.
+{
+  const used = new Map();
+  const keep = [];
+  const visit = ref => {
+    const m = /^(\[?)(\d*)$/.exec(ref);
+    if (!m || m[2] === '') return ref;
+    const old = Number(m[2]);
+    if (!used.has(old)) {
+      used.set(old, keep.push(null) - 1);
+      const keys = nbt.structs[old] ?? {};
+      keep[used.get(old)] = Object.fromEntries(Object.entries(keys).map(([k, v]) => [k, visit(v)]));
+    }
+    return m[1] + used.get(old);
+  };
+  for (const id of Object.keys(nbt.entity)) nbt.entity[id] = visit(nbt.entity[id]);
+  nbt.blockEntity = visit(nbt.blockEntity);
+  nbt.structs = keep;
+}
+
+// The translation keys of the newest version are offered for all.
+{
+  const newest = fs.readdirSync(path.join(root, 'definitions')).filter(f => /^\d.*\.json$/.test(f)).map(f => f.slice(0, -5)).concat(version).sort(compareVersions).pop();
+  if (newest === version) {
+    const lang = await loadIf(mcmetaOf('assets-json') + 'assets/minecraft/lang/en_us.json');
+    if (lang) {
+      fs.mkdirSync(path.join(root, 'definitions', 'lang'), { recursive: true });
+      fs.writeFileSync(path.join(root, 'definitions', 'lang', 'en_us.json'), JSON.stringify(Object.keys(lang)) + '\n');
+    }
+  }
+}
+
 // ---------- output ----------
 
 const file = path.join(root, 'definitions', version + '.json');
 fs.mkdirSync(path.dirname(file), { recursive: true });
-fs.writeFileSync(file, JSON.stringify({ version, types: outTypes, registries: outRegistries, pack, keybinds, entityTypes, commands: { root: commandRoot, nodes } }) + '\n');
+fs.writeFileSync(file, JSON.stringify({ version, types: outTypes, registries: outRegistries, pack, keybinds, entityTypes, ids: idLists, nbt, commands: { root: commandRoot, nodes } }) + '\n');
 
 const manifestFile = path.join(root, 'package.json');
 const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
 const setting = manifest.contributes.configuration.properties['datapackTexter.minecraftVersion'];
-setting.enum = ['Auto', ...fs.readdirSync(path.dirname(file)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort((a, b) => compareVersions(b, a))];
+setting.enum = ['Auto', ...fs.readdirSync(path.dirname(file)).filter(f => /^\d.*\.json$/.test(f)).map(f => f.slice(0, -5)).sort((a, b) => compareVersions(b, a))];
 fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
 console.log(`${path.relative(root, file)}: ${(fs.statSync(file).size / 1024).toFixed(0)} KB, ${outTypes.length} types, ${nodes.length} command nodes`);
 console.log('Also add a new version and its data pack format to src/text/versions.ts.');

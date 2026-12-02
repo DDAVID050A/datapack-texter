@@ -12,6 +12,8 @@ export const SINCE = {
   objects: '1.21.9',
   /** The fallback of sprites and player heads, and "plain" for NBT. */
   fallbacks: '26.1',
+  /** Click events on signs need allow_op_features: true on the sign. */
+  signPermission: '26.3',
 };
 export type Feature = keyof typeof SINCE;
 

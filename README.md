@@ -1,5 +1,7 @@
 # Datapack TextER
 
+**The best tool for editing Minecraft text components — WYSIWYG: what you see is what you get in the game.**
+
 Edit the text components of Minecraft: Java Edition datapacks like a document.
 
 [한국어](#한국어)
@@ -113,6 +115,8 @@ This is not an official Minecraft product. It is not approved by or associated w
 ---
 
 ## 한국어
+
+**마인크래프트 텍스트 컴포넌트를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
 Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합니다.
 

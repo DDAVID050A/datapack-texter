@@ -40,6 +40,8 @@ export interface TextState {
   shortcuts: ShortcutSettings;
   /** The text is on a sign, where click events need allow_op_features. */
   onSign: boolean;
+  /** On a macro line of a function. */
+  macro?: { others: boolean };
   /** Whether forms show lists below their fields. */
   showLists: boolean;
   /** The component as it is in the file, not indented as a whole. */

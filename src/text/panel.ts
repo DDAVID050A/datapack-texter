@@ -200,6 +200,7 @@ export class TextPanel {
         entityTypes: this.versions.definitions(this.document.uri).entityTypes ?? [],
         shortcuts: shortcuts(),
         onSign: SIGN.test(this.found.label),
+        macro: this.found.macro,
         showLists: showLists(),
         source: this.shownSource(),
         outputLines: this.outputLines.get(),

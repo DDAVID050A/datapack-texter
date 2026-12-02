@@ -1,4 +1,5 @@
 import { downgradeText, upgradeText } from './events.ts';
+import { isMacro } from './macros.ts';
 import { parseValue, writeValue, type Value } from './snbt.ts';
 import { LATEST, supports } from './versions.ts';
 
@@ -53,6 +54,8 @@ function walk(value: Value, inherited: Style, out: Run[], old: boolean): Style {
       out.push({ text: value.v, style: inherited });
       return inherited;
     case 'raw':
+      // A macro that holds a whole component cannot be edited as text.
+      if (isMacro(value.raw)) throw new Error('macro component');
       out.push({ text: value.raw, style: inherited });
       return inherited;
     case 'list': {
@@ -66,11 +69,17 @@ function walk(value: Value, inherited: Style, out: Run[], old: boolean): Style {
     }
     case 'object': {
       const get = (key: string) => value.entries.find(e => e[0] === key)?.[1];
-      const text = get('text');
+      const given = get('text');
+      // Text that a macro puts in is kept as written, with the content around it.
+      const text = given?.t === 'raw' && isMacro(given.raw) ? undefined : given;
       const style: Style = { ...inherited, rest: { ...inherited.rest } };
       const body: [string, Value][] = [];
       for (const [key, v] of value.entries) {
-        if (isFlag(key) && v.t === 'raw') {
+        if (isFlag(key) && v.t === 'raw' && isMacro(v.raw)) {
+          // Decided when the function runs: carried along as it is.
+          delete style[key];
+          style.rest![key] = v.raw;
+        } else if (isFlag(key) && v.t === 'raw') {
           if (/^(true|1b?)$/i.test(v.raw)) style[key] = true; else delete style[key];
         } else if (key === 'color' && v.t === 'string') {
           style.color = v.v;
@@ -84,7 +93,7 @@ function walk(value: Value, inherited: Style, out: Run[], old: boolean): Style {
         } else if (key === 'hover_event') {
           style.hover = writeValue(v);
           if (old) delete style.rest!.hoverEvent;
-        } else if (key === 'extra' || key === 'text') {
+        } else if (key === 'extra' || (key === 'text' && text)) {
           continue;
         } else if (REST.has(key) || (text && key !== 'type')) {
           style.rest![key] = writeValue(v);

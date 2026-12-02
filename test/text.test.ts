@@ -16,6 +16,8 @@ import { findIn, replacementFor } from '../src/text/find.ts';
 import { FORMATS, packVersion, VERSIONS } from '../src/text/versions.ts';
 import { commandFor, eventChoices, eventCommandFor, fitting, wordStart, type Completion } from '../src/text/completions.ts';
 import { isSingleTarget } from '../src/text/selectors.ts';
+import { macroProblem } from '../src/text/macros.ts';
+import { withMacros } from '../src/text/snbt.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
 import { checkEvent, eventLabel, EVENTS, readEvent, upgradeEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
 import { parseValue } from '../src/text/snbt.ts';
@@ -395,6 +397,21 @@ test('the version of a pack', () => {
   assert.deepEqual(Object.keys(FORMATS).sort(), files);
   const setting = JSON.parse(fs.readFileSync('package.json', 'utf8')).contributes.configuration.properties['datapackTexter.minecraftVersion'];
   assert.deepEqual(setting.enum, ['Auto', ...VERSIONS]);
+});
+
+test('macros', () => {
+  const read = (s: string) => short(fromRuns(toRuns(parseValue(s).value)));
+  assert.equal(read('{"text":"a","bold":$(b),"color":$(c),"shadow_color":$(s)}'), '["",{"text":"a","shadow_color":$(s),"bold":$(b),"color":$(c)}]');
+  assert.equal(read('{text:$(t),color:"red"}'), '["",{"text":$(t),"color":"red"}]');
+  assert.equal(read('["",{"text":"a $(x)"}]'), '["",{"text":"a $(x)"}]');
+  assert.throws(() => toRuns(parseValue('["a",$(c)]').value));
+  assert.equal(withMacros(false, () => { try { parseValue('{"bold":$(b)}'); return 'read'; } catch { return 'refused'; } }), 'refused');
+  assert.deepEqual(macroProblem('tellraw @a "$(a) $(한글_1) $()"'), undefined);
+  assert.deepEqual(macroProblem('tellraw @a "$(a b)"'), { kind: 'name', name: 'a b' });
+  assert.deepEqual(macroProblem('tellraw @a "$(a.b)"'), { kind: 'name', name: 'a.b' });
+  assert.deepEqual(macroProblem('tellraw @a "$(a"'), { kind: 'unterminated' });
+  assert.deepEqual(macroProblem('tellraw @a "$(a $(b)"'), { kind: 'unterminated' });
+  assert.deepEqual(macroProblem('tellraw @a "a $ ( b"'), { kind: 'none' });
 });
 
 test('selectors of one target', () => {

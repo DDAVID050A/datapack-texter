@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- In macro lines of functions, $(name) can also stand for a value without quotes, such as "bold":$(b); such components can now be opened and are written back as they were.
+- The editor warns when a macro line would make Minecraft refuse the function: a variable name with other than letters, digits and _, a $( that is not closed, or no variable at all.
+
 ## 1.0.1
 
 - An inserted content can become another kind: choose it at the top left of its form when changing it, for example Score into Entity. What both kinds have, such as the target, is kept.

@@ -9,6 +9,7 @@ import { layOut, type Layout } from '../src/text/format.ts';
 import { AUTO_OUTPUT_LINES, MAX_OUTPUT_LINES, type OutputLines, type ToTextWebview } from '../src/text/protocol.ts';
 import type { VersionChoice } from '../src/text/definitions.ts';
 import { AUTO, VERSIONS } from '../src/text/versions.ts';
+import { macroProblem } from '../src/text/macros.ts';
 import { followCaret } from './caret.ts';
 import { nodeViews } from './chip.ts';
 import { closeDialogs, isDialogOpen, submitDialog } from './dialog.ts';
@@ -42,6 +43,7 @@ let lost = true;
 let asLines = false;
 let keybinds: string[] = [];
 let onSign = false;
+let macro: { others: boolean } | undefined;
 let timer: number | undefined;
 /** The content that is in the file, as the page would write it. */
 let saved = '';
@@ -75,6 +77,8 @@ const title = el('h1');
 const detail = el('button', { type: 'button', className: 'detail', title: S.showSource, onclick: () => vscode.postMessage({ type: 'showSource' }) });
 const dot = el('span', { className: 'dot', role: 'img', title: S.unsaved, 'aria-label': S.unsaved, hidden: true });
 const banner = el('div', { className: 'banner', role: 'status', hidden: true });
+/** A macro line that the game refuses takes the whole function with it. */
+const macroBanner = el('div', { className: 'banner', role: 'status', hidden: true });
 const page = el('div', { className: 'page' });
 const linesHint = el('span', { className: 'hint', hidden: true }, S.linesHint);
 const copyButton = el('button', { type: 'button', className: 'copy', title: S.copy, 'aria-label': S.copy, onclick: () => vscode.postMessage({ type: 'copy', text: output.textContent ?? '' }) }, clipboardIcon());
@@ -105,7 +109,7 @@ function sizeOutput(lines = outputLines) {
 }
 
 document.getElementById('app')!.append(
-  el('header', {}, title, dot, detail, el('label', { className: 'versionlabel' }, el('span', {}, 'Minecraft'), versionSelect)), toolbar, banner, el('div', { className: 'pagebox' }, page, tools.find.dom),
+  el('header', {}, title, dot, detail, el('label', { className: 'versionlabel' }, el('span', {}, 'Minecraft'), versionSelect)), toolbar, banner, macroBanner, el('div', { className: 'pagebox' }, page, tools.find.dom),
   outputResizer.dom,
   el('footer', {}, el('div', { className: 'label' }, S.output, linesHint, copyStatus, copyButton), output));
 
@@ -152,6 +156,7 @@ function dispatch(tr: Transaction) {
 }
 
 function refresh() {
+  showMacroProblem();
   tools.refresh();
   refreshSave();
   updateCaret();
@@ -168,6 +173,12 @@ function flush() {
 function setLayout(layout: Layout) {
   shown = layout.inline ? layout : { ...layout, base: '', eol: '\n' };
   sizeOutput();
+}
+
+function showMacroProblem() {
+  const problem = macro && !lost ? macroProblem(content() + (macro.others ? '$()' : '')) : undefined;
+  macroBanner.hidden = !problem;
+  if (problem) macroBanner.textContent = problem.kind === 'name' ? S.macroName.replace('{0}', `$(${problem.name})`) : problem.kind === 'unterminated' ? S.macroOpen : S.macroNone;
 }
 
 function setBanner(text: string) {
@@ -252,6 +263,7 @@ function show(message: ToTextWebview) {
     showVersion(state.choice);
     keybinds = state.keybinds;
     onSign = state.onSign;
+    macro = state.macro;
     setListsShown(state.showLists);
     setShortcuts(state.shortcuts);
     linesHint.hidden = !asLines;

@@ -23,6 +23,20 @@ const BARE = /[A-Za-z0-9_.+-]/;
 const NUMBER = /^[+-]?(\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(e[+-]?\d+)?([us]?[bsil]|[fd])?$/i;
 const HEX_OR_BIN = /^[+-]?0(x[\da-f_]+?|b[01_]+?)([us]?[bsil])?$/i;
 
+/** Whether $(name) may stand for a value, as in a macro line of a function. Most text that is read is the editor's own. */
+let macros = true;
+
+/** Reads with or without macros for the time of `read`. */
+export function withMacros<T>(allowed: boolean, read: () => T): T {
+  const before = macros;
+  macros = allowed;
+  try {
+    return read();
+  } finally {
+    macros = before;
+  }
+}
+
 export function parseValue(text: string, start = 0): { value: Value; end: number } {
   let i = start;
   const fail = (message: string): never => { throw new SyntaxProblem(message, i); };
@@ -42,6 +56,14 @@ export function parseValue(text: string, start = 0): { value: Value; end: number
     if (c === '"' || c === "'") return { t: 'string', v: quoted() };
     if (c === '{') return object(depth);
     if (c === '[') return list(depth);
+    // A macro puts in whatever it holds, so it is kept as it is.
+    if (macros && c === '$' && text[i + 1] === '(') {
+      const end = text.indexOf(')', i);
+      if (end < 0) fail('unterminated macro');
+      const raw = text.slice(i, end + 1);
+      i = end + 1;
+      return { t: 'raw', raw };
+    }
     const word = bare();
     if (word === '') fail('value expected');
     if (word === 'true' || word === 'false' || word === 'null' || NUMBER.test(word) || HEX_OR_BIN.test(word)) return { t: 'raw', raw: word };

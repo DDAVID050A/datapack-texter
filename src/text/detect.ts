@@ -2,7 +2,8 @@ import * as jsonc from 'jsonc-parser';
 import { findInCommand } from './commands.ts';
 import { linesToRuns, toRuns, type Run } from './component.ts';
 import type { Schema, Type } from './schema.ts';
-import { parseValue, type Value } from './snbt.ts';
+import { macroProblem } from './macros.ts';
+import { parseValue, withMacros, type Value } from './snbt.ts';
 
 /** Finds the text components of a file. */
 
@@ -21,6 +22,8 @@ export interface Found {
   lines: boolean;
   /** The component is in a string, or each line of it is. */
   quoted: boolean;
+  /** On a macro line; `others` tells whether the rest of the line has a macro of its own. */
+  macro?: { others: boolean };
   /** Undefined when the component cannot be read. */
   runs?: Run[];
 }
@@ -57,7 +60,9 @@ function detectInFunction(source: string, schema: Schema): Found[] {
     if (first === undefined || first === '#') continue;
     const command = line.text.slice(prefix);
     const offset = (i: number) => line.map[prefix + i];
-    for (const spot of findInCommand(command, schema)) {
+    const macro = line.text.slice(0, prefix).includes('$');
+    const spots = withMacros(macro, () => findInCommand(command, schema));
+    for (const spot of spots) {
       found.push({
         label: spot.label,
         start: offset(spot.start),
@@ -67,6 +72,7 @@ function detectInFunction(source: string, schema: Schema): Found[] {
         inline: true,
         lines: !!spot.lines,
         quoted: !!spot.quoted,
+        macro: macro ? { others: hasMacro(command.slice(0, spot.start) + command.slice(spot.end)) } : undefined,
         runs: spot.value === undefined ? undefined : spot.value === null ? [] : read(spot.value, spot, schema.definitions.version),
       });
     }
@@ -91,6 +97,8 @@ function unquote(value: Value, lines: boolean): Value {
   if (value.v.slice(inside.end).trim()) throw new Error('not a component');
   return inside.value;
 }
+
+const hasMacro = (text: string) => macroProblem(text) === undefined;
 
 function detectInJson(source: string, type: Type, schema: Schema): Found[] {
   // Tolerates errors elsewhere in the file, so the rest stays editable.

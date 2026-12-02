@@ -6,7 +6,7 @@ import { COLORS, FLAGS, fromRuns, type Flag, type Run, type Style } from '../src
 import { contentLabel } from '../src/text/contents.ts';
 import { eventLabel } from '../src/text/events.ts';
 import { characters, gradient, type Stop } from '../src/text/gradient.ts';
-import { readShadow } from '../src/text/shadow.ts';
+import { readShadow, writeShadow } from '../src/text/shadow.ts';
 import { S } from './strings.ts';
 
 /** The document model of a text component, shared by the page and the small editors in dialogs. */
@@ -182,7 +182,8 @@ export const setValue = (name: 'color' | 'shadow' | 'font', value: string | null
 };
 
 /** Colors the selection character by character. */
-export const applyGradient = (stops: Stop[]): Command => (state, dispatch) => {
+/** For a shadow, `alpha` is how opaque it is, 0 to 255. */
+export const applyGradient = (stops: Stop[], of: 'color' | 'shadow' = 'color', alpha = 255): Command => (state, dispatch) => {
   const pieces: { from: number; to: number; blank: boolean }[] = [];
   for (const { $from, $to } of state.selection.ranges) {
     state.doc.nodesBetween($from.pos, $to.pos, (node, pos) => {
@@ -192,6 +193,7 @@ export const applyGradient = (stops: Stop[]): Command => (state, dispatch) => {
         return;
       }
       const start = Math.max(pos, $from.pos);
+      // Lines have a color and a shadow, too.
       const lined = node.marks.some(m => m.type.name === 'underlined' || m.type.name === 'strikethrough');
       let at = start;
       for (const c of characters(node.text!.slice(start - pos, $to.pos - pos))) {
@@ -204,11 +206,12 @@ export const applyGradient = (stops: Stop[]): Command => (state, dispatch) => {
   if (!dispatch) return true;
   const colors = gradient(stops, pieces.length);
   const tr = state.tr;
-  const type = schema.marks.color;
+  const type = schema.marks[of];
   pieces.forEach(({ from, to, blank }, i) => {
     // Spaces show no color, so they need none of their own.
     if (blank && i > 0) colors[i] = colors[i - 1];
-    tr.removeMark(from, to, type).addMark(from, to, type.create({ value: colors[i] }));
+    const value = of === 'shadow' ? writeShadow({ color: colors[i], alpha }) : colors[i];
+    tr.removeMark(from, to, type).addMark(from, to, type.create({ value }));
   });
   dispatch(tr);
   return true;

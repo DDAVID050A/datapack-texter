@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.26
+
+- Double-clicking a color on the bar of a gradient opens its color picker, as does Enter or Space.
+- Shadow colors can be a gradient, too: the button after the opacity of the shadow.
+
 ## 0.0.25
 
 - Clearer explanation of the rule for player names.

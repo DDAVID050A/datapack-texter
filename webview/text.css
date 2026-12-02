@@ -49,6 +49,9 @@ h1 { margin: 0; font-size: 1.25em; font-weight: 600; }
   color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent));
 }
 .swatch.gradient { width: 34px; margin-left: 4px; background: linear-gradient(to right, #f55, #fa0, #5f5, #55f, #f5f); }
+.swatch.shadowgradient { background: #313338; }
+.swatch.shadowgradient::before { content: 'A'; display: block; font-weight: 700; color: #fff; text-shadow: 2px 2px 0 #f55, 3px 3px 0 #55f; }
+.gradientpreview.shadows { color: #fff; }
 .swatch:disabled { opacity: .35; cursor: default; }
 input[type=color]:disabled, .opacity:disabled { opacity: .35; cursor: default; }
 input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; border: 0; background: none; cursor: pointer; }

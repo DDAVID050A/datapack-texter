@@ -58,6 +58,7 @@ export function textStrings() {
       entityType: t('Entity type'), uuid: t('UUID'), entityName: t('Name'),
     },
     gradient: t('Gradient'),
+    shadowGradient: t('Shadow gradient'),
     addColor: t('Add a color'),
     reverse: t('Reverse the order'),
     spread: t('Spread evenly'),

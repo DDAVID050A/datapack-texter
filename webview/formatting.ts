@@ -15,7 +15,7 @@ import { el } from './dom.ts';
 import { eventRanges, setEvent, sharedEvent } from './eventCommands.ts';
 import { openEventDialog } from './eventDialog.ts';
 import { findBar, type FindBar } from './findBar.ts';
-import { openGradientDialog } from './gradientDialog.ts';
+import { openGradientDialog, type GradientOf } from './gradientDialog.ts';
 import { pastePlain, pastePlainProps } from './pastePlain.ts';
 import { isPressed, withShortcut } from './shortcuts.ts';
 import { SINCE } from '../src/text/versions.ts';
@@ -120,13 +120,15 @@ export function formatting(view: () => EditorView, environment: Environment, loc
     openValueDialog({ name, value: value ?? undefined, onClose: focus, onRemove: any ? () => apply(null) : undefined, onDone: apply });
   }
 
-  function editGradient() {
+  function editGradient(of: GradientOf) {
     const { selection, doc } = view().state;
-    if (locked() || selection.empty) return;
+    if (locked() || selection.empty || (of === 'shadow' && !has('shadow'))) return;
+    const alpha = Math.round(opacity() * 2.55);
     openGradientDialog({
       text: doc.textBetween(selection.from, selection.to, ' ', () => '■'),
+      of, alpha,
       onClose: focus,
-      onDone: stops => run(applyGradient(stops)),
+      onDone: stops => run(applyGradient(stops, of, alpha)),
     });
   }
 
@@ -191,11 +193,15 @@ export function formatting(view: () => EditorView, environment: Environment, loc
     if (color && /^#[\da-f]{6}$/i.test(cssColor(color))) custom.value = cssColor(color);
     custom.classList.toggle('active', !!color && !(color in COLORS));
   });
-  const gradientButton = el('button', { type: 'button', className: 'swatch gradient', title: S.gradient, 'aria-label': S.gradient, onmousedown: keepFocus, onclick: editGradient });
-  refreshers.push(() => {
-    gradientButton.disabled = locked() || view().state.selection.empty;
-    gradientButton.title = gradientButton.disabled ? `${S.gradient} (${S.selectFirst})` : S.gradient;
-  });
+  function gradientButton(of: GradientOf, label: string) {
+    const b = el('button', { type: 'button', className: 'swatch gradient' + (of === 'shadow' ? ' shadowgradient' : ''), 'aria-label': label, onmousedown: keepFocus, onclick: () => editGradient(of) });
+    refreshers.push(() => {
+      const old = of === 'shadow' && !has('shadow');
+      b.disabled = locked() || old || view().state.selection.empty;
+      b.title = old ? S.needsVersion.replace('{0}', SINCE.shadow) : view().state.selection.empty ? `${label} (${S.selectFirst})` : label;
+    });
+    return b;
+  }
 
   function needsShadow(control: HTMLInputElement | HTMLButtonElement, label: string) {
     control.disabled = locked() || !has('shadow');
@@ -220,9 +226,14 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       applyShadow();
     },
   });
-  function applyShadow() {
+  /** The opacity that is written in, 1 to 100. */
+  function opacity(): number {
     const percent = Math.min(100, Math.max(1, Math.round(Number(shadowOpacity.value)) || 100));
     shadowOpacity.value = String(percent);
+    return percent;
+  }
+  function applyShadow() {
+    const percent = opacity();
     run(setValue('shadow', writeShadow({ color: shadowColor.value, alpha: Math.round(percent * 2.55) })));
   }
   refreshers.push(() => {
@@ -273,10 +284,10 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       flagButton('strikethrough', 'S'),
       flagButton('obfuscated', 'abc'),
       button(S.clear, 'clear', clearFormatting, 'Tx', 'clear', () => false)),
-    group('colors', S.color, colorButton(null), ...Object.keys(COLORS).map(colorButton), custom, gradientButton),
+    group('colors', S.color, colorButton(null), ...Object.keys(COLORS).map(colorButton), custom, gradientButton('color', S.gradient)),
     named('colors', S.shadow,
       shadowButton(S.defaultShadow, 'default', null), shadowButton(S.noShadow, 'none', NO_SHADOW),
-      shadowColor, shadowOpacity, el('span', {}, '%')),
+      shadowColor, shadowOpacity, el('span', {}, '%'), gradientButton('shadow', S.shadowGradient)),
     named('insert', S.events, eventButton('click', S.clickEvent), eventButton('hover', S.hoverEvent)),
     named('insert', S.otherGroup, valueButton('font', S.font), valueButton('insertion', S.insertion)),
     named('insert', S.insert, ...(Object.keys(KINDS) as Kind[]).map(kind => {

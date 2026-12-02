@@ -79,13 +79,12 @@ export class TextPanel {
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
 
-  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, private readonly completer: Completer, column: vscode.ViewColumn) {
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, private readonly completer: Completer, column: vscode.ViewColumn, restored?: vscode.WebviewPanel) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
-    this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, vscode.l10n.t('Text Component'), column, {
-      enableScripts: true,
-      retainContextWhenHidden: true,
-      localResourceRoots: [dist],
-    });
+    const options = { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [dist] };
+    // A tab that VS Code brings back after a restart is filled anew.
+    this.panel = restored ?? vscode.window.createWebviewPanel(VIEW_TYPE, vscode.l10n.t('Text Component'), column, options);
+    if (restored) restored.webview.options = options;
     this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings());
     this.subscriptions.push(
       this.panel.webview.onDidReceiveMessage((m: FromTextWebview) => this.receive(m)),
@@ -131,10 +130,11 @@ export class TextPanel {
     this.panel.dispose();
   }
 
-  open(document: vscode.TextDocument, found: Found) {
+  /** `draft` is unsaved content that a restarted VS Code kept. */
+  open(document: vscode.TextDocument, found: Found, draft?: string) {
     this.document = document;
     this.version = this.versions.definitions(document.uri).version;
-    this.setDraft(undefined);
+    this.setDraft(draft);
     this.deleted = undefined;
     this.opened = true;
     this.load(found);
@@ -206,6 +206,7 @@ export class TextPanel {
         outputLines: this.outputLines.get(),
         opened: this.opened,
         draft: this.draftRuns(),
+        place: { uri: this.document.uri.toString(), start: this.start, label: this.found.label },
         conflict: this.conflict,
       },
     });
@@ -401,7 +402,7 @@ export class TextPanel {
       this.source = text.slice(found.start, found.end);
       this.conflict = true;
       this.updateTitle();
-      this.post({ type: 'moved', detail: this.detail() });
+      this.post({ type: 'moved', detail: this.detail(), start: this.start });
       this.post({ type: 'conflict' });
       return;
     }
@@ -410,7 +411,7 @@ export class TextPanel {
       this.start = found.start;
       this.found = found;
       this.updateTitle();
-      this.post({ type: 'moved', detail: this.detail() });
+      this.post({ type: 'moved', detail: this.detail(), start: this.start });
     } else {
       this.load(found);
     }

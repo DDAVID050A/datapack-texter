@@ -3,7 +3,7 @@ import { definitionsFor, onDidChangeVersion, setVersion, versionFor } from './de
 import { detect, fileKind, type Found } from './detect.ts';
 import { Maximizer } from './maximize.ts';
 import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
-import type { OutputLines } from './protocol.ts';
+import type { OutputLines, Place } from './protocol.ts';
 import { Sprites } from './sprites.ts';
 import { Completer } from './completer.ts';
 
@@ -60,6 +60,7 @@ class TextFeature implements vscode.Disposable {
       vscode.commands.registerTextEditorCommand('datapackTexter.editTextComponent', e => this.openAtCursor(e)),
       vscode.commands.registerCommand('datapackTexter.addTextComponent', () => this.pick()),
       vscode.window.onDidChangeTextEditorSelection(e => this.selectionChanged(e)),
+      vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { deserializeWebviewPanel: (panel, state) => this.restore(panel, state) }),
       vscode.languages.registerDefinitionProvider(SELECTOR, { provideDefinition: (d, p) => this.definitionAsked(d, p) }),
       vscode.languages.registerHoverProvider(SELECTOR, { provideHover: (d, p) => this.hover(d, p) }),
       vscode.window.onDidChangeVisibleTextEditors(() => this.decorateSoon()),
@@ -156,6 +157,27 @@ class TextFeature implements vscode.Disposable {
       ? vscode.l10n.t('Ctrl+Alt+click to edit this text like a document.')
       : vscode.l10n.t('This text component has a syntax error, so it cannot be opened in the editor.');
     return new vscode.Hover(text, new vscode.Range(doc.positionAt(found.start), doc.positionAt(found.end)));
+  }
+
+  /** Brings back a tab that was open when VS Code was closed; one whose component is gone is closed. */
+  private async restore(panel: vscode.WebviewPanel, state: unknown) {
+    const place = state as Partial<Place> | undefined;
+    try {
+      if (!place || typeof place.uri !== 'string' || typeof place.start !== 'number') throw new Error('nothing kept');
+      const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(place.uri));
+      const all = this.find(doc);
+      // The file may have changed while VS Code was closed.
+      const found = all.find(f => f.start === place.start && f.label === place.label)
+        ?? all.filter(f => f.label === place.label).sort((a, b) => Math.abs(a.start - place.start!) - Math.abs(b.start - place.start!))[0];
+      if (!found?.runs) throw new Error('component gone');
+      const text = new TextPanel(this.extensionUri, d => this.find(d), this.versions, this.outputLines, this.spriteSource, this.completer, panel.viewColumn ?? vscode.ViewColumn.Active, panel);
+      this.panels.push(text);
+      text.onDidDispose(() => { this.panels = this.panels.filter(p => p !== text); });
+      text.open(doc, found, typeof place.draft === 'string' ? place.draft : undefined);
+    } catch (e) {
+      console.error(e);
+      panel.dispose();
+    }
   }
 
   /** One after the other, so that the second already finds the window of the first. */

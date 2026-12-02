@@ -6,7 +6,7 @@ import { EditorState, Plugin, Selection, type Transaction } from 'prosemirror-st
 import { EditorView } from 'prosemirror-view';
 import { fromLines } from '../src/text/component.ts';
 import { layOut, type Layout } from '../src/text/format.ts';
-import { AUTO_OUTPUT_LINES, MAX_OUTPUT_LINES, type OutputLines, type ToTextWebview } from '../src/text/protocol.ts';
+import { AUTO_OUTPUT_LINES, MAX_OUTPUT_LINES, type OutputLines, type Place, type ToTextWebview } from '../src/text/protocol.ts';
 import type { VersionChoice } from '../src/text/definitions.ts';
 import { AUTO, VERSIONS } from '../src/text/versions.ts';
 import { macroProblem } from '../src/text/macros.ts';
@@ -44,6 +44,11 @@ let asLines = false;
 let keybinds: string[] = [];
 let onSign = false;
 let macro: { others: boolean } | undefined;
+/** Kept by VS Code, so that the tab comes back after a restart. */
+let place: Place | undefined;
+function keepPlace() {
+  if (place) vscode.setState({ ...place, draft: told });
+}
 let timer: number | undefined;
 /** The content that is in the file, as the page would write it. */
 let saved = '';
@@ -168,6 +173,7 @@ function flush() {
   clearTimeout(timer);
   timer = undefined;
   if (!lost) vscode.postMessage({ type: 'draft', revision, source: told = draft() });
+  keepPlace();
 }
 
 function setLayout(layout: Layout) {
@@ -189,6 +195,8 @@ function setBanner(text: string) {
 function show(message: ToTextWebview) {
   if (message.type === 'moved') {
     detail.textContent = message.detail;
+    if (place) place = { ...place, start: message.start };
+    keepPlace();
     return;
   }
   if (message.type === 'layout') {
@@ -240,6 +248,7 @@ function show(message: ToTextWebview) {
     saved = message.source;
     setBanner('');
     told = draft();
+    keepPlace();
     refresh();
     return;
   }
@@ -264,6 +273,7 @@ function show(message: ToTextWebview) {
     keybinds = state.keybinds;
     onSign = state.onSign;
     macro = state.macro;
+    place = state.place;
     setListsShown(state.showLists);
     setShortcuts(state.shortcuts);
     linesHint.hidden = !asLines;
@@ -277,6 +287,7 @@ function show(message: ToTextWebview) {
       output.textContent = layOut(told, shown);
     }
     setBanner(state.conflict ? S.conflict : '');
+    keepPlace();
     if (state.opened) {
       view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)));
       view.focus();

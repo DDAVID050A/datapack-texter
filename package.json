@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -22,22 +22,36 @@
     "Other"
   ],
   "keywords": [
-    "WYSIWYG",
-    "Minecraft",
+    "minecraft",
     "datapack",
     "data pack",
     "text component",
+    "text editor",
+    "visual editor",
+    "rich text editor",
+    "wysiwyg",
     "tellraw",
-    "JSON text",
+    "json",
+    "snbt",
+    "nbt",
+    "minecraft commands",
+    "minecraft text",
+    "minecraft text editor",
+    "minecraft text generator",
+    "text component editor",
+    "text component generator",
     "mcfunction",
-    "editor"
+    "spyglass",
+    "editor",
+    "JSON text"
   ],
   "main": "./dist/extension.js",
   "l10n": "./l10n",
   "activationEvents": [
     "onLanguage:json",
     "onLanguage:jsonc",
-    "onLanguage:mcfunction"
+    "onLanguage:mcfunction",
+    "onWebviewPanel:datapackTexter.text"
   ],
   "contributes": {
     "languages": [

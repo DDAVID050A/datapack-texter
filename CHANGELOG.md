@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- Tabs of the editor that were open when VS Code was closed come back when it starts again, with unsaved content, instead of an empty window. A tab whose component is gone from its file is closed.
+- More tags on the Marketplace, so that the extension is easier to find.
+
 ## 1.0.5
 
 - The Marketplace page describes the extension as a WYSIWYG editor for text components, with tags to find it by.

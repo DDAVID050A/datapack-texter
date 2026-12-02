@@ -81,7 +81,7 @@ export function textStrings() {
       storage: t('The storage ID may only have a-z, 0-9, _ - . and / in the path, and one colon.'),
       atlas: t('The atlas ID may only have a-z, 0-9, _ - . and / in the path, and one colon.'),
       sprite: t('The sprite ID may only have a-z, 0-9, _ - . and / in the path, and one colon.'),
-      player: t('The player name may have at most 16 characters, without spaces or letters outside of ASCII.'),
+      player: t('The player name may have up to 16 ASCII characters, except spaces.'),
       plainAndInterpret: t('No NBT coloring cannot be used together with interpreting as a text component.'),
     },
     oneTarget: t('This has to select one target only, for example @s, @n or @a[limit=1].'),

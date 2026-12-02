@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.25
+
+- Clearer explanation of the rule for player names.
+
 ## 0.0.24
 
 - Inserted contents that Minecraft refuses, so that it does not load the whole file or function, are shown as dark red capsules: wrong selectors, positions, NBT paths, IDs, player names and more, as each version reads them. The rules were found by reading components with the game itself.

@@ -154,7 +154,7 @@
   "The storage ID may only have a-z, 0-9, _ - . and / in the path, and one colon.": "저장소 ID에는 a-z, 0-9, _ - .(경로에는 /도)와 콜론 하나만 쓸 수 있습니다.",
   "The atlas ID may only have a-z, 0-9, _ - . and / in the path, and one colon.": "아틀라스 ID에는 a-z, 0-9, _ - .(경로에는 /도)와 콜론 하나만 쓸 수 있습니다.",
   "The sprite ID may only have a-z, 0-9, _ - . and / in the path, and one colon.": "스프라이트 ID에는 a-z, 0-9, _ - .(경로에는 /도)와 콜론 하나만 쓸 수 있습니다.",
-  "The player name may have at most 16 characters, without spaces or letters outside of ASCII.": "플레이어 이름은 공백과 ASCII 밖의 글자 없이 16자까지 쓸 수 있습니다.",
+  "The player name may have up to 16 ASCII characters, except spaces.": "플레이어 이름은 공백을 제외한 ASCII에 등록되어 있는 글자로 16자까지 쓸 수 있습니다.",
   "No NBT coloring cannot be used together with interpreting as a text component.": "NBT 색 없애기는 텍스트 컴포넌트로 해석하기와 함께 쓸 수 없습니다.",
   "Reverse the order": "순서 뒤집기",
   "Spread evenly": "균등하게 배치",

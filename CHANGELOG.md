@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.10
+
+- Find with regular expressions: `\s` now matches line breaks too, so `a\s+b` finds `a` and `b` on two lines, as `a\nb` does.
+- The packaging tool no longer uses a version of minimatch with known vulnerabilities (only used to build the extension, not part of it).
+
 ## 1.0.9
 
 - A damaged or foreign Minecraft jar can no longer make the extension allocate gigabytes or crash the extension host: the sizes and positions the jar gives are checked against the file before anything is read.

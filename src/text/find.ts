@@ -18,8 +18,7 @@ export const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\/-]/
 export function findIn(lines: string[], { query, matchCase, wholeWord, regex }: FindOptions): Hit[] | undefined {
   const hits: Hit[] = [];
   if (!query) return hits;
-  // Only an expression that speaks of line breaks goes beyond a line.
-  const across = regex && /\\[nrW]|\n/.test(query);
+  const across = regex && speaksOfLineBreaks(query);
   let pattern: RegExp;
   try {
     pattern = new RegExp(regex ? query : escapeRegex(query), 'gu' + (across ? 'm' : '') + (matchCase ? '' : 'i'));
@@ -45,6 +44,19 @@ export function findIn(lines: string[], { query, matchCase, wholeWord, regex }: 
     }
   }
   return hits;
+}
+
+/**
+ * Only an expression that may match a line break goes beyond a line: one with a line break, \n, \r,
+ * \W or \s in it. VS Code looks for the first four; \s is added, since it matches line breaks too.
+ */
+export function speaksOfLineBreaks(query: string): boolean {
+  for (let i = 0; i < query.length; i++) {
+    if (query[i] === '\n') return true;
+    // An escaped backslash is skipped as a whole, so that \\n is a backslash and an n.
+    if (query[i] === '\\' && 'nrWs'.includes(query[++i] ?? '')) return true;
+  }
+  return false;
 }
 
 function isWord(text: string, start: number, end: number): boolean {

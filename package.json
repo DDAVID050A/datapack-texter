@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -407,5 +407,10 @@
     "prosemirror-view": "^1.44.0",
     "typescript": "^5.9.3",
     "w3c-keyname": "^2.2.8"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

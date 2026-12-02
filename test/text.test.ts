@@ -365,6 +365,12 @@ test('find and replace', () => {
   assert.deepEqual(find(['a\u2028b', 'c'], '^.|\\n$', 'r'), ['a@0', 'c@4']);
   assert.deepEqual(find(['a\u2028b'], '.+', 'r'), ['a@0', 'b@2']);
   assert.deepEqual(find(['a\u2028b'], 'a\\sb', 'r'), []);
+  // \s matches line breaks, so it goes beyond a line; an escaped backslash before n or s does not.
+  assert.deepEqual(find(['a', 'b'], 'a\\s+b', 'r'), ['a\nb@0']);
+  assert.deepEqual(find(['a', 'b'], 'a\\nb', 'r'), ['a\nb@0']);
+  assert.deepEqual(find(['a\u2028', 'b'], 'a\\s+b', 'r'), []);
+  assert.deepEqual(find(['a\\s', 'b'], 'a\\\\s', 'r'), ['a\\s@0']);
+  assert.deepEqual(find(['x y'], 'x\\sy', 'r'), ['x y@0']);
   assert.equal(find(['a'], '(', 'r'), undefined);
   assert.deepEqual(find(['(a'], '('), ['(@0']);
   assert.deepEqual(find(['a'], ''), []);

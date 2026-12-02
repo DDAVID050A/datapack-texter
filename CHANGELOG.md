@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+
+- The language can be chosen in the settings (`datapackTexter.language`): Auto (English, or Korean where VS Code is in Korean), English or 한국어. It applies at once, also to open editors.
+
 ## 1.0.6
 
 - Tabs of the editor that were open when VS Code was closed come back when it starts again, with unsaved content, instead of an empty window. A tab whose component is gone from its file is closed.

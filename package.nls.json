@@ -34,5 +34,9 @@
   "cfg.shortcut.regex": "Shortcut: Use regular expression, in the find widget. Separate several with |. Leave empty for none.",
   "cfg.shortcut.preserveCase": "Shortcut: Preserve case, in the find widget. Separate several with |. Leave empty for none.",
   "cfg.shortcut.findInSelection": "Shortcut: Find in selection, in the find widget. Separate several with |. Leave empty for none.",
-  "cfg.showLists": "Whether forms show lists below their fields, such as the names and objectives for Score. Completion while writing works either way."
+  "cfg.showLists": "Whether forms show lists below their fields, such as the names and objectives for Score. Completion while writing works either way.",
+  "cfg.language": "The language of the editor and its messages. Settings and command names always follow the language of VS Code.",
+  "cfg.language.auto": "English, or Korean where VS Code is in Korean",
+  "cfg.language.en": "English",
+  "cfg.language.ko": "Korean"
 }

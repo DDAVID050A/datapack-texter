@@ -5,6 +5,7 @@ import { Maximizer } from './maximize.ts';
 import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
 import type { OutputLines, Place } from './protocol.ts';
 import { Sprites } from './sprites.ts';
+import { onDidChangeLanguage, t } from '../l10n.ts';
 import { Completer } from './completer.ts';
 
 const SELECTOR: vscode.DocumentSelector = [{ language: 'mcfunction' }, { pattern: '**/*.{mcfunction,json,mcmeta}' }];
@@ -60,6 +61,8 @@ class TextFeature implements vscode.Disposable {
       vscode.commands.registerTextEditorCommand('datapackTexter.editTextComponent', e => this.openAtCursor(e)),
       vscode.commands.registerCommand('datapackTexter.addTextComponent', () => this.pick()),
       vscode.window.onDidChangeTextEditorSelection(e => this.selectionChanged(e)),
+      // Pages are written in the language when they load.
+      onDidChangeLanguage(() => { for (const panel of this.panels) panel.relocalize(); }),
       vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { deserializeWebviewPanel: (panel, state) => this.restore(panel, state) }),
       vscode.languages.registerDefinitionProvider(SELECTOR, { provideDefinition: (d, p) => this.definitionAsked(d, p) }),
       vscode.languages.registerHoverProvider(SELECTOR, { provideHover: (d, p) => this.hover(d, p) }),
@@ -147,15 +150,15 @@ class TextFeature implements vscode.Disposable {
     const offset = doc.offsetAt(editor.selection.active);
     const found = this.at(doc, offset) ?? this.find(doc).find(f => f.lineStart <= offset && offset <= f.lineEnd);
     if (found) await this.open(doc, found, editor);
-    else void vscode.window.showInformationMessage(vscode.l10n.t('There is no text component on this line.'));
+    else void vscode.window.showInformationMessage(t('There is no text component on this line.'));
   }
 
   private hover(doc: vscode.TextDocument, position: vscode.Position): vscode.Hover | undefined {
     const found = this.at(doc, doc.offsetAt(position));
     if (!found) return undefined;
     const text = found.runs
-      ? vscode.l10n.t('Ctrl+Alt+click to edit this text like a document.')
-      : vscode.l10n.t('This text component has a syntax error, so it cannot be opened in the editor.');
+      ? t('Ctrl+Alt+click to edit this text like a document.')
+      : t('This text component has a syntax error, so it cannot be opened in the editor.');
     return new vscode.Hover(text, new vscode.Range(doc.positionAt(found.start), doc.positionAt(found.end)));
   }
 
@@ -189,7 +192,7 @@ class TextFeature implements vscode.Disposable {
 
   private async openNow(doc: vscode.TextDocument, found: Found, editor?: vscode.TextEditor) {
     if (!found.runs) {
-      void vscode.window.showWarningMessage(vscode.l10n.t('This text component has a syntax error, so it cannot be opened in the editor.'));
+      void vscode.window.showWarningMessage(t('This text component has a syntax error, so it cannot be opened in the editor.'));
       return;
     }
     // Moves the cursor off the clicked spot: clicking where the cursor already is
@@ -246,12 +249,12 @@ class TextFeature implements vscode.Disposable {
       }
     }
     if (!items.length) {
-      void vscode.window.showInformationMessage(vscode.l10n.t('There are no text components in the open files.'));
+      void vscode.window.showInformationMessage(t('There are no text components in the open files.'));
       return;
     }
     const version = new Map(items.flatMap(i => (i.doc ? [[i.doc, i.doc.version] as const] : [])));
     const item = await vscode.window.showQuickPick(items, {
-      placeHolder: vscode.l10n.t('Choose a text component to open in a new tab'), matchOnDescription: true, matchOnDetail: true,
+      placeHolder: t('Choose a text component to open in a new tab'), matchOnDescription: true, matchOnDetail: true,
     });
     if (!item?.doc || !item.found) return;
     // The file may have changed while the list was open.

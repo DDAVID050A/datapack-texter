@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -109,6 +109,26 @@
     "configuration": {
       "title": "Datapack TextER",
       "properties": {
+        "datapackTexter.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "ko"
+          ],
+          "enumItemLabels": [
+            "Auto",
+            "English",
+            "한국어"
+          ],
+          "enumDescriptions": [
+            "%cfg.language.auto%",
+            "%cfg.language.en%",
+            "%cfg.language.ko%"
+          ],
+          "default": "auto",
+          "description": "%cfg.language%"
+        },
         "datapackTexter.textEditor.openIn": {
           "type": "string",
           "enum": [

@@ -9,6 +9,7 @@ import type { FromTextWebview, OutputLines, SpriteImage, SpriteList, ToTextWebvi
 import { parseValue } from './snbt.ts';
 import type { Definitions } from './schema.ts';
 import type { Completer } from './completer.ts';
+import { language, t } from '../l10n.ts';
 import { textStrings } from './strings.ts';
 
 export const VIEW_TYPE = 'datapackTexter.text';
@@ -78,14 +79,16 @@ export class TextPanel {
   /** Set while the component is deleted from the file: never mistake the next one for it. */
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
+  private readonly dist: vscode.Uri;
 
   constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, private readonly completer: Completer, column: vscode.ViewColumn, restored?: vscode.WebviewPanel) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
     const options = { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [dist] };
     // A tab that VS Code brings back after a restart is filled anew.
-    this.panel = restored ?? vscode.window.createWebviewPanel(VIEW_TYPE, vscode.l10n.t('Text Component'), column, options);
+    this.panel = restored ?? vscode.window.createWebviewPanel(VIEW_TYPE, t('Text Component'), column, options);
     if (restored) restored.webview.options = options;
-    this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings());
+    this.dist = dist;
+    this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings(), language());
     this.subscriptions.push(
       this.panel.webview.onDidReceiveMessage((m: FromTextWebview) => this.receive(m)),
       vscode.workspace.onDidChangeTextDocument(e => {
@@ -120,6 +123,13 @@ export class TextPanel {
 
   reveal() { this.panel.reveal(undefined, false); }
 
+  /** Loads the page anew in the language now set; what is written stays, as on any reload. */
+  relocalize() {
+    if (this.closed) return;
+    this.ready = false;
+    this.panel.webview.html = webviewHtml(this.panel.webview, this.dist, 'text', textStrings(), language());
+  }
+
   outputLinesChanged() {
     this.post({ type: 'outputLines', outputLines: this.outputLines.get() });
   }
@@ -147,13 +157,13 @@ export class TextPanel {
   /** Asks what to do with the unsaved content of a closed tab. */
   private async askToSave() {
     if (this.draft === undefined) return;
-    const save: vscode.MessageItem = { title: vscode.l10n.t('Save') };
+    const save: vscode.MessageItem = { title: t('Save') };
     const answer = await vscode.window.showWarningMessage(
-      vscode.l10n.t('Save the changes to the text component "{0}"?', this.title),
-      { modal: true, detail: vscode.l10n.t('Your changes will be lost if you do not save them.') },
-      save, { title: vscode.l10n.t("Don't Save"), isCloseAffordance: true });
+      t('Save the changes to the text component "{0}"?', this.title),
+      { modal: true, detail: t('Your changes will be lost if you do not save them.') },
+      save, { title: t("Don't Save"), isCloseAffordance: true });
     if (answer === save && !(await this.save())) {
-      void vscode.window.showErrorMessage(vscode.l10n.t('The text component could not be saved because it is no longer in the file.'));
+      void vscode.window.showErrorMessage(t('The text component could not be saved because it is no longer in the file.'));
     }
   }
 

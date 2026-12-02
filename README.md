@@ -51,6 +51,7 @@ Command storage, function arguments, NBT path filters and commands inside string
 
 | Setting | Description |
 |---|---|
+| `datapackTexter.language` | The language of the editor: Auto (by default; English, or Korean where VS Code is in Korean), English or 한국어 |
 | `datapackTexter.minecraftVersion` | The Minecraft version you are making a datapack for: Auto (by default) or 1.20.5 to 26.3 |
 | `datapackTexter.textEditor.openIn` | Open the editor in a new window or beside the text editor |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
@@ -148,6 +149,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 
 | 설정 | 설명 |
 |---|---|
+| `datapackTexter.language` | 편집창의 언어: Auto(기본값; 영어, VS Code가 한국어이면 한국어), English, 한국어 |
 | `datapackTexter.minecraftVersion` | 데이터팩을 만들 마인크래프트 버전: Auto(기본값) 또는 1.20.5~26.3 |
 | `datapackTexter.textEditor.openIn` | 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |

@@ -1,9 +1,8 @@
-import * as vscode from 'vscode';
+import { t } from '../l10n.ts';
 
 export type TextStrings = ReturnType<typeof textStrings>;
 
 export function textStrings() {
-  const t = vscode.l10n.t;
   return {
     formatting: t('Formatting'),
     bold: t('Bold'),

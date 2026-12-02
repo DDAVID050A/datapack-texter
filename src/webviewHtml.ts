@@ -2,11 +2,11 @@ import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
 
 /** Page shell for a bundled webview: dist/<name>.js and dist/<name>.css. */
-export function webviewHtml(webview: vscode.Webview, dist: vscode.Uri, name: string, strings: unknown): string {
+export function webviewHtml(webview: vscode.Webview, dist: vscode.Uri, name: string, strings: unknown, lang: string): string {
   const nonce = randomBytes(16).toString('hex');
   const url = (file: string) => webview.asWebviewUri(vscode.Uri.joinPath(dist, file));
   return `<!DOCTYPE html>
-<html lang="${vscode.env.language}">
+<html lang="${lang}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; style-src-attr 'unsafe-inline'; img-src data:; script-src 'nonce-${nonce}';">

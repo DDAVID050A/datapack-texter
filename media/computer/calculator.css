@@ -100,7 +100,8 @@ main > .findbar { top: 16px; right: 34px; }
   text-overflow: ellipsis;
 }
 .atom:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .6); }
-.atom.bad { border-color: #ff5555; box-shadow: 0 0 0 1px #ff5555; background: rgba(255, 85, 85, .14); }
+.atom.chosen { background: var(--vscode-editor-selectionBackground, rgba(38, 79, 120, .9)); border-color: var(--vscode-focusBorder, #007fd4); }
+.atom.bad {border-color: #ff5555; box-shadow: 0 0 0 1px #ff5555; background: rgba(255, 85, 85, .14); }
 
 /* ── resizer & output ── */
 .resizer { flex: none; display: grid; place-items: center; height: 14px; margin: 1px 16px; cursor: ns-resize; touch-action: none; }

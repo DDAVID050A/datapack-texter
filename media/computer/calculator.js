@@ -845,10 +845,31 @@
       e.preventDefault();
       insert((e.clipboardData || window.clipboardData).getData('text/plain'));
     });
+    // A click selects a pill (so Ctrl+C copies it); a double-click edits it.
     editor.addEventListener('click', (e) => {
+      const p = e.target.closest('.atom');
+      if (!p || e.detail > 1 || e.shiftKey) return;
+      e.preventDefault();
+      const r = document.createRange();
+      r.selectNode(p);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    });
+    editor.addEventListener('dblclick', (e) => {
       const p = e.target.closest('.atom');
       if (p) { e.preventDefault(); editPill(p); }
     });
+    // Copy what is written, so that pills come back as pills when pasted.
+    const copyOut = (e, cut) => {
+      const [a, b] = selOffsets();
+      if (a === b) return;
+      e.preventDefault();
+      e.clipboardData.setData('text/plain', serialize().slice(a, b));
+      if (cut) insert('', [a, b]);
+    };
+    editor.addEventListener('copy', (e) => copyOut(e, false));
+    editor.addEventListener('cut', (e) => copyOut(e, true));
     editor.addEventListener('blur', () => { clearTimeout(commitTimer); commit(); });
     $('#scale').addEventListener('input', () => changed(false));
     $('#save').addEventListener('click', save);
@@ -895,7 +916,14 @@
     let selTick = 0;
     document.addEventListener('selectionchange', () => {
       if (selTick) return;
-      selTick = requestAnimationFrame(() => { selTick = 0; if (editor.contains(window.getSelection().anchorNode)) updateFunctionButtons(); });
+      selTick = requestAnimationFrame(() => {
+        selTick = 0;
+        const sel = window.getSelection();
+        // Show which pills are selected: the browser does not paint them.
+        const r = sel.rangeCount ? sel.getRangeAt(0) : null;
+        for (const p of editor.querySelectorAll('.atom')) p.classList.toggle('chosen', !!r && !r.collapsed && r.intersectsNode(p));
+        if (editor.contains(sel.anchorNode)) updateFunctionButtons();
+      });
     });
     updateFunctionButtons();
 

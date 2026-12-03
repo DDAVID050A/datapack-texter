@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- In the calculator, a double-click edits a Score, Storage or other capsule; a single click selects it. Ctrl+C and Ctrl+X copy capsules as capsules: pasted into a calculator, they come back as they were.
+
 ## 1.1.0
 
 - Text components open with Ctrl+click too, not only Ctrl+Alt+click. Ctrl+hover shows the text, and it no longer matters where the cursor was.

@@ -109,7 +109,7 @@
 
     // ── webview ──
     'w.booting': ['Starting the calculator…', '계산기를 여는 중…'],
-    'w.refMissing': ['Reference not found in the workspace. ', '워크스페이스에서 찾지 못한 참조입니다. '], 'w.clickEdit': ['Click to edit', '클릭해서 편집'],
+    'w.refMissing': ['Reference not found in the workspace. ', '워크스페이스에서 찾지 못한 참조입니다. '], 'w.clickEdit': ['Double-click to edit', '더블 클릭해서 편집'],
     'w.typeExpr': ['Type an expression — e.g. (2 + 7) * 3', '식을 입력하세요 — 예: (2 + 7) * 3'], 'w.atChar': ['{0} (character {1})', '{0} ({1}번째 글자)'],
     'w.notInFloat': ['{0} cannot be used in a float slot — put it inside from_int( … )', '실수 자리에서는 {0}을(를) 쓸 수 없습니다 — from_int( … ) 안에 넣으세요'],
     'w.notInInt': ['{0} cannot be used in an int slot — put it inside from_float( … )', '정수 자리에서는 {0}을(를) 쓸 수 없습니다 — from_float( … ) 안에 넣으세요'],

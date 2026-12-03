@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.0.10",
+  "version": "1.1.0",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -43,7 +43,11 @@
     "mcfunction",
     "spyglass",
     "editor",
-    "JSON text"
+    "JSON text",
+    "calculator",
+    "context_float_provider",
+    "context_int_provider",
+    "compute"
   ],
   "main": "./dist/extension.js",
   "l10n": "./l10n",
@@ -51,7 +55,10 @@
     "onLanguage:json",
     "onLanguage:jsonc",
     "onLanguage:mcfunction",
-    "onWebviewPanel:datapackTexter.text"
+    "onWebviewPanel:datapackTexter.text",
+    "workspaceContains:**/context_float_provider/**/*.json",
+    "workspaceContains:**/context_int_provider/**/*.json",
+    "onWebviewPanel:datapackTexter.calculator"
   ],
   "contributes": {
     "languages": [
@@ -82,6 +89,36 @@
         "title": "%cmd.addText%",
         "category": "Datapack TextER",
         "icon": "$(add)"
+      },
+      {
+        "command": "datapackTexter.openCalculator",
+        "title": "%cmd.openCalculator%",
+        "category": "Datapack TextER",
+        "icon": "$(symbol-operator)"
+      },
+      {
+        "command": "datapackTexter.openCalculatorBeside",
+        "title": "%cmd.openCalculatorBeside%",
+        "category": "Datapack TextER",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "datapackTexter.openCalculatorWindow",
+        "title": "%cmd.openCalculatorWindow%",
+        "category": "Datapack TextER",
+        "icon": "$(multiple-windows)"
+      },
+      {
+        "command": "datapackTexter.refreshProviders",
+        "title": "%cmd.refreshProviders%",
+        "category": "Datapack TextER",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "datapackTexter.newProvider",
+        "title": "%cmd.newProvider%",
+        "category": "Datapack TextER",
+        "icon": "$(add)"
       }
     ],
     "menus": {
@@ -90,12 +127,29 @@
           "command": "datapackTexter.editTextComponent",
           "group": "1_modification",
           "when": "resourceExtname =~ /^[.](mcfunction|json|mcmeta)$/"
+        },
+        {
+          "command": "datapackTexter.openCalculator",
+          "when": "datapackTexter.isProvider || datapackTexter.onCompute",
+          "group": "1_modification"
         }
       ],
       "commandPalette": [
         {
           "command": "datapackTexter.editTextComponent",
           "when": "resourceExtname =~ /^[.](mcfunction|json|mcmeta)$/"
+        },
+        {
+          "command": "datapackTexter.openCalculator",
+          "when": "datapackTexter.isProvider || datapackTexter.onCompute"
+        },
+        {
+          "command": "datapackTexter.openCalculatorBeside",
+          "when": "datapackTexter.isProvider || datapackTexter.onCompute"
+        },
+        {
+          "command": "datapackTexter.openCalculatorWindow",
+          "when": "datapackTexter.isProvider || datapackTexter.onCompute"
         }
       ],
       "editor/title": [
@@ -103,9 +157,64 @@
           "command": "datapackTexter.addTextComponent",
           "group": "navigation@1",
           "when": "activeWebviewPanelId == 'datapackTexter.text'"
+        },
+        {
+          "command": "datapackTexter.openCalculator",
+          "when": "datapackTexter.isProvider || datapackTexter.onCompute",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "datapackTexter.openCalculator",
+          "when": "resourcePath =~ /context_(float|int)_provider[\\\\/].*\\.json$/",
+          "group": "navigation@9"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "datapackTexter.newProvider",
+          "when": "view == datapackTexter.providers",
+          "group": "navigation@1"
+        },
+        {
+          "command": "datapackTexter.refreshProviders",
+          "when": "view == datapackTexter.providers",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "datapackTexter.openCalculator",
+          "when": "view == datapackTexter.providers && viewItem == providerFile",
+          "group": "inline"
         }
       ]
     },
+    "keybindings": [
+      {
+        "command": "datapackTexter.openCalculator",
+        "key": "ctrl+alt+enter",
+        "mac": "cmd+alt+enter",
+        "when": "editorTextFocus && (datapackTexter.isProvider || datapackTexter.onCompute)"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "datapackTexter.providers",
+          "name": "%view.providers%",
+          "icon": "$(symbol-operator)",
+          "contextualTitle": "Datapack TextER"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "datapackTexter.providers",
+        "contents": "%view.welcome%"
+      }
+    ],
     "configuration": {
       "title": "Datapack TextER",
       "properties": {
@@ -141,6 +250,36 @@
           ],
           "default": "window",
           "description": "%cfg.text%"
+        },
+        "datapackTexter.calculator.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.calc.window%",
+            "%cfg.calc.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.calc.openIn%"
+        },
+        "datapackTexter.calculator.namespacedTypes": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.calc.namespacedTypes%"
+        },
+        "datapackTexter.calculator.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.calc.codeLens%"
+        },
+        "datapackTexter.calculator.samples": {
+          "type": "number",
+          "default": 2000,
+          "minimum": 50,
+          "maximum": 20000,
+          "description": "%cfg.calc.samples%"
         },
         "datapackTexter.minecraftVersion": {
           "type": "string",
@@ -388,7 +527,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "check": "tsc --noEmit",
-    "test": "esbuild test/text.test.ts test/detect.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts --bundle --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs",
+    "test": "esbuild test/text.test.ts test/detect.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts --bundle --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js",
     "update-definitions": "node tools/update-definitions.mjs",
     "vscode:prepublish": "npm run build",
     "package": "vsce package --no-dependencies"

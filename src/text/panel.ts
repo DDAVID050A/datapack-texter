@@ -23,7 +23,7 @@ function tabSize(uri: vscode.Uri): number {
 }
 
 const SHORTCUTS = 'datapackTexter.shortcuts';
-function shortcuts(): ShortcutSettings {
+export function shortcuts(): ShortcutSettings {
   const set = vscode.workspace.getConfiguration(SHORTCUTS);
   return Object.fromEntries(ACTIONS.map(a => [a, set.get<unknown>(a)]));
 }

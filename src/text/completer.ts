@@ -2,20 +2,21 @@ import * as vscode from 'vscode';
 import fs from 'node:fs';
 import { complete, type CompletionData } from './complete.ts';
 import type { Completions, Question } from './completions.ts';
-import { ProjectIndex } from './projectIndex.ts';
+import type { ProjectIndex } from './projectIndex.ts';
 import type { Definitions } from './schema.ts';
 import type { SpriteList } from './protocol.ts';
 
 /** Answers what can be written in a field, from the extension's own data and the project's files. */
 export class Completer implements vscode.Disposable {
-  private readonly project = new ProjectIndex();
   private lang?: string[];
 
-  constructor(private readonly extensionUri: vscode.Uri, private readonly sprites: (version: string) => Promise<SpriteList>) {}
+  constructor(
+    private readonly extensionUri: vscode.Uri,
+    private readonly sprites: (version: string) => Promise<SpriteList>,
+    private readonly project: ProjectIndex,
+  ) {}
 
-  dispose() {
-    this.project.dispose();
-  }
+  dispose() {}
 
   async complete(question: Question, definitions: Definitions): Promise<Completions> {
     const data: CompletionData = {

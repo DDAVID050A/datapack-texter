@@ -1,19 +1,25 @@
 import * as vscode from 'vscode';
 import { definitionsFor, onDidChangeVersion, setVersion, versionFor } from './definitions.ts';
 import { detect, fileKind, type Found } from './detect.ts';
-import { Maximizer } from './maximize.ts';
+import { maximizeDelay, type Maximizer } from './maximize.ts';
+import type { ProjectIndex } from './projectIndex.ts';
 import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
 import type { OutputLines, Place } from './protocol.ts';
 import { Sprites } from './sprites.ts';
 import { onDidChangeLanguage, t } from '../l10n.ts';
 import { Completer } from './completer.ts';
+import { editorColumn } from '../editorTabs.ts';
 
 const SELECTOR: vscode.DocumentSelector = [{ language: 'mcfunction' }, { pattern: '**/*.{mcfunction,json,mcmeta}' }];
-const MAX_CLICK_DELAY = 250;
+/** The place a click goes to; its tab is swapped for the editor at once. */
+const SCHEME = 'datapack-texter-text';
 const MAX_LENGTH = 2_000_000;
 
-export function registerTextComponents(context: vscode.ExtensionContext) {
-  const feature = new TextFeature(context.extensionUri, context.globalState);
+/** What the text editor shares with the calculator. */
+export interface Shared { maximizer: Maximizer; project: ProjectIndex }
+
+export function registerTextComponents(context: vscode.ExtensionContext, shared: Shared) {
+  const feature = new TextFeature(context.extensionUri, context.globalState, shared);
   context.subscriptions.push(feature);
 }
 
@@ -21,16 +27,12 @@ class TextFeature implements vscode.Disposable {
   /** The tabs of the editor window, the one opened last at the end. */
   private panels: TextPanel[] = [];
   private opening: Promise<void> = Promise.resolve();
-  /** Where a command last put the cursor, and whether the mouse had already selected up to there. */
-  private lastJump?: { uri: string; offset: number; time: number };
-  private lastMouseSelection?: { uri: string; offset: number };
   private cache = new WeakMap<vscode.TextDocument, { version: number; found: Found[] }>();
   private readonly underline = vscode.window.createTextEditorDecorationType({
     textDecoration: 'underline dotted',
     rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
   });
   private readonly subscriptions: vscode.Disposable[] = [];
-  private readonly maximizer = new Maximizer();
   private readonly sprites: Sprites;
   private readonly completer: Completer;
   private readonly spriteSource: SpriteSource = {
@@ -51,20 +53,24 @@ class TextFeature implements vscode.Disposable {
   };
   private timer?: ReturnType<typeof setTimeout>;
 
-  constructor(private readonly extensionUri: vscode.Uri, private readonly memory: vscode.Memento) {
+  private readonly maximizer: Maximizer;
+
+  constructor(private readonly extensionUri: vscode.Uri, private readonly memory: vscode.Memento, shared: Shared) {
+    this.maximizer = shared.maximizer;
     this.sprites = new Sprites(extensionUri);
-    this.completer = new Completer(extensionUri, version => this.sprites.list(version));
+    this.completer = new Completer(extensionUri, version => this.sprites.list(version), shared.project);
     this.subscriptions.push(
       this.underline,
       this.sprites,
       this.completer,
       vscode.commands.registerTextEditorCommand('datapackTexter.editTextComponent', e => this.openAtCursor(e)),
       vscode.commands.registerCommand('datapackTexter.addTextComponent', () => this.pick()),
-      vscode.window.onDidChangeTextEditorSelection(e => this.selectionChanged(e)),
       // Pages are written in the language when they load.
       onDidChangeLanguage(() => { for (const panel of this.panels) panel.relocalize(); }),
       vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { deserializeWebviewPanel: (panel, state) => this.restore(panel, state) }),
       vscode.languages.registerDefinitionProvider(SELECTOR, { provideDefinition: (d, p) => this.definitionAsked(d, p) }),
+      vscode.workspace.registerTextDocumentContentProvider(SCHEME, { provideTextDocumentContent: uri => this.preview(uri) }),
+      vscode.window.tabGroups.onDidChangeTabs(e => { for (const tab of e.opened) void this.clicked(tab); }),
       vscode.languages.registerHoverProvider(SELECTOR, { provideHover: (d, p) => this.hover(d, p) }),
       vscode.window.onDidChangeVisibleTextEditors(() => this.decorateSoon()),
       vscode.workspace.onDidChangeTextDocument(() => this.decorateSoon()),
@@ -83,7 +89,6 @@ class TextFeature implements vscode.Disposable {
 
   dispose() {
     clearTimeout(this.timer);
-    this.maximizer.dispose();
     for (const panel of [...this.panels]) panel.dispose();
     vscode.Disposable.from(...this.subscriptions).dispose();
   }
@@ -111,36 +116,54 @@ class TextFeature implements vscode.Disposable {
     return this.find(doc).find(f => f.start <= offset && offset <= f.end);
   }
 
-  // ---------- Ctrl+Alt+click ----------
-  // Extensions get no mouse events. On Ctrl+Alt+click ("open definition to the side") VS Code does
-  // not move the cursor when the button goes down, as it does on Ctrl+click. It moves it by a command
-  // when the button comes up, and asks for a definition there right after. Ctrl+Shift+click does the
-  // same, but selects up to the spot with the mouse first.
+  // ---------- Ctrl+click and Ctrl+Alt+click ----------
+  // Extensions get no mouse events. A text component is given a definition: a small document of its own,
+  // which Ctrl+hover shows and Ctrl+click or Ctrl+Alt+click ("to the side") opens. When its tab appears,
+  // it is closed again and the component opens in the editor.
 
-  private selectionChanged(e: vscode.TextEditorSelectionChangeEvent) {
-    const doc = e.textEditor.document;
-    if (!supported(doc)) return;
-    const uri = doc.uri.toString();
-    const selection = e.selections[0];
-    const offset = doc.offsetAt(selection.active);
-    this.lastJump = undefined;
-    if (e.kind === vscode.TextEditorSelectionChangeKind.Command && e.selections.length === 1 && selection.isEmpty) {
-      const mouse = this.lastMouseSelection;
-      if (mouse?.uri !== uri || mouse.offset !== offset) this.lastJump = { uri, offset, time: Date.now() };
-    }
-    this.lastMouseSelection = e.kind === vscode.TextEditorSelectionChangeKind.Mouse && !selection.isEmpty ? { uri, offset } : undefined;
+  private definitionAsked(doc: vscode.TextDocument, position: vscode.Position): vscode.LocationLink[] | undefined {
+    const found = this.at(doc, doc.offsetAt(position));
+    if (!found?.runs) return undefined;
+    const start = doc.positionAt(found.start), end = doc.positionAt(found.end);
+    const whole = new vscode.Range(start, end);
+    const word = doc.getWordRangeAtPosition(position, /[^\s"'{}[\],:]+/) ?? new vscode.Range(position, position);
+    const query = Buffer.from(JSON.stringify({ u: doc.uri.toString(), s: found.start, l: found.label }), 'utf8').toString('base64url');
+    return [{
+      targetUri: vscode.Uri.from({ scheme: SCHEME, path: '/' + found.label, query }),
+      targetRange: new vscode.Range(0, 0, 2, 0),
+      targetSelectionRange: new vscode.Range(0, 0, 0, 0),
+      originSelectionRange: whole.isSingleLine && whole.contains(position) ? whole : word,
+    }];
   }
 
-  private definitionAsked(doc: vscode.TextDocument, position: vscode.Position): undefined {
-    const jump = this.lastJump;
-    const offset = doc.offsetAt(position);
-    if (!jump || jump.uri !== doc.uri.toString() || jump.offset !== offset || Date.now() - jump.time > MAX_CLICK_DELAY) return;
-    this.lastJump = undefined;
-    const found = this.at(doc, offset);
+  private static place(uri: vscode.Uri): { u: string; s: number; l: string } | undefined {
+    try {
+      const place = JSON.parse(Buffer.from(uri.query, 'base64url').toString('utf8')) as unknown;
+      const p = place as { u?: unknown; s?: unknown; l?: unknown };
+      return typeof p.u === 'string' && typeof p.s === 'number' && typeof p.l === 'string' ? { u: p.u, s: p.s, l: p.l } : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** What Ctrl+hover shows. */
+  private async preview(uri: vscode.Uri): Promise<string> {
+    const place = TextFeature.place(uri);
+    if (!place) return '';
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(place.u));
+    const found = this.find(doc).find(f => f.start === place.s);
+    return `${preview(found ?? { label: place.l } as Found) || place.l}\n${t('Click to edit this text like a document.')}\n`;
+  }
+
+  private async clicked(tab: vscode.Tab) {
+    if (!(tab.input instanceof vscode.TabInputText) || tab.input.uri.scheme !== SCHEME) return;
+    const place = TextFeature.place(tab.input.uri);
+    await vscode.window.tabGroups.close(tab).then(undefined, () => undefined);
+    if (!place) return;
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(place.u));
+    const found = this.find(doc).find(f => f.start === place.s && f.label === place.l);
     if (!found) return;
-    const editor = vscode.window.visibleTextEditors.find(e => e.document === doc);
-    // Not awaited: the definition request should finish first.
-    setTimeout(() => void this.open(doc, found, editor), 0);
+    await this.open(doc, found, vscode.window.visibleTextEditors.find(e => e.document === doc));
   }
 
   // ---------- other ways in ----------
@@ -157,7 +180,7 @@ class TextFeature implements vscode.Disposable {
     const found = this.at(doc, doc.offsetAt(position));
     if (!found) return undefined;
     const text = found.runs
-      ? t('Ctrl+Alt+click to edit this text like a document.')
+      ? t('Ctrl+click or Ctrl+Alt+click to edit this text like a document.')
       : t('This text component has a syntax error, so it cannot be opened in the editor.');
     return new vscode.Hover(text, new vscode.Range(doc.positionAt(found.start), doc.positionAt(found.end)));
   }
@@ -286,26 +309,6 @@ class TextFeature implements vscode.Disposable {
       }
     }, 100);
   }
-}
-
-/** Milliseconds from when the window appears. */
-function maximizeDelay(): number {
-  const seconds = vscode.workspace.getConfiguration('datapackTexter').get<unknown>('maximizeDelay');
-  // settings.json is written by hand, so it may hold anything.
-  return typeof seconds === 'number' && seconds >= 0.1 && seconds <= 1.5 ? seconds * 1000 : 200;
-}
-
-/** Where the tabs of the editor are, if there are any. */
-function editorColumn(): vscode.ViewColumn | undefined {
-  const groups = vscode.window.tabGroups.all.filter(g => g.tabs.some(isEditorTab));
-  // Prefer one that shows an editor now.
-  return (groups.find(g => g.isActive && g.activeTab && isEditorTab(g.activeTab))
-    ?? groups.find(g => g.activeTab && isEditorTab(g.activeTab)) ?? groups[0])?.viewColumn;
-}
-
-function isEditorTab(tab: vscode.Tab): boolean {
-  // VS Code puts a prefix of its own before the type.
-  return tab.input instanceof vscode.TabInputWebview && tab.input.viewType.endsWith(VIEW_TYPE);
 }
 
 /** The documents of all text tabs, visible ones first. */

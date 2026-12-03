@@ -5,6 +5,8 @@ const builds = [
   { ...common, entryPoints: ['src/extension.ts'], outfile: 'dist/extension.js', platform: 'node', format: 'cjs', target: 'node18', external: ['vscode'], mainFields: ['module', 'main'] },
   { ...common, entryPoints: ['webview/text.ts'], outfile: 'dist/text.js', platform: 'browser', format: 'iife', target: 'es2022' },
   { ...common, entryPoints: ['webview/text.css'], outfile: 'dist/text.css' },
+  // What the calculator takes from the text component editor; its CSS comes along as dist/calcFind.css.
+  { ...common, entryPoints: ['webview/calcFind.ts'], outfile: 'dist/calcFind.js', platform: 'browser', format: 'iife', target: 'es2022' },
 ];
 for (const b of builds) {
   if (watch) await (await esbuild.context(b)).watch();

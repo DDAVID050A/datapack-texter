@@ -1,6 +1,6 @@
 {
   "ext.name": "Datapack TextER",
-  "ext.description": "마인크래프트 데이터팩의 텍스트 컴포넌트를 문서처럼 편집합니다.",
+  "ext.description": "마인크래프트 데이터팩의 텍스트 컴포넌트를 문서처럼, context provider와 /compute 명령어를 계산기처럼 편집합니다.",
   "cmd.editText": "텍스트 컴포넌트 편집",
   "cfg.text": "텍스트 컴포넌트 편집기를 열 위치입니다.",
   "cfg.text.window": "새 창",
@@ -38,5 +38,18 @@
   "cfg.language": "편집창과 메시지의 언어입니다. 설정과 명령 이름은 항상 VS Code의 언어를 따릅니다.",
   "cfg.language.auto": "영어로 하되, VS Code가 한국어이면 한국어",
   "cfg.language.en": "영어",
-  "cfg.language.ko": "한국어"
+  "cfg.language.ko": "한국어",
+  "cmd.openCalculator": "계산기 열기",
+  "cmd.openCalculatorBeside": "옆에 계산기 열기",
+  "cmd.openCalculatorWindow": "새 창에 계산기 열기",
+  "cmd.refreshProviders": "Context Provider 다시 찾기",
+  "cmd.newProvider": "새 Context Provider...",
+  "view.providers": "Context Providers",
+  "view.welcome": "이 워크스페이스에서 context_float_provider / context_int_provider JSON 파일을 찾지 못했습니다.\n[새 Context Provider](command:datapackTexter.newProvider)",
+  "cfg.calc.openIn": "context provider와 /compute 계산기를 여는 위치입니다.",
+  "cfg.calc.window": "새 창에 엽니다.",
+  "cfg.calc.beside": "텍스트 편집기 옆에 엽니다.",
+  "cfg.calc.namespacedTypes": "context provider의 새 \"type\" 값을 minecraft: 접두사와 함께 씁니다 (예: \"minecraft:add\").",
+  "cfg.calc.codeLens": "context provider 파일과 /compute 명령어 줄에 \"계산기 열기\" CodeLens를 보여 줍니다.",
+  "cfg.calc.samples": "식에 랜덤이 있을 때 계산기가 뽑는 샘플 수입니다."
 }

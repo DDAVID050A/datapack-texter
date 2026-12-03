@@ -1,3 +1,4 @@
+import * as vscode from 'vscode';
 import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 
@@ -51,6 +52,13 @@ export class Maximizer {
   dispose() {
     this.helper?.kill();
   }
+}
+
+/** Milliseconds from when the window appears. */
+export function maximizeDelay(): number {
+  const seconds = vscode.workspace.getConfiguration('datapackTexter').get<unknown>('maximizeDelay');
+  // settings.json is written by hand, so it may hold anything.
+  return typeof seconds === 'number' && seconds >= 0.1 && seconds <= 1.5 ? seconds * 1000 : 200;
 }
 
 // Declares the Windows functions by reflection: Add-Type would run the C# compiler, which takes seconds.

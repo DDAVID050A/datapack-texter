@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { factsOfProvider } from '../computer/factScan.ts';
 import { emptyFacts, factsOfFunction, idOfFile, mergeFacts, type ProjectFacts } from './project.ts';
 
 /** Keeps what the open folders' datapacks declare, as their files change. */
@@ -16,6 +17,10 @@ export class ProjectIndex implements vscode.Disposable {
   private pending = new Map<string, ReturnType<typeof setTimeout>>();
   /** Folders taken out of the workspace; what is read from them is not kept. */
   private removed: vscode.Uri[] = [];
+  private readonly changed = new vscode.EventEmitter<void>();
+  /** Soon after what the files say may have changed. */
+  readonly onDidChange = this.changed.event;
+  private changeTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     const watcher = vscode.workspace.createFileSystemWatcher(FILES);
@@ -32,6 +37,8 @@ export class ProjectIndex implements vscode.Disposable {
 
   dispose() {
     for (const t of this.pending.values()) clearTimeout(t);
+    clearTimeout(this.changeTimer);
+    this.changed.dispose();
     vscode.Disposable.from(...this.subscriptions).dispose();
   }
 
@@ -49,7 +56,7 @@ export class ProjectIndex implements vscode.Disposable {
       clearTimeout(this.pending.get(key));
       this.pending.delete(key);
     }
-    this.merged = undefined;
+    this.changedNow();
     // Added folders are read on the next question.
     this.ready = undefined;
   }
@@ -79,19 +86,27 @@ export class ProjectIndex implements vscode.Disposable {
 
   private forget(uri: vscode.Uri) {
     this.byFile.delete(uri.toString());
+    this.changedNow();
+  }
+
+  private changedNow() {
     this.merged = undefined;
+    clearTimeout(this.changeTimer);
+    this.changeTimer = setTimeout(() => this.changed.fire(), DELAY);
   }
 
   private async read(uri: vscode.Uri, doc?: vscode.TextDocument) {
     const path = uri.path;
     const id = idOfFile(path);
     const lang = /\/assets\/[^/]+\/lang\/en_us\.json$/.test(path);
-    if (!path.endsWith('.mcfunction') && !id && !lang) return;
+    const provider = /\/context_(?:float|int)_provider\//.test(path) && path.endsWith('.json');
+    if (!path.endsWith('.mcfunction') && !id && !lang && !provider) return;
     let facts = emptyFacts();
     try {
       const text = doc?.getText() ?? new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
       if (path.endsWith('.mcfunction')) facts = factsOfFunction(text);
       if (lang) facts.lang = Object.keys(JSON.parse(text) as object);
+      if (provider) Object.assign(facts, factsOfProvider(JSON.parse(text)));
     } catch {
       // Unreadable for now; the next change reads it again.
     }
@@ -99,6 +114,6 @@ export class ProjectIndex implements vscode.Disposable {
     // Its folder may have been removed while it was read.
     if (this.gone(uri)) return;
     this.byFile.set(uri.toString(), facts);
-    this.merged = undefined;
+    this.changedNow();
   }
 }

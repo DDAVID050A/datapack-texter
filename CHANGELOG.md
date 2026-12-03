@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+- Text components open with Ctrl+click too, not only Ctrl+Alt+click. Ctrl+hover shows the text, and it no longer matters where the cursor was.
+- The calculator of Datapack ComputER is now part of Datapack TextER: `context_float_provider` / `context_int_provider` files and `/compute` commands (Minecraft 26.3+) are edited like a calculator. Open it with the CodeLens, Ctrl+Alt+click, Ctrl+Alt+Enter or the Context Providers view.
+- It shares the language, the window, the maximizing and the datapack's names for Score and Storage with the text component editor, and comes back with its unsaved changes after a restart.
+- It has the find widget of the text component editor (Ctrl+F, Ctrl+H, match case, whole word, regular expressions, in selection, replace one or all), and its save, undo, redo and find keys follow `datapackTexter.shortcuts.*`.
+- A number right against a function or a constant multiplies, as `5(2)` does: `5sin(5)` = `5 * sin(5)`, `2sqrt(2)` = `2 * sqrt(2)`, `2pi` = `2 * pi`.
+- The calculator and the text component editor share one window: whichever opens first makes it, the other opens its tabs there, and closing the window closes them all.
+- Its settings are `datapackTexter.calculator.*`; those of Datapack ComputER are still read until the new ones are set. If Datapack ComputER is still installed, Datapack TextER offers to uninstall it.
+
 ## 1.0.10
 
 - Find with regular expressions: `\s` now matches line breaks too, so `a\s+b` finds `a` and `b` on two lines, as `a\nb` does.

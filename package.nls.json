@@ -1,6 +1,6 @@
 {
   "ext.name": "Datapack TextER",
-  "ext.description": "Edit the text components of Minecraft datapacks like a document.",
+  "ext.description": "Edit the text components of Minecraft datapacks like a document, and context providers and /compute commands like a calculator.",
   "cmd.editText": "Edit Text Component",
   "cfg.text": "Where the text component editor opens.",
   "cfg.text.window": "In a new window.",
@@ -38,5 +38,18 @@
   "cfg.language": "The language of the editor and its messages. Settings and command names always follow the language of VS Code.",
   "cfg.language.auto": "English, or Korean where VS Code is in Korean",
   "cfg.language.en": "English",
-  "cfg.language.ko": "Korean"
+  "cfg.language.ko": "Korean",
+  "cmd.openCalculator": "Open Calculator",
+  "cmd.openCalculatorBeside": "Open Calculator to the Side",
+  "cmd.openCalculatorWindow": "Open Calculator in New Window",
+  "cmd.refreshProviders": "Rescan Context Providers",
+  "cmd.newProvider": "New Context Provider...",
+  "view.providers": "Context Providers",
+  "view.welcome": "No context_float_provider / context_int_provider JSON files found in this workspace.\n[New Context Provider](command:datapackTexter.newProvider)",
+  "cfg.calc.openIn": "Where the calculator for context providers and /compute opens.",
+  "cfg.calc.window": "In a new window.",
+  "cfg.calc.beside": "Beside the text editor.",
+  "cfg.calc.namespacedTypes": "Write new \"type\" values of context providers with the minecraft: prefix (e.g. \"minecraft:add\").",
+  "cfg.calc.codeLens": "Show the \"Open Calculator\" CodeLens in context provider files and on /compute commands.",
+  "cfg.calc.samples": "How many random samples the calculator draws when the expression contains randomness."
 }

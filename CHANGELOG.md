@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- In the text component editor, the mouse pointer turns into a hand over a capsule, and a chosen capsule is filled with the selection colour, as in the calculator.
+
 ## 1.1.1
 
 - In the calculator, a double-click edits a Score, Storage or other capsule; a single click selects it. Ctrl+C and Ctrl+X copy capsules as capsules: pasted into a calculator, they come back as they were.

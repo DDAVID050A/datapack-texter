@@ -99,8 +99,10 @@ input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; bor
 .atom {
   /* Moves to the next line as a whole; only one wider than the page breaks inside. */
   display: inline-block; max-width: 100%; line-height: 1.35; vertical-align: baseline;
-  padding: 1px 7px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 9px; background: rgba(255, 255, 255, .1); font-size: .85em;
+  padding: 1px 7px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 9px; background: rgba(255, 255, 255, .1); font-size: .85em; cursor: pointer;
 }
+/* Like the capsules of the calculator. */
+.atom:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .6); }
 /* Pictures are as high as the text in other chips, so that lines stay as they are. */
 .atom img { height: 1.35em; max-width: 100%; object-fit: contain; vertical-align: -.3em; image-rendering: pixelated; }
 /* The frames of an animation are stacked; show the first. */
@@ -112,7 +114,9 @@ input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; bor
 u .atom { text-decoration: underline; }
 s .atom { text-decoration: line-through; }
 u s .atom, s u .atom { text-decoration: underline line-through; }
-.ProseMirror-selectednode { outline: 2px solid #8ab4f8; }
+/* A chosen capsule is filled with the selection colour, as in the calculator. */
+.atom.ProseMirror-selectednode { outline: none; background: var(--vscode-editor-selectionBackground, rgba(38, 79, 120, .9)); border-color: var(--vscode-focusBorder, #007fd4); }
+.ProseMirror-selectednode:not(.atom) { outline: 2px solid #8ab4f8; }
 img.ProseMirror-separator { display: inline !important; border: none !important; margin: 0 !important; width: 1px; }
 
 .grouplabel { margin-right: 4px; color: var(--vscode-descriptionForeground); }

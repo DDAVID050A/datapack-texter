@@ -266,6 +266,7 @@
 
   /** Replace the selection with `tpl` (⟦…⟧ marks the part to select afterwards). */
   function insert(tpl, range) {
+    if (S.loadError) return;
     const text = serialize();
     const [a, b] = range || selOffsets();
     snapshot();
@@ -282,6 +283,7 @@
   function selectedText() { const [a, b] = selOffsets(); return serialize().slice(a, b); }
 
   function insertOp(name) {
+    if (S.loadError) return;
     const range = selOffsets();
     const sel = serialize().slice(range[0], range[1]).trim();
     // Caret right after a value (no selection): binary operators apply to it, like a calculator key.
@@ -305,6 +307,7 @@
   }
 
   function editPill(pill) {
+    if (S.loadError) return;
     const v = JSON.parse(pill.dataset.json);
     const replace = (nv) => {
       if (nv === null) { snapshot(); pill.remove(); changed(true); return; }
@@ -377,6 +380,7 @@
   }
 
   function save() {
+    if (S.loadError) return;
     clearTimeout(commitTimer);
     changed(true);
     if (S.error || S.parsed === undefined) {
@@ -430,7 +434,7 @@
 
   function renderStatus() {
     const st = $('#status');
-    st.textContent = S.loadError ? '⚠ ' + S.loadError
+    st.textContent = S.loadError ? '⚠ ' + S.loadError + (S.dirty && !S.orphan ? ' ' + tr('w.unsaved') : '')
       : S.status === 'cantsave' ? tr('w.cantSave')
       : S.status === 'saving' ? tr('w.saving')
       : S.status === 'external' && S.dirty ? tr('w.external')
@@ -438,7 +442,11 @@
       : S.status === 'saved' ? tr('w.saved') : '';
     st.className = 'status' + (S.dirty || S.status === 'cantsave' ? ' unsaved' : '');
     $('#dot').hidden = !S.dirty;
-    $('#save').disabled = !S.dirty;
+    $('#save').disabled = !S.dirty || !!S.loadError;
+    // Like the text component editor: what is written stays, but cannot be changed until the command is back.
+    const ed = $('#ed');
+    if (ed) ed.contentEditable = S.loadError ? 'false' : 'true';
+    document.body.classList.toggle('lost', !!S.loadError);
   }
 
   // ───────────────────────── dialogs ─────────────────────────
@@ -954,6 +962,7 @@
   }
 
   function undo() {
+    if (S.loadError) return;
     const cur = serialize();
     let prev = S.history.pop();
     while (prev === cur && S.history.length) prev = S.history.pop();
@@ -964,12 +973,25 @@
     changed(true);
   }
   function redo() {
+    if (S.loadError) return;
     const next = S.future.pop();
     if (next === undefined) return;
     S.history.push(serialize());
     renderText(next);
     setSel(next.length);
     changed(true);
+  }
+
+  /** Where the calculator is, kept by VS Code with the tab. */
+  function place(m) {
+    if (m.lineNumber !== undefined) {
+      S.target.lineNumber = m.lineNumber;
+      S.id = m.id;
+      $('#title').textContent = S.id || S.fileName;
+      $('#detail').textContent = `${S.fileName}:${S.target.lineNumber}`;
+      $('#cmdhead').title = tr('w.lineOf', S.fileName, S.target.lineNumber);
+    }
+    vscode.setState({ ...(vscode.getState() || {}), ...(m.uri ? { uri: m.uri } : {}), line: isCommand() ? S.target.line : undefined });
   }
 
   /** Show `json` in the editor. `root` = what is saved in the file (defaults to json itself). */
@@ -1015,11 +1037,17 @@
         $('#kind').textContent = S.kind === 'float' ? 'Float' : 'Int';
         $('#detail').textContent = isCommand() ? `${S.fileName}:${S.target.lineNumber}` : S.fileName;
         S.loadError = m.loadError || null;
+        S.orphan = !!m.orphan;
         S.savedScale = m.saved && m.saved.scale;
         renderCommandBar();
         showShortcuts();
+        place(m);
         S.history = []; S.future = [];
-        if (!S.loadError) {
+        if (S.orphan) {
+          // Unsaved changes from before a restart, not linked to the file: shown to copy from.
+          if (isCommand()) $('#scale').value = m.saved.scale ?? '';
+          loadJson(m.saved.json);
+        } else if (!S.loadError) {
           if (m.pending) {
             // unsaved edits restored after a restart
             if (isCommand()) $('#scale').value = m.pending.scale ?? '';
@@ -1035,9 +1063,19 @@
       }
       case 'update': {
         // the file changed outside the calculator
+        const wasLost = !!S.loadError;
         S.loadError = m.loadError || null;
-        if (S.loadError) { renderStatus(); break; }
+        place(m);
+        if (S.loadError) { if (dlg().open) dlg().close(); closePopup(); renderStatus(); break; }
         if (m.line !== undefined) S.target.line = m.line;
+        place(m);
+        const same = E.same(m.saved.json, S.root) && (m.saved.scale ?? '') === (S.savedScale ?? '');
+        if (same) {
+          // Only moved, or put back: what is written stays.
+          const keep = scaleValue(); renderCommandBar(); if (isCommand()) $('#scale').value = keep;
+          if (wasLost) changed(true); else renderStatus();
+          break;
+        }
         S.savedScale = m.saved.scale;
         if (S.dirty && !(S.parsed !== undefined && E.same(m.saved.json, S.parsed))) {
           // keep the unsaved edits; Ctrl+S would overwrite the new file content
@@ -1061,6 +1099,7 @@
       case 'saved':
         if (m.saved) { S.root = m.saved.json; S.savedScale = m.saved.scale; }
         if (m.line !== undefined) S.target.line = m.line;
+        place(m);
         S.status = 'saved';
         if (isCommand()) { const keep = scaleValue(); renderCommandBar(); $('#scale').value = keep; }
         changed(true);

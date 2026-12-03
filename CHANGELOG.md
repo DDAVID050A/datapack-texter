@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.3
+
+- The calculator follows its compute command as the text component editor follows its text: when lines are added or removed above it, it stays on it and its title shows the new line. When the command is deleted or can no longer be read, what is written stays, read-only, and it never takes another command for it; undoing the deletion or fixing the line lets you go on. Saving is refused while the command is gone.
+- Unsaved calculator changes come back after a restart only where their command is found for sure; otherwise they are shown read-only to copy from, as in the text component editor.
+
 ## 1.1.2
 
 - In the text component editor, the mouse pointer turns into a hand over a capsule, and a chosen capsule is filled with the selection colour, as in the calculator.

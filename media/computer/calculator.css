@@ -171,3 +171,6 @@ dialog .remove { margin-right: auto; }
 .mode.active { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border-color: transparent; }
 .pick-list { display: flex; flex-direction: column; gap: 6px; }
 .pick-list .search { width: 100%; padding: 4px 8px; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-focusBorder); border-radius: 2px; }
+
+/* Like the text component editor: what is written stays, read-only, until the command is back. */
+.lost main .page { opacity: .5; }

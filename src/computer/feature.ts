@@ -97,10 +97,11 @@ export function registerCalculator(ctx: vscode.ExtensionContext, shared: Shared)
   // A tab that was open when VS Code was closed comes back, with its unsaved edits.
   ctx.subscriptions.push(vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, {
     async deserializeWebviewPanel(panel, state: unknown) {
-      const kept = state as { uri?: unknown; pending?: Value } | undefined;
+      const kept = state as { uri?: unknown; pending?: Value; line?: unknown } | undefined;
       try {
         if (typeof kept?.uri !== 'string') throw new Error('nothing kept');
-        await calc.open(vscode.Uri.parse(kept.uri), { restored: panel, pending: kept.pending });
+        // The command line as it was read, to find it again for sure.
+        await calc.open(vscode.Uri.parse(kept.uri), { restored: panel, pending: kept.pending, lineText: kept.pending && typeof kept.line === 'string' ? kept.line : undefined });
       } catch (e) {
         console.error(e);
         panel.dispose();

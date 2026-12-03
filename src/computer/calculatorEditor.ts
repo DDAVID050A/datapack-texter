@@ -32,6 +32,10 @@ interface CommandTarget {
   file: vscode.Uri;
   line: number;
   lineText: string;
+  /** Where the line starts in the file, followed through every edit as the text component editor follows its component. */
+  start?: number;
+  /** Set while the line is deleted from the file: never mistake the next one for it. */
+  deleted?: { at: number; inside: number };
 }
 interface JsonTarget { type: 'json'; file: vscode.Uri }
 
@@ -73,7 +77,10 @@ class CalcDocument {
   pending: Value | null | undefined;
   dirty = false;
   kind: ProviderKind = 'float';
+  /** Set while the calculator cannot edit its provider; what is written stays, read-only. */
   loadError: string | undefined;
+  /** Unsaved changes from before a restart whose command could not be found for sure: only shown. */
+  orphan = false;
   panel!: vscode.WebviewPanel;
   closed = false;
 
@@ -102,7 +109,7 @@ export class CalculatorEditorProvider {
 
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly index: ProviderIndex, private readonly maximizer: Maximizer) {
     ctx.subscriptions.push(
-      vscode.workspace.onDidChangeTextDocument((e) => this.fileChanged(e.document.uri)),
+      vscode.workspace.onDidChangeTextDocument((e) => this.fileChanged(e.document.uri, e.contentChanges)),
       index.onDidChange(() => this.forEachPanel(async (p) => p.webview.postMessage({ type: 'refs', refs: await this.index.refs() }))),
     );
   }
@@ -124,9 +131,9 @@ export class CalculatorEditorProvider {
    * Open (or reveal) the calculator for a provider file or a compute-command URI.
    * mode 'default' follows the `openIn` setting (new window unless changed).
    */
-  async open(target: vscode.Uri, opts: { focusPath?: Path; mode?: 'default' | 'beside' | 'window'; column?: vscode.ViewColumn; restored?: vscode.WebviewPanel; pending?: Value } = {}) {
+  async open(target: vscode.Uri, opts: { focusPath?: Path; mode?: 'default' | 'beside' | 'window'; column?: vscode.ViewColumn; restored?: vscode.WebviewPanel; pending?: Value; lineText?: string } = {}) {
     const key = target.toString();
-    const existing = this.docs.get(key);
+    const existing = this.docs.get(key) ?? (opts.restored ? undefined : this.showing(target));
     if (existing && !existing.closed) {
       opts.restored?.dispose();
       existing.panel.reveal(undefined, false);
@@ -146,10 +153,13 @@ export class CalculatorEditorProvider {
     if (target.scheme === CMD_SCHEME) {
       const t = decodeCommandUri(target);
       if (!t) throw new Error(tr('x.badCmdUri'));
-      doc = new CalcDocument(target, { type: 'command', file: t.file, line: t.line, lineText: '' });
+      // A tab brought back after a restart knows the line it was written for.
+      doc = new CalcDocument(target, { type: 'command', file: t.file, line: t.line, lineText: opts.lineText ?? '' });
     } else doc = new CalcDocument(target, { type: 'json', file: target });
     await this.load(doc);
     if (opts.pending && !doc.loadError) doc.pending = opts.pending;
+    // Shown, but not linked to the file: saving could overwrite another command.
+    if (opts.pending && doc.orphan) doc.saved = opts.pending;
 
     const column = shared ?? (newWindow ? opts.column ?? vscode.ViewColumn.Active : opts.column ?? vscode.ViewColumn.Beside);
     const options = { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.joinPath(this.ctx.extensionUri, 'media', 'computer'), vscode.Uri.joinPath(this.ctx.extensionUri, 'dist')] };
@@ -196,14 +206,30 @@ export class CalculatorEditorProvider {
       return;
     }
     const t = doc.target;
-    const lines = (await readText(t.file)).split(/\r?\n/);
-    // the command may have moved: prefer the remembered line, then the remembered text
-    let idx = t.lineText && lines[t.line] !== t.lineText ? lines.indexOf(t.lineText) : t.line;
-    if (idx < 0) idx = t.line;
+    if (doc.orphan) { doc.loadError = tr('x.orphan'); return; }
+    if (t.deleted) { doc.loadError = tr('x.cmdLost'); return; }
+    const text = await readText(t.file);
+    const lines = text.split(/\r?\n/);
+    const starts = [0];
+    for (const m of text.matchAll(/\r?\n/g)) starts.push(m.index + m[0].length);
+    let idx: number;
+    if (t.start === undefined) {
+      idx = t.line;
+      if (t.lineText && lines[idx] !== t.lineText) {
+        // Moved while VS Code was closed: only where it is sure, as the text component editor does.
+        const same = lines.flatMap((l, i) => (l === t.lineText ? [i] : []));
+        if (same.length !== 1) { doc.orphan = true; doc.loadError = tr('x.orphan'); return; }
+        idx = same[0];
+      }
+    } else {
+      // The line that holds the place followed through the edits.
+      idx = Math.max(0, starts.filter((s) => s <= t.start!).length - 1);
+    }
     const line = lines[idx] ?? '';
     const p = Compute.parseLine(line);
-    if (!p) { doc.loadError = tr('x.noComputeOnLine', idx + 1); return; }
+    t.start = starts[idx] ?? text.length;
     t.line = idx;
+    if (!p) { doc.loadError = t.lineText ? tr('x.cmdLost') : tr('x.noComputeOnLine', idx + 1); return; }
     t.lineText = line;
     doc.kind = p.kind ?? 'float';
     if (!p.ok) { doc.loadError = tr('x.computeCmdErr', p.error); return; }
@@ -271,6 +297,7 @@ export class CalculatorEditorProvider {
       saved: doc.saved,
       pending: doc.pending ?? undefined,
       loadError: doc.loadError,
+      orphan: doc.orphan,
       focusPath,
       shortcuts: shortcuts(),
       settings: { namespacedTypes: calcSetting('namespacedTypes', true), samples: calcSetting('samples', 2000), lang: currentLanguage() },
@@ -289,21 +316,69 @@ export class CalculatorEditorProvider {
   /** Rebuild every calculator page (after a language change); unsaved edits come back with init. */
   reloadAll() { this.forEachPanel((p) => { p.webview.html = this.html(p.webview); }); }
 
-  /** The underlying file changed (typed in the text editor, git, …). */
-  private async fileChanged(uri: vscode.Uri) {
+  /** The calculator already open on the command that is on this line now, which may have moved since it was opened. */
+  private showing(target: vscode.Uri): CalcDocument | undefined {
+    if (target.scheme !== CMD_SCHEME) return undefined;
+    const t = decodeCommandUri(target);
+    if (!t) return undefined;
     for (const d of this.docs.values()) {
-      if (d.closed || d.fileUri.toString() !== uri.toString()) continue;
-      const before = JSON.stringify(d.saved);
-      await this.load(d).catch(() => undefined);
-      if (JSON.stringify(d.saved) === before && !d.loadError) continue;
-      d.panel.webview.postMessage({ type: 'update', saved: d.saved, loadError: d.loadError, line: d.target.type === 'command' ? d.target.lineText : undefined });
+      if (!d.closed && !d.loadError && d.target.type === 'command' && d.target.file.toString() === t.file.toString() && d.target.line === t.line) return d;
     }
+    return undefined;
+  }
+
+  /** Follows the line through edits, as the text component editor follows its component. */
+  private follow(t: CommandTarget, changes: readonly vscode.TextDocumentContentChangeEvent[]) {
+    if (t.start === undefined || !changes.length) return;
+    let start = t.start;
+    const end = start + t.lineText.length;
+    for (const c of changes) {
+      if (t.deleted) {
+        // Put back, by undo for example.
+        const { at, inside } = t.deleted;
+        if (c.rangeOffset === at && c.text.startsWith(t.lineText, inside)) {
+          t.deleted = undefined;
+          start = at + inside;
+        }
+        continue;
+      }
+      if (c.text === '' && end > start && c.rangeOffset <= t.start && c.rangeOffset + c.rangeLength >= end) {
+        t.deleted = { at: c.rangeOffset, inside: t.start - c.rangeOffset };
+        continue;
+      }
+      // Before the line, or new lines put in right at its start.
+      if (c.rangeOffset + c.rangeLength <= t.start && (c.rangeOffset < t.start || /\n$/.test(c.text))) start += c.text.length - c.rangeLength;
+    }
+    t.start = start;
+  }
+
+  /** The underlying file changed (typed in the text editor, git, …). */
+  private async fileChanged(uri: vscode.Uri, changes: readonly vscode.TextDocumentContentChangeEvent[] = []) {
+    for (const d of this.docs.values()) {
+      if (d.closed || d.orphan || d.fileUri.toString() !== uri.toString()) continue;
+      if (d.target.type === 'command') this.follow(d.target, changes);
+      const look = () => JSON.stringify([d.saved, d.loadError, d.target.type === 'command' ? [d.target.line, d.target.lineText] : 0]);
+      const before = look();
+      await this.load(d).catch(() => undefined);
+      if (look() === before) continue;
+      this.setDirty(d, d.dirty); // the title shows the line
+      d.panel.webview.postMessage({ type: 'update', saved: d.saved, loadError: d.loadError, ...this.where(d) });
+    }
+  }
+
+  /** Where a command is now, for the page. */
+  private where(doc: CalcDocument) {
+    if (doc.target.type !== 'command') return {};
+    const t = doc.target;
+    return { line: t.lineText, lineNumber: t.line + 1, id: `compute · ${vscode.workspace.asRelativePath(doc.fileUri)}:${t.line + 1}`, uri: commandUri(t.file, t.line).toString() };
   }
 
   /** Ctrl+S / Save: write the pending edit to the file. */
   private async save(doc: CalcDocument): Promise<boolean> {
     if (doc.pending === null) { if (!doc.closed) doc.panel.webview.postMessage({ type: 'saveFailed' }); return false; }
     try {
+      // Nothing to write to: the changes stay unsaved until the command is back.
+      if (doc.loadError && doc.target.type === 'command') throw new Error(tr('x.cmdGone'));
       if (doc.pending !== undefined) {
         const v = doc.pending;
         if (doc.target.type === 'json') await this.writeJson(doc.fileUri, v.json);
@@ -312,7 +387,7 @@ export class CalculatorEditorProvider {
         doc.pending = undefined;
       }
       this.setDirty(doc, false);
-      if (!doc.closed) doc.panel.webview.postMessage({ type: 'saved', saved: doc.saved, line: doc.target.type === 'command' ? doc.target.lineText : undefined });
+      if (!doc.closed) doc.panel.webview.postMessage({ type: 'saved', saved: doc.saved, ...this.where(doc) });
       return true;
     } catch (e) {
       vscode.window.showErrorMessage(String((e as Error).message ?? e));
@@ -355,18 +430,19 @@ export class CalculatorEditorProvider {
 
   private async writeCommand(doc: CalcDocument, t: CommandTarget, v: Value) {
     const td = await vscode.workspace.openTextDocument(t.file);
-    // find the command again (lines may have moved since the calculator was opened)
-    let idx = t.line < td.lineCount && td.lineAt(t.line).text === t.lineText ? t.line : -1;
-    if (idx < 0) for (let i = 0; i < td.lineCount; i++) if (td.lineAt(i).text === t.lineText) { idx = i; break; }
-    if (idx < 0) throw new Error(tr('x.cmdMoved'));
+    // The line followed through the edits; it must still be the one that was read.
+    const idx = t.start === undefined ? t.line : td.positionAt(t.start).line;
+    if (t.deleted || idx >= td.lineCount || td.lineAt(idx).text !== t.lineText) throw new Error(tr('x.cmdGone'));
     const parsed = Compute.parseLine(t.lineText);
     if (!parsed || parsed.providerStart === undefined) throw new Error(tr('x.cmdUnreadable'));
-    const newLine: string = Compute.buildLine(t.lineText, parsed, v.json, v.scale);
+    const old = t.lineText;
+    const newLine: string = Compute.buildLine(old, parsed, v.json, v.scale);
     const edit = new vscode.WorkspaceEdit();
     edit.replace(t.file, td.lineAt(idx).range, newLine);
-    if (!(await vscode.workspace.applyEdit(edit))) throw new Error(tr('x.applyFnFail'));
+    // So that our own change is recognised.
     t.line = idx;
     t.lineText = newLine;
+    if (!(await vscode.workspace.applyEdit(edit))) { t.lineText = old; throw new Error(tr('x.applyFnFail')); }
     if (td.isDirty && !(await td.save())) throw new Error(tr('x.saveFnFail'));
     void doc;
   }

@@ -11,6 +11,7 @@ import type { Definitions } from './schema.ts';
 import type { Completer } from './completer.ts';
 import { language, t } from '../l10n.ts';
 import { textStrings } from './strings.ts';
+import { follow } from './follow.ts';
 
 export const VIEW_TYPE = 'datapackTexter.text';
 const TAB_SIZE = 'datapackTexter.tabSize';
@@ -372,25 +373,8 @@ export class TextPanel {
 
   private documentChanged(changes: readonly vscode.TextDocumentContentChangeEvent[]) {
     if (!changes.length || this.orphan) return;
-    let start = this.start;
-    const end = start + this.source.length;
-    for (const c of changes) {
-      if (this.deleted) {
-        // Put back, by undo for example.
-        const { at, inside } = this.deleted;
-        if (c.rangeOffset === at && c.text.startsWith(this.source, inside)) {
-          this.deleted = undefined;
-          start = at + inside;
-        }
-        continue;
-      }
-      if (c.text === '' && end > start && c.rangeOffset <= this.start && c.rangeOffset + c.rangeLength >= end) {
-        this.deleted = { at: c.rangeOffset, inside: this.start - c.rangeOffset };
-        continue;
-      }
-      if (c.rangeOffset + c.rangeLength <= this.start && c.rangeOffset < this.start) start += c.text.length - c.rangeLength;
-    }
-    this.start = start;
+    // A component put in right before this one moves it along, and is never taken for it.
+    ({ start: this.start, deleted: this.deleted } = follow(this.start, this.source, changes, this.deleted));
     this.reload();
   }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.8
+
+- The text component editor no longer takes a component put in right before the one it edits, at the same spot, for its own: it moves along with its component, so saving never overwrites the new one.
+- Names from a deleted file no longer come back in completions when the file was still being read, or waiting to be read, as it was deleted.
+- Find counts up to 20,000 matches inside the selection it searches in, rather than cutting the list off first and then keeping those in the selection; Replace All replaces every match, past 20,000 too.
+- Saving a provider file from the calculator changes only what differs, so its comments, trailing commas and layout stay.
+- A regular expression with a line break written as `\x0A`, `\u000A`, `\u{A}` or `\cJ` (or the same for `\r`) searches across lines, as one with `\n` does.
+
 ## 1.1.7
 
 - Pasting a copied capsule in the text component editor no longer adds `{"text":"  "}` after it. The Windows clipboard puts line breaks around what was copied, and they came in as two spaces.

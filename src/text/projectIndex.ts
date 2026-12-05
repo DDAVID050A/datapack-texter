@@ -15,6 +15,8 @@ export class ProjectIndex implements vscode.Disposable {
   private readonly subscriptions: vscode.Disposable[] = [];
   private ready?: Promise<void>;
   private pending = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Counts the times each file was read or forgotten, so that a read that ends late is not kept. */
+  private readonly turns = new Map<string, number>();
   /** Folders taken out of the workspace; what is read from them is not kept. */
   private removed: vscode.Uri[] = [];
   private readonly changed = new vscode.EventEmitter<void>();
@@ -85,8 +87,19 @@ export class ProjectIndex implements vscode.Disposable {
   }
 
   private forget(uri: vscode.Uri) {
-    this.byFile.delete(uri.toString());
+    const key = uri.toString();
+    // Neither a read waiting to start nor one under way brings it back.
+    clearTimeout(this.pending.get(key));
+    this.pending.delete(key);
+    this.turn(key);
+    this.byFile.delete(key);
     this.changedNow();
+  }
+
+  private turn(key: string): number {
+    const n = (this.turns.get(key) ?? 0) + 1;
+    this.turns.set(key, n);
+    return n;
   }
 
   private changedNow() {
@@ -101,9 +114,20 @@ export class ProjectIndex implements vscode.Disposable {
     const lang = /\/assets\/[^/]+\/lang\/en_us\.json$/.test(path);
     const provider = /\/context_(?:float|int)_provider\//.test(path) && path.endsWith('.json');
     if (!path.endsWith('.mcfunction') && !id && !lang && !provider) return;
+    const key = uri.toString();
+    const turn = this.turn(key);
+    let text: string;
+    try {
+      text = doc?.getText() ?? new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+    } catch {
+      // Gone, or not readable: nothing of it is kept.
+      if (this.turns.get(key) === turn) this.forget(uri);
+      return;
+    }
+    // Forgotten or read again meanwhile: that counts, not this.
+    if (this.turns.get(key) !== turn) return;
     let facts = emptyFacts();
     try {
-      const text = doc?.getText() ?? new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
       if (path.endsWith('.mcfunction')) facts = factsOfFunction(text);
       if (lang) facts.lang = Object.keys(JSON.parse(text) as object);
       if (provider) Object.assign(facts, factsOfProvider(JSON.parse(text)));
@@ -113,7 +137,7 @@ export class ProjectIndex implements vscode.Disposable {
     if (id) facts[id.kind].push(id.id);
     // Its folder may have been removed while it was read.
     if (this.gone(uri)) return;
-    this.byFile.set(uri.toString(), facts);
+    this.byFile.set(key, facts);
     this.changedNow();
   }
 }

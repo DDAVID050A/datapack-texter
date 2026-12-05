@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -527,7 +527,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "check": "tsc --noEmit",
-    "test": "esbuild test/text.test.ts test/detect.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts --bundle --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js",
+    "test": "esbuild test/text.test.ts test/detect.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts test/fixes.test.ts --bundle --alias:vscode=./test/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs dist/test/fixes.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js",
     "update-definitions": "node tools/update-definitions.mjs",
     "vscode:prepublish": "npm run build",
     "package": "vsce package --no-dependencies"

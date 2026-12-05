@@ -10,6 +10,8 @@ import { maximizeDelay, type Maximizer } from '../text/maximize.ts';
 import { shortcuts } from '../text/panel.ts';
 import { textStrings } from '../text/strings.ts';
 import { editorColumn } from '../editorTabs.ts';
+import { follow } from '../text/follow.ts';
+import { editJson } from './jsonEdit.ts';
 
 /*
  * A calculator edits either
@@ -330,26 +332,7 @@ export class CalculatorEditorProvider {
   /** Follows the line through edits, as the text component editor follows its component. */
   private follow(t: CommandTarget, changes: readonly vscode.TextDocumentContentChangeEvent[]) {
     if (t.start === undefined || !changes.length) return;
-    let start = t.start;
-    const end = start + t.lineText.length;
-    for (const c of changes) {
-      if (t.deleted) {
-        // Put back, by undo for example.
-        const { at, inside } = t.deleted;
-        if (c.rangeOffset === at && c.text.startsWith(t.lineText, inside)) {
-          t.deleted = undefined;
-          start = at + inside;
-        }
-        continue;
-      }
-      if (c.text === '' && end > start && c.rangeOffset <= t.start && c.rangeOffset + c.rangeLength >= end) {
-        t.deleted = { at: c.rangeOffset, inside: t.start - c.rangeOffset };
-        continue;
-      }
-      // Before the line, or new lines put in right at its start.
-      if (c.rangeOffset + c.rangeLength <= t.start && (c.rangeOffset < t.start || /\n$/.test(c.text))) start += c.text.length - c.rangeLength;
-    }
-    t.start = start;
+    ({ start: t.start, deleted: t.deleted } = follow(t.start, t.lineText, changes, t.deleted, true));
   }
 
   /** The underlying file changed (typed in the text editor, git, …). */
@@ -417,9 +400,14 @@ export class CalculatorEditorProvider {
   private async writeJson(uri: vscode.Uri, json: unknown) {
     const td = await vscode.workspace.openTextDocument(uri);
     const old = td.getText();
-    let text = JSON.stringify(json, null, this.indentOf(old));
-    if (old.endsWith('\n') || !old.length) text += '\n';
-    if (td.eol === vscode.EndOfLine.CRLF) text = text.replace(/\r?\n/g, '\r\n');
+    const eol = td.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
+    // Only what changed, so that comments and trailing commas stay; the whole file when it cannot be read.
+    let text = editJson(old, json, this.indentOf(old), eol);
+    if (text === undefined) {
+      text = JSON.stringify(json, null, this.indentOf(old));
+      if (old.endsWith('\n') || !old.length) text += '\n';
+      text = text.replace(/\r?\n/g, eol);
+    }
     if (text !== old) {
       const edit = new vscode.WorkspaceEdit();
       edit.replace(uri, new vscode.Range(td.positionAt(0), td.positionAt(old.length)), text);

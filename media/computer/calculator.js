@@ -456,6 +456,10 @@
    * Generic TextER-style dialog.
    * fields: html; read(form) → value | throws Error(message)
    */
+  /** Texts of the text component editor, so that the dialogs read the same. */
+  const TS = window.STRINGS || {};
+  const TF = TS.fields || {};
+
   function dialog({ title, body, read, editing, onDone, wide, setup }) {
     closePopup();
     const d = dlg();
@@ -465,9 +469,9 @@
       ${body}
       <p class="problem" hidden></p>
       <div class="buttons">
-        ${editing ? '<button type="button" class="secondary remove">Remove</button>' : ''}
-        <button type="button" class="secondary cancel">Cancel</button>
-        <button type="submit" class="primary">${editing ? 'Save' : 'Insert'}</button>
+        ${editing ? `<button type="button" class="secondary remove">${esc(TS.remove || 'Delete')}</button>` : ''}
+        <button type="button" class="secondary cancel">${esc(TS.cancel || 'Cancel')}</button>
+        <button type="submit" class="primary">${esc(editing ? TS.apply || 'Apply' : TS.insert || 'Insert')}</button>
       </div></form>`;
     const form = d.querySelector('form');
     const prob = d.querySelector('.problem');
@@ -592,8 +596,7 @@
       mark();
     };
     input.setAttribute('autocomplete', 'off');
-    input.addEventListener('focus', open);
-    input.addEventListener('click', () => { if (!pop) open(); });
+    input.addEventListener('keydown', (e) => { if (e.key === ' ' && e.ctrlKey) { e.preventDefault(); open(); } });
     input.addEventListener('input', (e) => { if (e.isTrusted) open(); });
     input.addEventListener('blur', () => setTimeout(close, 100));
     input.addEventListener('keydown', (e) => {
@@ -610,17 +613,15 @@
     v = v || {};
     dialog({
       title: 'Storage', editing: !!v.type, onDone: done,
-      body: `<div class="columns">
-          ${field(tr('w.storage'), `<input type="text" name="storage" value="${esc(v.storage || '')}" placeholder="namespace:id">`, '', true)}
-          ${field(tr('w.path'), `<input type="text" name="path" value="${esc(v.path || '')}" placeholder="path.to.value">`, '', true)}
-        </div>` +
+      body: field(TF.storage || tr('w.storage'), `<input type="text" name="storage" value="${esc(v.storage || '')}" placeholder="namespace:name">`, '', true) +
+        field(TF.path || tr('w.path'), `<input type="text" name="path" value="${esc(v.path || '')}" placeholder="Items[0].count">`, '', true) +
         field(tr('w.fallbackStorage'), `<input type="text" name="fallback" value="${esc(v.fallback !== undefined ? E.print(v.fallback) : '')}" placeholder="${tr('w.fallbackPh')}">`),
       setup: (f) => {
         autocomplete(f.storage, () => facts().storages.map((s) => ({ v: s })));
         autocomplete(f.path, () => (facts().storagePaths[f.storage.value.trim()] || []).map((p) => ({ v: p })));
       },
       read: (f) => {
-        const o = { type: C.T('storage'), storage: need(f.storage.value, tr('w.storage')), path: need(f.path.value, tr('w.path')) };
+        const o = { type: C.T('storage'), storage: need(f.storage.value, TF.storage || tr('w.storage')), path: need(f.path.value, TF.path || tr('w.path')) };
         const fb = parseFallback(f.fallback.value);
         if (fb !== undefined) o.fallback = fb;
         return o;
@@ -638,8 +639,8 @@
     dialog({
       title: 'Score', editing: !!v.type, onDone: done,
       body: `<div class="columns">
-          ${field(tr('w.holder'), `<input type="text" name="holder" value="${esc(holder)}" placeholder="this">`, '', true)}
-          ${field(tr('w.objective'), `<input type="text" name="score" value="${esc(v.score || '')}" placeholder="objective">`, '', true)}
+          ${field(TF.holder || tr('w.holder'), `<input type="text" name="holder" value="${esc(holder)}" placeholder="@s">`, '', true)}
+          ${field(TF.objective || tr('w.objective'), `<input type="text" name="score" value="${esc(v.score || '')}">`, '', true)}
         </div>` +
         field(tr('w.fallbackScore'), `<input type="text" name="fallback" value="${esc(v.fallback !== undefined ? E.print(v.fallback) : '')}" placeholder="${tr('w.fallbackPh')}">`) +
         `<p class="note">${tr('w.scoreNote')}${S.kind === 'float' ? tr('w.scoreNoteFloat') : ''}</p>`,

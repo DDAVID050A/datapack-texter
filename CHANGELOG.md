@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4
+
+- The Score and Storage dialogs of the calculator look like those of the text component editor: the same labels (Score holder, Objective, Storage ID, NBT path), hints, widths and buttons (Cancel, Insert, Apply, Delete), with Storage's fields one under another. Suggestions show while you write, not as soon as a field is entered (Ctrl+Space shows them).
+
 ## 1.1.3
 
 - The calculator follows its compute command as the text component editor follows its text: when lines are added or removed above it, it stays on it and its title shows the new line. When the command is deleted or can no longer be read, what is written stays, read-only, and it never takes another command for it; undoing the deletion or fixing the line lets you go on. Saving is refused while the command is gone.

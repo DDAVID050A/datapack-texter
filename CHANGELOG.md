@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+- Text component editor tabs no longer come back after VS Code is restarted, so no empty editor or window shows up. Save before quitting: unsaved changes in it are not kept.
+
 ## 1.1.4
 
 - The Score and Storage dialogs of the calculator look like those of the text component editor: the same labels (Score holder, Objective, Storage ID, NBT path), hints, widths and buttons (Cancel, Insert, Apply, Delete), with Storage's fields one under another. Suggestions show while you write, not as soon as a field is entered (Ctrl+Space shows them).

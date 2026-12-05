@@ -4,7 +4,7 @@ import { detect, fileKind, type Found } from './detect.ts';
 import { maximizeDelay, type Maximizer } from './maximize.ts';
 import type { ProjectIndex } from './projectIndex.ts';
 import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
-import type { OutputLines, Place } from './protocol.ts';
+import type { OutputLines } from './protocol.ts';
 import { Sprites } from './sprites.ts';
 import { onDidChangeLanguage, t } from '../l10n.ts';
 import { Completer } from './completer.ts';
@@ -67,7 +67,7 @@ class TextFeature implements vscode.Disposable {
       vscode.commands.registerCommand('datapackTexter.addTextComponent', () => this.pick()),
       // Pages are written in the language when they load.
       onDidChangeLanguage(() => { for (const panel of this.panels) panel.relocalize(); }),
-      vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { deserializeWebviewPanel: (panel, state) => this.restore(panel, state) }),
+      closeRestoredTabs(),
       vscode.languages.registerDefinitionProvider(SELECTOR, { provideDefinition: (d, p) => this.definitionAsked(d, p) }),
       vscode.workspace.registerTextDocumentContentProvider(SCHEME, { provideTextDocumentContent: uri => this.preview(uri) }),
       vscode.window.tabGroups.onDidChangeTabs(e => { for (const tab of e.opened) void this.clicked(tab); }),
@@ -183,34 +183,6 @@ class TextFeature implements vscode.Disposable {
       ? t('Ctrl+click or Ctrl+Alt+click to edit this text like a document.')
       : t('This text component has a syntax error, so it cannot be opened in the editor.');
     return new vscode.Hover(text, new vscode.Range(doc.positionAt(found.start), doc.positionAt(found.end)));
-  }
-
-  /** Brings back a tab that was open when VS Code was closed; one whose component is gone is closed. */
-  private async restore(panel: vscode.WebviewPanel, state: unknown) {
-    const place = state as Partial<Place> | undefined;
-    try {
-      if (!place || typeof place.uri !== 'string' || typeof place.start !== 'number') throw new Error('nothing kept');
-      const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(place.uri));
-      // The file may have changed while VS Code was closed.
-      const content = doc.getText();
-      const all = this.find(doc).filter(f => f.runs && f.label === place.label);
-      const nearest = (list: Found[]) => list.sort((a, b) => Math.abs(a.start - place.start!) - Math.abs(b.start - place.start!))[0];
-      // Known by its text; tabs of older versions kept only the spot.
-      const same = typeof place.text === 'string'
-        ? nearest(all.filter(f => content.slice(f.start, f.end) === place.text))
-        : all.find(f => f.start === place.start);
-      const draft = typeof place.draft === 'string' ? place.draft : undefined;
-      const found = same ?? all.find(f => f.start === place.start) ?? nearest(all);
-      if (!found) throw new Error('component gone');
-      const text = new TextPanel(this.extensionUri, d => this.find(d), this.versions, this.outputLines, this.spriteSource, this.completer, panel.viewColumn ?? vscode.ViewColumn.Active, panel);
-      this.panels.push(text);
-      text.onDidDispose(() => { this.panels = this.panels.filter(p => p !== text); });
-      // Unsaved changes are never put on a component that may be another one.
-      text.open(doc, found, draft, !same && draft !== undefined);
-    } catch (e) {
-      console.error(e);
-      panel.dispose();
-    }
   }
 
   /** One after the other, so that the second already finds the window of the first. */
@@ -345,4 +317,13 @@ function lineRanges(doc: vscode.TextDocument, found: Found): vscode.Range[] {
     if (to > from) ranges.push(new vscode.Range(n, from, n, to));
   }
   return ranges;
+}
+
+/**
+ * Tabs of the editor do not come back after a restart. VS Code keeps a webview tab only while something
+ * can bring it back; without that, the window the tab was in would come back empty. So it is brought back
+ * and closed at once, and its window goes with it.
+ */
+function closeRestoredTabs(): vscode.Disposable {
+  return vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { deserializeWebviewPanel: async panel => panel.dispose() });
 }

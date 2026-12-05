@@ -65,7 +65,7 @@ For Minecraft 26.3 and later: **`context_float_provider`** / **`context_int_prov
 - `/compute`: only the provider (and the scale) is replaced when saving; `execute … run compute …` works too. Broken `compute` lines are underlined in red.
 - Macros such as `$(base) * 2` are written as they are and count as 0 in the result. They are allowed only on lines starting with `$`, which is added or removed when saving.
 - Find and replace work as in the text component editor (Ctrl+F, Ctrl+H, match case, whole word, regular expressions, in selection); a capsule counts as one thing that is not text. Save, undo, redo and the find keys follow `datapackTexter.shortcuts.*`.
-- As in the text component editor, changes are written only with Ctrl+S, closing with unsaved changes asks first, and an open calculator comes back with its unsaved changes after a restart.
+- As in the text component editor, changes are written only with Ctrl+S and closing with unsaved changes asks first. Unlike the text component editor, whose tabs do not come back after a restart, an open calculator comes back with its unsaved changes.
 
 The calculator was the extension Datapack ComputER, which is now part of Datapack TextER. Its settings (`datapackComputer.*`) are still read until the new ones are set; uninstall Datapack ComputER, or both do everything twice.
 
@@ -188,7 +188,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼 편집합
 - `/compute`: 저장하면 provider(와 scale)만 바뀝니다. `execute … run compute …`도 됩니다. 틀린 `compute` 줄에는 빨간 밑줄이 생깁니다.
 - `$(base) * 2` 같은 매크로는 그대로 쓰고, 결과값에서는 0으로 봅니다. `$`로 시작하는 줄에서만 쓸 수 있으며, 저장할 때 `$`를 붙이거나 뗍니다.
 - 텍스트 컴포넌트 편집 창과 같은 찾기/바꾸기를 씁니다(Ctrl+F, Ctrl+H, 대소문자 구분, 단어 단위, 정규식, 선택 영역에서). 캡슐은 글자가 아닌 한 덩어리로 봅니다. 저장, 실행 취소, 다시 실행, 찾기 단축키는 `datapackTexter.shortcuts.*`를 따릅니다.
-- 텍스트 컴포넌트 편집 창처럼 Ctrl+S를 눌러야 저장되고, 저장하지 않고 닫으면 먼저 묻고, 열려 있던 계산기는 다시 시작한 뒤 저장하지 않은 내용과 함께 돌아옵니다.
+- 텍스트 컴포넌트 편집 창처럼 Ctrl+S를 눌러야 저장되고, 저장하지 않고 닫으면 먼저 묻습니다. 다시 시작하면 돌아오지 않는 텍스트 컴포넌트 편집 창과 달리, 열려 있던 계산기는 저장하지 않은 내용과 함께 돌아옵니다.
 
 계산기는 원래 Datapack ComputER라는 확장이었고, 이제 Datapack TextER에 들어 있습니다. 새 설정을 정하기 전까지는 예전 설정(`datapackComputer.*`)도 읽습니다. 같은 기능이 두 번씩 동작하지 않도록 Datapack ComputER는 제거하세요.
 

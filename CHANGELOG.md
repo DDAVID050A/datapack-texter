@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.6
+
+- Copying from the text component editor puts each capsule (Score, Selector, …) into the plain text as the component it stands for, such as `{"score":{"name":"@s","objective":"o"}}`, instead of leaving it out with two spaces where it was. Pasting into the editor still gives the capsule back.
+
 ## 1.1.5
 
 - Text component editor tabs no longer come back after VS Code is restarted, so no empty editor or window shows up. Save before quitting: unsaved changes in it are not kept.

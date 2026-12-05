@@ -266,5 +266,6 @@ export const pasteProps: Pick<EditorProps, 'clipboardTextParser' | 'clipboardTex
   // Keeps leading spaces and turns each pasted line into one line here.
   clipboardTextParser: (text, $context) => new Slice(Fragment.from(
     text.split(/\r\n?|\n/).map(l => schema.node('paragraph', null, l ? [schema.text(l, $context.marks())] : []))), 1, 1),
-  clipboardTextSerializer: slice => slice.content.textBetween(0, slice.content.size, '\n', n => n.textContent),
+  // A chip is copied as the component it stands for, not left out between the spaces around it.
+  clipboardTextSerializer: slice => slice.content.textBetween(0, slice.content.size, '\n', n => (n.type.name === 'atom' ? `{${n.attrs.source}}` : n.textContent)),
 };

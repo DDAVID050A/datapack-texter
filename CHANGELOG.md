@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.7
+
+- Pasting a copied capsule in the text component editor no longer adds `{"text":"  "}` after it. The Windows clipboard puts line breaks around what was copied, and they came in as two spaces.
+
 ## 1.1.6
 
 - Copying from the text component editor puts each capsule (Score, Selector, …) into the plain text as the component it stands for, such as `{"score":{"name":"@s","objective":"o"}}`, instead of leaving it out with two spaces where it was. Pasting into the editor still gives the capsule back.

@@ -117,6 +117,25 @@ t('any two values with no operator between them multiply', () => {
   assert.strictEqual(v('2 (3)'), 6); // before a bracket a space has always been allowed
 });
 
+t('tan, csc, sec and cot are written with sin and cos', () => {
+  const C = require('../../media/computer/core.js');
+  const v = (s) => C.simulate(P(s), 'float').value;
+  const sin = (x) => ({ type: 'minecraft:sin', input: x }), cos = (x) => ({ type: 'minecraft:cos', input: x });
+  const div = (left, right) => ({ type: 'minecraft:div', left, right });
+  assert.deepStrictEqual(P('tan(2)'), div(sin(2), cos(2)));
+  assert.deepStrictEqual(P('cot(2)'), div(cos(2), sin(2)));
+  assert.deepStrictEqual(P('sec(2)'), div(1, cos(2)));
+  assert.deepStrictEqual(P('csc(2)'), div(1, sin(2)));
+  assert.deepStrictEqual(P('tan(1+1)'), div(sin({ type: 'minecraft:add', inputs: [1, 1] }), cos({ type: 'minecraft:add', inputs: [1, 1] })));
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-5, `${a} vs ${b}`);
+  near(v('tan(0.5)'), Math.tan(0.5));
+  near(v('cot(0.5)'), 1 / Math.tan(0.5));
+  near(v('sec(0.5)'), 1 / Math.cos(0.5));
+  near(v('csc(0.5)'), 1 / Math.sin(0.5));
+  near(v('2tan(0.5)'), 2 * Math.tan(0.5)); // and in products, as other functions
+  assert.ok(/1/.test(String((() => { try { P('tan(1, 2)'); } catch (e) { return e.message; } })())));
+});
+
 t('functions and game data', () => {
   assert.deepStrictEqual(P('score(this, luck, 3)'), { type: 'minecraft:score', target: 'this', score: 'luck', fallback: 3 });
   assert.deepStrictEqual(P('score("Steve", kills)').target, { type: 'minecraft:fixed', name: 'Steve' });

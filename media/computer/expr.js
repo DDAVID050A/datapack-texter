@@ -272,6 +272,15 @@
         return V({ type: T(AGG[name]), inputs: a.map(value) }, pos);
       }
       if (BIN[name]) { need(2); return V({ type: T(BIN[name]), left: value(a[0]), right: value(a[1]) }, pos); }
+      // Providers have no tan, csc, sec or cot: they are written with sin and cos.
+      //   tan(x) = sin(x)/cos(x),  cot(x) = cos(x)/sin(x),  sec(x) = 1/cos(x),  csc(x) = 1/sin(x)
+      const trig = { tan: ['sin', 'cos'], cot: ['cos', 'sin'], sec: [null, 'cos'], csc: [null, 'sin'] }[name];
+      if (trig) {
+        need(1);
+        const x = value(a[0]);
+        const of = (f) => (f ? { type: T(f), input: JSON.parse(JSON.stringify(x)) } : 1);
+        return V({ type: T('div'), left: of(trig[0]), right: of(trig[1]) }, pos);
+      }
       switch (name) {
         case 'pow': need(2); return V({ type: T('pow'), base: value(a[0]), exponent: value(a[1]) }, pos);
         case 'rand': need(2); return V({ type: T('uniform'), min: value(a[0]), max: value(a[1]) }, pos);

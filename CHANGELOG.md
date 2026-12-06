@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.4
+
+- The calculator takes `tan`, `cot`, `sec` and `csc`, which providers do not have, and writes them with `sin` and `cos`: `tan(x)` is written as `sin(x) / cos(x)`, `cot(x)` as `cos(x) / sin(x)`, `sec(x)` as `1 / cos(x)` and `csc(x)` as `1 / sin(x)`.
+
 ## 1.3.3
 
 - In the calculator, any two values with no operator between them multiply: numbers, pills, functions, constants and brackets, on either side. `2[Storage]`, `[Storage]2`, `[Storage]sin(1)`, `sin(1)[Storage]`, `[Storage](1+2)`, `(1+2)[Storage]` and `sqrt(4)3` are all products, which bind tighter than `*` and `/`. With a space between them an operator is still needed, except before `(`.

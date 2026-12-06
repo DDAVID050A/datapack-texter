@@ -189,10 +189,15 @@
      * multiplies, and binds tighter than * and /.
      *   5(2) = 5*2,  (5)(2) = 5*2,  8/2(2) = 8/(2*2) = 2,  8/2(2)(2) = 8/(2*2*2) = 1
      *   5sin(5) = 5*sin(5),  2sqrt(2) = 2*sqrt(2),  2pi = 2*pi,  8/2sqrt(4) = 8/(2*sqrt(4)) = 2
+     * Two pills (game data written as JSON) with nothing between them multiply as well: [Score][Storage].
      */
+    const pill = (t) => !!t && (t.t === 'json' || t.t === 'str');
     const against = (o = 0) => {
       const t = peek(o);
-      if (t.t !== 'id' || t.pos !== toks[p + o - 1].end) return false;
+      const before = toks[p + o - 1];
+      if (!before || t.pos !== before.end) return false;
+      if (pill(t) && pill(before)) return true;
+      if (t.t !== 'id') return false;
       return isOp('(', o + 1) || Object.prototype.hasOwnProperty.call(CONSTS, t.v);
     };
     function implicit() {
@@ -339,7 +344,9 @@
 
     const r = expr();
     const t = peek();
-    if (t.t !== 'eof') throw new ParseError(t.t === 'op' && t.v === ')' ? tr('p.strayParen') : tr('p.needOperator', t.v), t.pos);
+    // A pill is named by its JSON, shortened, rather than as an object.
+    const shown = t.t === 'json' ? (JSON.stringify(t.v).length > 40 ? JSON.stringify(t.v).slice(0, 39) + '…' : JSON.stringify(t.v)) : t.v;
+    if (t.t !== 'eof') throw new ParseError(t.t === 'op' && t.v === ')' ? tr('p.strayParen') : tr('p.needOperator', shown), t.pos);
     return value(r);
   }
 

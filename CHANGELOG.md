@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- In the calculator, two pills (Score, Storage, references, …) with nothing between them multiply, as `5(2)` and `5sin(5)` do: [Storage][Storage] is `[Storage] * [Storage]`. A message about a missing operator names a pill by its JSON instead of "[object Object]".
+
 ## 1.3.0
 
 - The top of the item component editor shows the item as the game does in the inventory: its picture in a slot with its name below. With the mouse over it, the slot lights up and the tooltip appears as in the game, beside the mouse: drawn with the tooltip sprites of the game (and those of `tooltip_style`), with colours, shadows, bold, italic, underlined, strikethrough and obfuscated text. It has every line the game shows: enchantments, attribute modifiers (with the default ones of the item, and the attack of the player added for weapons), potion effects, trims, banner patterns, dyes, lore, book authors, rocket flights and explosions, crossbow projectiles, container contents, instruments, music, pot sherds, Unbreakable, and the blocks it can break or be placed on. Its text is in the font of VS Code, or in the font of Minecraft with `datapackTexter.items.tooltipFont`. An item whose tooltip the game hides (`tooltip_display`, `hide_tooltip`) shows none.

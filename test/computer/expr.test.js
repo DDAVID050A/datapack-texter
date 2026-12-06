@@ -72,6 +72,20 @@ t('a number right against a function or a constant multiplies', () => {
   rt(P('5sin(5)'));
 });
 
+t('two pills with nothing between them multiply', () => {
+  const score = '{"type":"minecraft:score","target":"this","score":"luck"}';
+  const storage = '{"type":"minecraft:storage","storage":"a:b","path":"x"}';
+  assert.deepStrictEqual(P(score + storage), { type: 'minecraft:mul', inputs: [JSON.parse(score), JSON.parse(storage)] });
+  assert.deepStrictEqual(P(score + storage + score).inputs.length, 3);
+  // References are pills too; like 8/2(2), the product binds tighter than / and *.
+  assert.deepStrictEqual(P('"my:a""my:b"'), { type: 'minecraft:mul', inputs: ['my:a', 'my:b'] });
+  assert.deepStrictEqual(P('8/"my:a""my:b"'), { type: 'minecraft:div', left: 8, right: { type: 'minecraft:mul', inputs: ['my:a', 'my:b'] } });
+  // With something between them, it is not a product.
+  assert.throws(() => P(score + ' ' + storage));
+  assert.deepStrictEqual(P(score + '+' + storage).type, 'minecraft:add');
+  assert.ok(E.same(P(score + storage), P(score + '*' + storage)));
+});
+
 t('functions and game data', () => {
   assert.deepStrictEqual(P('score(this, luck, 3)'), { type: 'minecraft:score', target: 'this', score: 'luck', fallback: 3 });
   assert.deepStrictEqual(P('score("Steve", kills)').target, { type: 'minecraft:fixed', name: 'Steve' });

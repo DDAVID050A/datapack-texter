@@ -1,0 +1,123 @@
+// The files of the game and of the resource packs of the workspace, for drawing items.
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import { Jar } from '../../text/jar.ts';
+import { gameFolder } from '../../text/sprites.ts';
+import { language } from '../../l10n.ts';
+import type { Assets } from '../core/look.ts';
+
+/** What the page needs to draw a texture. */
+export type { TextureData } from '../webview/protocol.ts';
+import type { TextureData } from '../webview/protocol.ts';
+
+const MOST = 4_000_000;
+/** Only files under `assets/`, with names the game allows: nothing else can be asked for. */
+const SAFE = /^assets\/[a-z0-9_.-]+\/[a-z0-9_./-]+$/;
+const safe = (p: string) => SAFE.test(p) && !p.split('/').includes('..');
+
+export class GameAssets implements Assets {
+	private files = new Map<string, Promise<Buffer | undefined>>();
+	private textures = new Map<string, Promise<TextureData | undefined>>();
+	private langs?: Promise<Record<string, string>>;
+
+	private constructor(readonly version: string, private readonly jar: Jar | undefined, private readonly roots: string[]) {}
+
+	/** For a version of the game; `installed` is false when that version is not installed. */
+	static async open(version: string): Promise<GameAssets> {
+		const [jar, roots] = await Promise.all([openJar(version), packRoots()]);
+		return new GameAssets(version, jar, roots);
+	}
+	get installed() { return !!this.jar; }
+
+	close() { void this.jar?.close(); }
+
+	private read(p: string): Promise<Buffer | undefined> {
+		if (!safe(p)) return Promise.resolve(undefined);
+		let f = this.files.get(p);
+		if (!f) { f = this.load(p); this.files.set(p, f); }
+		return f;
+	}
+	private async load(p: string): Promise<Buffer | undefined> {
+		// The resource packs of the workspace come first, as they would in the game.
+		for (const root of this.roots) {
+			try {
+				const file = path.join(root, ...p.split('/'));
+				const stat = await fs.stat(file);
+				if (stat.isFile() && stat.size <= MOST) return await fs.readFile(file);
+			} catch { /* not in this pack */ }
+		}
+		try { return await this.jar?.read(p); } catch { return undefined; }
+	}
+
+	async json(p: string): Promise<any> {
+		const b = await this.read(p);
+		if (!b) return undefined;
+		try { return JSON.parse(b.toString('utf8').replace(/^﻿/, '')); } catch { return undefined; }
+	}
+
+	texture(p: string): Promise<TextureData | undefined> {
+		let t = this.textures.get(p);
+		if (!t) { t = this.loadTexture(p); this.textures.set(p, t); }
+		return t;
+	}
+	private async loadTexture(p: string): Promise<TextureData | undefined> {
+		const png = await this.read(p);
+		// A PNG starts with its signature and the size in its first chunk.
+		if (!png || png.length < 24 || png.readUInt32BE(0) !== 0x89504e47 || png.toString('ascii', 12, 16) !== 'IHDR') return undefined;
+		const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+		if (!w || !h || w > 4096 || h > 8192) return undefined;
+		const meta = await this.json(p + '.mcmeta');
+		const scaling = meta?.gui?.scaling && typeof meta.gui.scaling === 'object' ? meta.gui.scaling : undefined;
+		return { uri: 'data:image/png;base64,' + png.toString('base64'), w, h, animated: !!meta?.animation, ...(scaling ? { scaling } : {}) };
+	}
+
+	lang(): Promise<Record<string, string>> {
+		this.langs ??= this.loadLang();
+		return this.langs;
+	}
+	private async loadLang(): Promise<Record<string, string>> {
+		const out: Record<string, string> = { ...(await this.json('assets/minecraft/lang/en_us.json') ?? {}) };
+		if (language() === 'ko') Object.assign(out, await koreanOf(this.version) ?? {}, await this.json('assets/minecraft/lang/ko_kr.json') ?? {});
+		return out;
+	}
+}
+
+/** The jar of a version, or of its latest pre-release or snapshot when only those are installed. */
+async function openJar(version: string): Promise<Jar | undefined> {
+	const folder = path.join(gameFolder(), 'versions');
+	const names = [version];
+	try {
+		const others = (await fs.readdir(folder)).filter((n) => n.startsWith(version + '-') && /-(pre|rc|snapshot)/.test(n)).sort().reverse();
+		names.push(...others);
+	} catch { /* no game */ }
+	for (const n of names) {
+		try { return await Jar.open(path.join(folder, n, n + '.jar')); } catch { /* not this one */ }
+	}
+	return undefined;
+}
+
+/** Folders of the workspace with a pack.mcmeta and an assets folder: resource packs. */
+async function packRoots(): Promise<string[]> {
+	const out: string[] = [];
+	for (const uri of await vscode.workspace.findFiles('**/pack.mcmeta', '**/node_modules/**', 200)) {
+		if (uri.scheme !== 'file') continue;
+		const root = path.dirname(uri.fsPath);
+		try { if ((await fs.stat(path.join(root, 'assets'))).isDirectory()) out.push(root); } catch { /* a datapack only */ }
+	}
+	return out;
+}
+
+/** Korean is not in the jar but among the assets the launcher downloads, by the index of the version. */
+async function koreanOf(version: string): Promise<Record<string, string> | undefined> {
+	try {
+		const game = gameFolder();
+		const meta = JSON.parse(await fs.readFile(path.join(game, 'versions', version, version + '.json'), 'utf8'));
+		const index = JSON.parse(await fs.readFile(path.join(game, 'assets', 'indexes', String(meta.assetIndex?.id ?? '') + '.json'), 'utf8'));
+		const hash = index.objects?.['minecraft/lang/ko_kr.json']?.hash;
+		if (typeof hash !== 'string' || !/^[0-9a-f]{40}$/.test(hash)) return undefined;
+		return JSON.parse(await fs.readFile(path.join(game, 'assets', 'objects', hash.slice(0, 2), hash), 'utf8'));
+	} catch {
+		return undefined;
+	}
+}

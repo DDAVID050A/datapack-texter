@@ -81,6 +81,8 @@ For Minecraft 1.20.5 to 26.4: the **item components** of items in your datapack 
 | Change the version | `MC x.y.z` in the status bar |
 
 - Items are found in `.mcfunction` files (`give`, `item replace … with`, the tool of `loot … mine/fish`, items inside SNBT such as `summon` and `data`, macros and line continuations) and in `data/**/*.json` (recipe results, advancement icons, `set_components`, villager trades, `components` of item predicates and more).
+- The top of the editor shows the item as the game does in the inventory: its picture, its name below it, and, with the mouse over it, its tooltip drawn as in the game, with every line it shows (enchantments, attribute modifiers, potion effects, trim, banner patterns, lore, …; none when the game hides it). The picture follows `item_model`, item definitions, tints, trims, banner patterns and the enchantment glint; blocks, chests, heads, banners and shields are drawn in 3D, and a texture that is not there is shown as the magenta and black squares of the game. Textures come from the installed game of the version of the editor and from the resource packs of the workspace.
+- The `container` component is shown in the window of its block (chest, shulker box, furnace, hopper, brewing stand, …) with the items in their slots. Double-click a slot to edit its item in a tab of its own; the changes go back into the container. Drag items between slots, copy them with Ctrl+C and Ctrl+V, and empty a slot with Delete.
 - Changes in the editor are written to the document at once, and the editor follows changes in the document. Ctrl+S in the editor saves the document; to undo, click into the document and press Ctrl+Z. Each item opens in its own tab; the `+` button opens another item of the open files, or a new one.
 - It opens like the text component editor and the calculator, and shares their window (`datapackTexter.items.openIn`). Its tabs do not come back after a restart.
 - Adding a component fills in its required values and the components it needs (`food` → `consumable`, `max_damage` → `damage`, …), and keeps conflicting ones apart (`max_stack_size` of items with durability). Values are checked: types, ranges, counts, choices, IDs of vanilla and of your workspace, and the components and values of the version, which comes from `pack.mcmeta`. Problems are shown in the editor and in the document, with quick fixes (Ctrl+.).
@@ -101,6 +103,7 @@ The item component editor was the extension Item ComponentER, which is now part 
 | `datapackTexter.calculator.samples` | Random samples used to preview random values, 50 to 20000 (2000 by default) |
 | `datapackTexter.items.openIn` | Open the item component editor in a new window or beside the text editor |
 | `datapackTexter.items.version` | The Minecraft version of the item component editor: auto (by default; from `pack.mcmeta`) or 1.20.5 to 26.4 |
+| `datapackTexter.items.tooltipFont` | The font of the tooltip of the item: the font of VS Code (by default) or the font of Minecraft, read from the installed game |
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | The item component links above items, completion (turn it off if it overlaps with Spyglass), documentation on hover, problems, and hints among them (all true by default) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
@@ -226,6 +229,8 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | 버전 바꾸기 | 상태 표시줄의 `MC x.y.z` |
 
 - `.mcfunction` 파일(`give`, `item replace … with`, `loot … mine/fish`의 도구, `summon`·`data` 등의 SNBT 안에 있는 아이템, 매크로와 줄 이어쓰기)과 `data/**/*.json`(조합법 결과, 발전 과제 아이콘, `set_components`, 주민 거래, 아이템 조건의 `components` 등)에서 아이템을 찾습니다.
+- 편집 창 맨 위에 게임 인벤토리에서 보이는 그대로 아이템을 보여 줍니다: 그림, 그 아래의 이름, 그림에 마우스를 올리면 게임에서 보이는 모든 줄이 들어간 게임 그대로의 툴팁(인챈트, 속성 수정자, 물약 효과, 갑옷 장식, 현수막 무늬, 설명 등; 게임에서 숨기면 나오지 않음). 그림은 `item_model`, 아이템 정의, 색조, 갑옷 장식, 현수막 무늬, 인챈트 반짝임을 따르고, 블록·상자·머리·현수막·방패는 입체로 그립니다. 없는 텍스처는 게임처럼 자홍색과 검은색 격자로 보입니다. 텍스처는 편집 창 버전의 설치된 게임과 작업 영역의 리소스 팩에서 읽습니다.
+- `container` 컴포넌트는 그 블록의 창(상자, 셜커 상자, 화로, 호퍼, 양조기 등)에 아이템이 칸마다 들어간 모습으로 보입니다. 칸을 더블 클릭하면 그 칸의 아이템을 새 탭에서 편집하고, 바꾼 내용은 컨테이너로 돌아갑니다. 아이템을 끌어 다른 칸으로 옮기거나 Ctrl+C와 Ctrl+V로 복사하고, Delete 키로 칸을 비웁니다.
 - 편집 창에서 바꾼 내용은 문서에 바로 들어가고, 문서를 고치면 편집 창도 바뀝니다. 편집 창에서 Ctrl+S를 누르면 문서가 저장되고, 실행 취소는 문서 쪽을 클릭한 뒤 Ctrl+Z를 누르세요. 아이템마다 탭으로 열리며, `+` 버튼으로 열린 파일의 다른 아이템이나 새 아이템을 엽니다.
 - 텍스트 컴포넌트 편집 창·계산기처럼 열리고 그 창을 함께 씁니다(`datapackTexter.items.openIn`). 다시 시작하면 탭이 돌아오지 않습니다.
 - 컴포넌트를 추가하면 필수 값과 함께 필요한 컴포넌트(`food` → `consumable`, `max_damage` → `damage` 등)를 채우고, 충돌하는 것(내구도가 있는 아이템의 `max_stack_size`)을 맞춥니다. 형식, 범위, 개수, 선택지, 바닐라와 작업 영역의 ID, 그리고 `pack.mcmeta`에서 읽은 버전의 컴포넌트와 값을 검사합니다. 문제는 편집 창과 문서에 표시되고 빠른 수정(Ctrl+.)으로 고칠 수 있습니다.
@@ -246,6 +251,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | `datapackTexter.calculator.samples` | 랜덤 값을 미리 볼 때 쓰는 샘플 수, 50~20000 (기본값 2000) |
 | `datapackTexter.items.openIn` | 아이템 컴포넌트 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.items.version` | 아이템 컴포넌트 편집 창의 마인크래프트 버전: auto(기본값; `pack.mcmeta`에서 읽음) 또는 1.20.5~26.4 |
+| `datapackTexter.items.tooltipFont` | 아이템 툴팁의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴 |
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | 아이템 위의 컴포넌트 편집 링크, 자동 완성(Spyglass와 겹치면 끄기), 호버 설명, 문제 표시, 그중 안내 표시 (모두 기본값 true) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |

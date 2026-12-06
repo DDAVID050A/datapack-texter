@@ -8,6 +8,10 @@ import { clone, equal, get, set, type Obj, type Path, type Val } from '../core/v
 import { combo, h, rich } from './dom.ts';
 import { form, rawInput, type FormHost } from './form.ts';
 import type { ItemState, ToExtension, ToWebview } from './protocol.ts';
+import { preview } from './look.ts';
+import { containerView } from './container.ts';
+import type { Look } from '../core/look.ts';
+import type { TextureData } from './protocol.ts';
 
 declare function acquireVsCodeApi(): { postMessage(m: ToExtension): void; getState(): any; setState(s: any): void };
 const vscode = acquireVsCodeApi();
@@ -17,7 +21,11 @@ let raw: RawData;
 let workspace: WorkspaceIds = {};
 let engine: Engine;
 let state: ItemState;
-const ui = { search: '', onlySuitable: true, output: 'give', showOutput: false, collapsed: new Set<string>(), rawCards: new Set<string>() };
+const ui = { search: '', onlySuitable: true, output: 'give', showOutput: false, collapsed: new Set<string>(), rawCards: new Set<string>(), treeCards: new Set<string>() };
+
+/** Answers of the extension about how items look, by the number of the question. */
+const asked = new Map<number, (a: { looks: (Look | null)[]; textures: Record<string, TextureData> }) => void>();
+let questions = 0;
 const $ = (sel: string) => document.querySelector(sel) as HTMLElement;
 
 function applyLanguage() {
@@ -102,6 +110,7 @@ function shape(key: string): string {
 function renderAll() {
 	const scroll = document.querySelector('#cards')?.scrollTop ?? 0;
 	$('#app').replaceChildren(
+		h('div', { id: 'look' }),
 		h('header', { id: 'top' }),
 		h('div', { id: 'banner' }),
 		h('div', { id: 'body' },
@@ -115,11 +124,20 @@ function renderAll() {
 		h('div', { id: 'toasts' }),
 	);
 	renderTop();
+	renderLook();
 	renderSide();
 	renderCards();
 	refreshIssues();
 	renderOutput();
 	$('#cards').scrollTop = scroll;
+}
+
+/** How the item looks in the game, as the extension last worked it out. */
+let look: Extract<ToWebview, { type: 'look' }> | undefined;
+function renderLook() {
+	const el = document.querySelector('#look');
+	if (!el) return;
+	el.replaceChildren(...(look ? [preview(look.look, look.textures, look.installed, look.version, look.font)] : []));
 }
 
 function renderTop() {
@@ -138,7 +156,7 @@ function renderTop() {
 			},
 		})
 		: h('span', { class: 'item-label' }, state.itemId ?? (state.predicate ? tr('item predicate') : state.label ?? tr('Item')));
-	const count = !state.bound ? h('input', { type: 'number', min: 1, max: 99, value: String(state.count), title: tr('Count'), 'aria-label': tr('Count'), class: 'count', oninput: (e: Event) => { const n = Math.round(Number((e.target as HTMLInputElement).value)); if (n >= 1 && n <= 99) { state = { ...state, count: n }; changed(); } } }) : undefined;
+	const count = !state.bound || state.nested ? h('input', { type: 'number', min: 1, max: 99, value: String(state.count), title: tr('Count'), 'aria-label': tr('Count'), class: 'count', oninput: (e: Event) => { const n = Math.round(Number((e.target as HTMLInputElement).value)); if (n >= 1 && n <= 99) { state = { ...state, count: n }; changed(); } } }) : undefined;
 	$('#top').replaceChildren(item, count ?? '', h('span', { class: 'grow' }), version,
 		state.bound ? h('button', { type: 'button', id: 'dirty', class: 'icon', hidden: !dirty, title: tr('Unsaved changes (Ctrl+S to save)'), 'aria-label': tr('Unsaved changes (Ctrl+S to save)'), onclick: save }, '●') : '',
 		state.file ? h('button', { type: 'button', class: 'link', title: tr('Show in document'), onclick: () => post({ type: 'reveal' }) }, state.file) : h('span', { class: 'hint' }, tr('New item')));
@@ -229,14 +247,28 @@ function card(key: string): HTMLElement {
 	const doc = engine.componentDoc(id);
 	const def = engine.data.defaults(state.itemId)?.[id];
 	const collapsed = ui.collapsed.has(key);
+	// The items of a container are shown in the window of its block, as in the game.
+	const asWindow = id === 'container' && !removal && !isRaw && !ui.treeCards.has(key);
 	const body = removal
 		? h('div', { class: 'hint' }, tr('Removes this component, which the item has by default.'))
-		: isRaw ? rawInput(host, [key], state.components[key]) : form(host, ref!, [key]);
+		: isRaw ? rawInput(host, [key], state.components[key])
+		: asWindow ? containerView(state.components[key], {
+			itemId: state.itemId,
+			snbt: state.format !== 'json',
+			title: look ? look.look.name.map((s) => s.text).join('') : short(state.itemId ?? ''),
+			font: look?.font ?? 'editor',
+			post,
+			set: (list) => applyOps([{ path: [key], value: list }]),
+			flush: () => send(),
+			looks: (items, gui) => new Promise((resolve) => { const n = ++questions; asked.set(n, resolve); post({ type: 'looks', id: n, items, gui }); }),
+		})
+		: form(host, ref!, [key]);
 	const tool = (text: string, title: string, onclick: () => void, cls = '') => h('button', { type: 'button', class: `tool ${cls}`, title, onclick }, text);
 	return h('article', { class: `card${removal ? ' removal' : ''}${collapsed ? ' collapsed' : ''}`, 'data-card': key },
 		h('div', { class: 'card-head' },
 			h('button', { type: 'button', class: 'icon fold', title: collapsed ? tr('Expand') : tr('Collapse'), 'aria-expanded': String(!collapsed), onclick: () => { if (collapsed) ui.collapsed.delete(key); else ui.collapsed.add(key); renderCard(key); } }, collapsed ? '▸' : '▾'),
 			h('div', { class: 'card-title' }, h('strong', {}, (removal ? tr('Remove: ') : '') + (i?.name ?? id)), h('code', {}, key)),
+			id === 'container' && !removal && ref && !isRaw ? tool(asWindow ? tr('Tree') : tr('Window'), asWindow ? tr('Edit as a tree') : tr('Show in the window of the block'), () => { if (asWindow) ui.treeCards.add(key); else ui.treeCards.delete(key); renderCard(key); }) : undefined,
 			!removal && ref ? tool(isRaw ? tr('Form') : tr('Raw'), isRaw ? tr('Edit as a form') : tr('Edit the raw value'), () => { if (isRaw) ui.rawCards.delete(key); else ui.rawCards.add(key); renderCard(key); }) : undefined,
 			!removal && def !== undefined && def !== null && !equal(def, state.components[key]) ? tool(tr('default'), tr('Reset to the default of {0}', short(state.itemId!)), () => applyOps([{ path: [key], value: clone(def) }])) : undefined,
 			tool('✕', tr('Remove component'), () => applyOps([{ path: [key] }]), 'danger')),
@@ -356,6 +388,16 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 	} else if (m.type === 'saved') {
 		document.querySelectorAll('.toast.saved').forEach((t) => t.remove());
 		toast([m.ok ? tr('Saved') : tr('The document could not be saved.')], 'saved');
+	} else if (m.type === 'looks') {
+		asked.get(m.id)?.(m);
+		asked.delete(m.id);
+	} else if (m.type === 'look') {
+		// The same look again changes nothing; drawing it anew would hide the tooltip under the mouse.
+		const same = look && JSON.stringify(look) === JSON.stringify(m);
+		look = m;
+		if (!same) renderLook();
+		// The window of a container is named like the item.
+		for (const t of document.querySelectorAll('.mc-window-title')) t.textContent = m.look.name.map((x) => x.text).join('');
 	} else if (m.type === 'ids') {
 		workspace = m.workspace;
 		if (engine) engine.data.workspace = workspace;

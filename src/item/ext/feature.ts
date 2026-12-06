@@ -22,7 +22,13 @@ const applyOps = (c: Obj, ops: FixOp[]) => ops.reduce((o, op) => set(o, op.path,
 export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Shared) {
 	const wb = new Workbench(ctx);
 	EditorPanel.maximizer = shared.maximizer;
-	ctx.subscriptions.push(onDidChangeLanguage(() => EditorPanel.relocalize()));
+	// Resource packs, the game folder or the language may have changed.
+	ctx.subscriptions.push(onDidChangeLanguage(() => { EditorPanel.forgetAssets(); EditorPanel.relocalize(); }), wb.onDidChange(() => EditorPanel.forgetAssets()),
+		vscode.workspace.onDidChangeConfiguration((e) => {
+			if (e.affectsConfiguration('datapackTexter.minecraftFolder')) EditorPanel.forgetAssets();
+			if (e.affectsConfiguration('datapackTexter.items.tooltipFont')) EditorPanel.relook();
+		}),
+		{ dispose: () => EditorPanel.forgetAssets() });
 	void askToRemoveItemComponenter();
 	const range = (d: vscode.TextDocument, s: number, e: number) => new vscode.Range(d.positionAt(s), d.positionAt(e));
 	const edit = (d: vscode.TextDocument, t: Target, components: Obj) => {

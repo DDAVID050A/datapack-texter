@@ -4,12 +4,12 @@ import * as vscode from 'vscode';
  * The settings of the item component editor, `datapackTexter.items.*`. Someone who set one in Item ComponentER,
  * which this editor came from, keeps that value until they set the new one.
  */
-export type ItemSetting = 'version' | 'openIn' | 'codeLens' | 'completion' | 'hover' | 'diagnostics' | 'hints';
+export type ItemSetting = 'version' | 'openIn' | 'codeLens' | 'completion' | 'hover' | 'diagnostics' | 'hints' | 'tooltipFont';
 
 /** Where each one was in Item ComponentER. */
 const OLD: Record<ItemSetting, string> = {
 	version: 'version', openIn: 'openLocation', codeLens: 'codeLens.enable', completion: 'completion.enable',
-	hover: 'hover.enable', diagnostics: 'diagnostics.enable', hints: 'diagnostics.hints',
+	hover: 'hover.enable', diagnostics: 'diagnostics.enable', hints: 'diagnostics.hints', tooltipFont: 'tooltipFont',
 };
 
 export const SECTION = 'datapackTexter.items';

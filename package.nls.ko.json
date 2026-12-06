@@ -66,5 +66,8 @@
   "cfg.items.completion": "함수(mcfunction)와 JSON 파일에서 아이템 컴포넌트를 자동 완성합니다. Spyglass와 겹치면 끄세요.",
   "cfg.items.hover": "아이템 컴포넌트 설명 호버를 표시합니다.",
   "cfg.items.diagnostics": "아이템 컴포넌트 문제를 표시합니다.",
-  "cfg.items.hints": "효과가 없을 수 있는 컴포넌트 등 아이템 컴포넌트 안내도 표시합니다."
+  "cfg.items.hints": "효과가 없을 수 있는 컴포넌트 등 아이템 컴포넌트 안내도 표시합니다.",
+  "cfg.items.tooltipFont": "아이템 컴포넌트 편집 창 맨 위에 있는 아이템 툴팁의 글꼴입니다.",
+  "cfg.items.tooltipFont.editor": "VS Code의 글꼴을 씁니다.",
+  "cfg.items.tooltipFont.minecraft": "설치된 게임에서 읽은 마인크래프트 글꼴을 씁니다."
 }

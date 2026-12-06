@@ -66,5 +66,8 @@
   "cfg.items.completion": "Complete item components in functions and JSON files. Turn it off if it overlaps with Spyglass.",
   "cfg.items.hover": "Show documentation of item components on hover.",
   "cfg.items.diagnostics": "Report problems of item components.",
-  "cfg.items.hints": "Also report hints about item components, such as ones that may have no effect."
+  "cfg.items.hints": "Also report hints about item components, such as ones that may have no effect.",
+  "cfg.items.tooltipFont": "The font of the tooltip of the item at the top of the item component editor.",
+  "cfg.items.tooltipFont.editor": "The font of VS Code.",
+  "cfg.items.tooltipFont.minecraft": "The font of Minecraft, read from the installed game."
 }

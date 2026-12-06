@@ -3,11 +3,14 @@ import { language, tr } from '../core/i18n.ts';
 import * as vscode from 'vscode';
 import type { ToExtension, ToWebview, ItemState } from '../webview/protocol.ts';
 import { targetAt, writeComponents, writeItem, type Target } from '../core/locate.ts';
-import { equal } from '../core/value.ts';
+import { equal, get, isObj, items as listOf, num, type Obj } from '../core/value.ts';
+import { short } from '../core/data.ts';
 import type { Workbench } from './context.ts';
 import { maximizeDelay, type Maximizer } from '../../text/maximize.ts';
 import { editorColumn } from '../../editorTabs.ts';
 import { itemSetting } from './settings.ts';
+import { GameAssets } from './assets.ts';
+import { look, texturesOf } from '../core/look.ts';
 
 export const VIEW_TYPE = 'datapackTexter.items';
 
@@ -87,7 +90,9 @@ export class EditorPanel {
 		return this.panel.active;
 	}
 
-	private constructor(readonly wb: Workbench, private doc?: vscode.TextDocument, target?: Target, show: Show = { viewColumn: doc ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active, preserveFocus: !!doc }, load = true) {
+	private constructor(readonly wb: Workbench, private doc?: vscode.TextDocument, target?: Target, show: Show = { viewColumn: doc ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active, preserveFocus: !!doc }, load = true, nest?: { parent: EditorPanel; slot: number }) {
+		this.parent = nest?.parent;
+		this.slot = nest?.slot ?? 0;
 		const media = this.media = vscode.Uri.joinPath(wb.ctx.extensionUri, 'dist');
 		this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, tr('Item Components'), show, {
 			enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media],
@@ -98,8 +103,11 @@ export class EditorPanel {
 		this.state = this.read(target);
 		const w = this.panel.webview;
 		w.onDidReceiveMessage((m: ToExtension) => void this.receive(m), undefined, this.subs);
+		this.parent?.children.add(this);
 		this.panel.onDidDispose(() => {
 			EditorPanel.panels.delete(this);
+			this.parent?.children.delete(this);
+			for (const c of [...this.children]) c.panel.dispose();
 			if (EditorPanel.last === this) EditorPanel.last = undefined;
 			this.subs.forEach((s) => s.dispose());
 		});
@@ -119,7 +127,7 @@ export class EditorPanel {
 		const w = this.panel.webview;
 		const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 		w.html = `<!DOCTYPE html><html lang="${language()}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource}; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src ${w.cspSource}; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="${w.asWebviewUri(vscode.Uri.joinPath(media, 'item.css'))}"></head>
 <body><div id="app"></div><script nonce="${nonce}" src="${w.asWebviewUri(vscode.Uri.joinPath(media, 'item.js'))}"></script></body></html>`;
@@ -127,17 +135,135 @@ export class EditorPanel {
 
 	private post(m: ToWebview) { if (this.ready) void this.panel.webview.postMessage(m); }
 
+	/** The files of each version of the game, kept while nothing changes. */
+	private static assets = new Map<string, Promise<GameAssets>>();
+	/** Works out the looks of all editors again, after a setting changed. */
+	static relook() { for (const p of EditorPanel.panels) p.sendLook(); }
+	static forgetAssets() { for (const a of EditorPanel.assets.values()) void a.then((x) => x.close()); EditorPanel.assets.clear(); }
+	private lookTimer?: ReturnType<typeof setTimeout>;
+	private lookTurn = 0;
+	/** Works out how the item looks, soon after it changed, and tells the page. */
+	private sendLook() {
+		clearTimeout(this.lookTimer);
+		this.lookTimer = setTimeout(() => void this.lookNow(), 120);
+	}
+	private async lookNow() {
+		const turn = ++this.lookTurn;
+		const { version, itemId, components } = this.state;
+		if (!itemId || !this.ready) return;
+		let assets = EditorPanel.assets.get(version);
+		if (!assets) { assets = GameAssets.open(version); EditorPanel.assets.set(version, assets); }
+		try {
+			const a = await assets;
+			const l = await look(a, { itemId, components, defaults: this.wb.engine(version).data.defaults(itemId) });
+			const textures: Record<string, NonNullable<Awaited<ReturnType<GameAssets['texture']>>>> = {};
+			for (const p of texturesOf(l)) { const t = await a.texture(p); if (t) textures[p] = t; }
+			const font = itemSetting<string>('tooltipFont', 'editor', this.doc?.uri) === 'minecraft' ? 'minecraft' : 'editor';
+			if (turn === this.lookTurn) this.post({ type: 'look', look: l, textures, installed: a.installed, version, font });
+		} catch (e) {
+			console.error(e);
+		}
+	}
+
 	/** Documents are closed and reopened when their language changes or their tab is closed. */
 	private async reopen() {
 		const uri = this.doc!.uri;
 		try { this.doc = await vscode.workspace.openTextDocument(uri); this.refresh(); } catch { this.panel.dispose(); }
 	}
 
-	private versionInfo() {
+	// ---- items in the slots of a container --------------------------------------------------------
+
+	/** The editor whose container this item is in, and its slot. */
+	private parent?: EditorPanel;
+	private slot = 0;
+	private readonly children = new Set<EditorPanel>();
+	/** The editor of the item in the document, at the top of the containers. */
+	private root(): EditorPanel { return this.parent ? this.parent.root() : this; }
+	private static containerKey(c: Obj): string { return Object.keys(c).find((k) => short(k) === 'container') ?? 'minecraft:container'; }
+
+	/** The item of the slot, as the editor of the container has it now. */
+	private readSlot(): ItemState {
+		const p = this.parent!;
+		const v = this.versionInfo();
+		const list = listOf(p.state.components[EditorPanel.containerKey(p.state.components)]) ?? [];
+		const entry = list.find((e) => num(get(e, ['slot'])) === this.slot);
+		const item = isObj(entry) && isObj(entry.item) ? entry.item : undefined;
+		const file = tr('{0}, slot {1}', p.panel.title, this.slot);
+		if (!item) return { ...(this.state ?? { components: {}, count: 1 }), ...v, bound: true, nested: true, predicate: false, format: p.state.format, file, broken: tr('Slot {0} is empty now.', this.slot) };
+		const itemId = typeof item.id === 'string' ? item.id : undefined;
+		const title = `${short(itemId ?? 'air')} - ${tr('slot {0}', this.slot)}`;
+		if (this.panel && this.panel.title !== title) this.panel.title = title;
+		return { ...v, bound: true, nested: true, components: isObj(item.components) ? item.components : {}, itemId, count: num(item.count) ?? 1, predicate: false, format: p.state.format, file, canChangeItem: true };
+	}
+
+	/** The item of a slot changed in its editor: it goes into the container, and from there to the document. */
+	private applyChild(slot: number, item: { itemId?: string; components: Obj; count: number }) {
+		const key = EditorPanel.containerKey(this.state.components);
+		const list = [...(listOf(this.state.components[key]) ?? [])];
+		const i = list.findIndex((e) => num(get(e, ['slot'])) === slot);
+		const old: Obj = i >= 0 && isObj(list[i]) ? list[i] as Obj : { slot };
+		const next: Obj = { ...(isObj(old.item) ? old.item : {}), id: item.itemId ?? 'minecraft:stone', count: item.count };
+		if (Object.keys(item.components).length) next.components = item.components; else delete next.components;
+		const entry: Obj = { ...old, item: next };
+		if (i >= 0) list[i] = entry; else list.push(entry);
+		this.state = { ...this.state, components: { ...this.state.components, [key]: list } };
+		this.post({ type: 'state', state: this.state });
+		this.sendLook();
+		void this.commit();
+		for (const c of this.children) if (c.slot !== slot) c.parentChanged();
+	}
+	/** The editor of the container changed: the item of the slot may have too. */
+	private parentChanged() {
+		const next = this.readSlot();
+		if (equal(next as any, this.state as any)) return;
+		this.state = next;
+		this.post({ type: 'state', state: next });
+		this.sendLook();
+		for (const c of this.children) c.parentChanged();
+	}
+	/** Writes what this editor has: into the container it is in, or into the document. */
+	private async commit() {
+		if (this.parent) { this.parent.applyChild(this.slot, { itemId: this.state.itemId, components: this.state.components, count: this.state.count }); return; }
+		if (this.doc) {
+			this.queued = { components: this.state.components, itemId: this.state.itemId };
+			await this.flush();
+		}
+	}
+	private openSlot(slot: number) {
+		const open = [...this.children].find((c) => c.slot === slot);
+		if (open) { open.panel.reveal(undefined, false); return; }
+		const p = new EditorPanel(this.wb, undefined, undefined, { viewColumn: this.panel.viewColumn ?? vscode.ViewColumn.Active, preserveFocus: false }, true, { parent: this, slot });
+		p.inWindow = this.inWindow;
+	}
+
+	/** How the items of a container look, for the slots of its window. */
+	private async looksFor(id: number, list: { itemId?: string; components: Obj }[], gui?: string) {
+		const version = this.state.version;
+		let assets = EditorPanel.assets.get(version);
+		if (!assets) { assets = GameAssets.open(version); EditorPanel.assets.set(version, assets); }
+		try {
+			const a = await assets;
+			const textures: Record<string, NonNullable<Awaited<ReturnType<GameAssets['texture']>>>> = {};
+			const looks = await Promise.all(list.map(async (x) => {
+				if (!x.itemId) return null;
+				const l = await look(a, { itemId: x.itemId, components: x.components, defaults: this.wb.engine(version).data.defaults(x.itemId) });
+				for (const p of texturesOf(l)) { const t = await a.texture(p); if (t) textures[p] = t; }
+				return l;
+			}));
+			if (gui && /^assets\/minecraft\/textures\/gui\/container\/[a-z_0-9]+\.png$/.test(gui)) { const t = await a.texture(gui); if (t) textures[gui] = t; }
+			this.post({ type: 'looks', id, looks, textures });
+		} catch (e) {
+			console.error(e);
+		}
+	}
+
+	private versionInfo(): ReturnType<Workbench['version']> & { lang: ReturnType<typeof language> } {
+		if (this.parent && !this.versionOverride) return this.parent.versionInfo();
 		const v = { ...this.wb.version(this.doc?.uri), lang: language() };
 		return this.versionOverride ? { ...v, version: this.versionOverride, source: tr('selected in the editor') } : v;
 	}
 	private read(t?: Target): ItemState {
+		if (this.parent) return this.readSlot();
 		const v = this.versionInfo();
 		if (!this.doc) return { ...(this.state ?? { components: {}, itemId: 'minecraft:stick', count: 1 }), ...v, bound: false, predicate: false, format: 'command' };
 		const name = vscode.workspace.asRelativePath(this.doc.uri);
@@ -215,10 +341,10 @@ export class EditorPanel {
 		if (this.lost) this.queued = undefined;
 		const cur = this.state;
 		this.state = next;
-		if (!equal(next as any, cur as any)) this.post({ type: 'state', state: next });
+		if (!equal(next as any, cur as any)) { this.post({ type: 'state', state: next }); this.sendLook(); for (const c of this.children) c.parentChanged(); }
 	}
 
-	private postDirty() { this.post({ type: 'dirty', dirty: !!this.doc?.isDirty }); }
+	private postDirty() { this.post({ type: 'dirty', dirty: !!this.root().doc?.isDirty }); for (const c of this.children) c.postDirty(); }
 
 	/** Saves the document of the active editor (Ctrl+S outside of the webview's own fields). */
 	static saveActive() { ([...EditorPanel.panels].find((p) => p.panel.active) ?? EditorPanel.last)?.post({ type: 'save' }); }
@@ -226,6 +352,7 @@ export class EditorPanel {
 	private static last?: EditorPanel;
 
 	private async save() {
+		if (this.parent) { await this.root().save(); this.post({ type: 'saved', ok: !this.root().doc?.isDirty }); return; }
 		// Changes are written one after the other: wait for the last one
 		for (let i = 0; i < 100 && (this.applying || this.queued); i++) await new Promise((r) => setTimeout(r, 20));
 		if (!this.doc) return;
@@ -240,21 +367,28 @@ export class EditorPanel {
 				this.ready = true;
 				this.post({ type: 'init', raw: this.wb.raw, workspace: this.wb.workspaceIds, state: this.state });
 				this.postDirty();
+				this.sendLook();
 				break;
 			case 'save':
 				await this.save();
 				break;
 			case 'change':
 				this.state = { ...this.state, components: m.components, itemId: m.itemId, count: m.count };
-				if (this.doc) {
-					this.queued = { components: m.components, itemId: m.itemId };
-					await this.flush();
-				}
+				this.sendLook();
+				await this.commit();
+				for (const c of this.children) c.parentChanged();
+				break;
+			case 'looks':
+				await this.looksFor(m.id, m.items, m.gui);
+				break;
+			case 'openSlot':
+				this.openSlot(m.slot);
 				break;
 			case 'version':
 				this.versionOverride = m.version === 'auto' ? undefined : m.version;
 				this.state = { ...this.state, ...this.versionInfo() };
 				this.post({ type: 'state', state: this.state });
+				this.sendLook();
 				break;
 			case 'copy':
 				await vscode.env.clipboard.writeText(m.text);
@@ -270,6 +404,7 @@ export class EditorPanel {
 				break;
 			}
 			case 'reveal':
+				if (this.parent) { this.parent.panel.reveal(undefined, false); break; }
 				if (this.doc) {
 					const t = this.target();
 					const ed = await vscode.window.showTextDocument(this.doc, { viewColumn: vscode.window.visibleTextEditors.find((x) => x.document === this.doc)?.viewColumn ?? vscode.ViewColumn.One });

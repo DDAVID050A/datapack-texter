@@ -103,7 +103,7 @@ function rank(atlas: string): number {
   return at < 0 ? 3 : at;
 }
 
-function gameFolder(): string {
+export function gameFolder(): string {
   const set = vscode.workspace.getConfiguration('datapackTexter').get<unknown>('minecraftFolder');
   if (typeof set === 'string' && set.trim()) return set.trim();
   switch (process.platform) {

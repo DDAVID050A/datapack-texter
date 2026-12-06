@@ -2,6 +2,10 @@ import type { RawData, WorkspaceIds } from '../core/data.ts';
 import type { Language } from '../core/i18n.ts';
 import type { TargetKind } from '../core/locate.ts';
 import type { Obj } from '../core/value.ts';
+import type { Look } from '../core/look.ts';
+
+/** A texture as the page draws it. */
+export interface TextureData { uri: string; w: number; h: number; animated: boolean; scaling?: { type: string; width?: number; height?: number; border?: number | { left: number; top: number; right: number; bottom: number }; stretch_inner?: boolean } }
 
 export interface ItemState {
 	components: Obj;
@@ -20,6 +24,8 @@ export interface ItemState {
 	canChangeItem?: boolean;
 	/** why the item cannot be edited right now */
 	broken?: string;
+	/** an item in a slot of the container of another editor's item */
+	nested?: boolean;
 }
 
 export type ToWebview =
@@ -30,7 +36,11 @@ export type ToWebview =
 	| { type: 'dirty'; dirty: boolean }
 	/** asks for changes that were not sent yet, followed by `save` */
 	| { type: 'save' }
-	| { type: 'saved'; ok: boolean };
+	| { type: 'saved'; ok: boolean }
+	/** How the item looks in the game; `installed` is false when that version of the game is not installed. */
+	| { type: 'look'; look: Look; textures: Record<string, TextureData>; installed: boolean; version: string; font: 'editor' | 'minecraft' }
+	/** How the items of a container look, and the texture of its window in the game. */
+	| { type: 'looks'; id: number; looks: (Look | null)[]; textures: Record<string, TextureData> };
 
 export type ToExtension =
 	| { type: 'ready' }
@@ -40,4 +50,7 @@ export type ToExtension =
 	| { type: 'insert'; text: string }
 	| { type: 'newFile'; text: string; lang: string }
 	| { type: 'save' }
-	| { type: 'reveal' };
+	| { type: 'reveal' }
+	| { type: 'looks'; id: number; items: { itemId?: string; components: Obj }[]; gui?: string }
+	/** Opens the item of a slot of the container in a tab of its own. */
+	| { type: 'openSlot'; slot: number };

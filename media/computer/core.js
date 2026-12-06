@@ -758,6 +758,82 @@
 
   function opsFor(kind) { return OPS[kind]; }
 
+  // ───────────────────────────── problems of pills ─────────────────────────────
+  // As the text component editor does: what Minecraft refuses (and with it the whole provider or function),
+  // and what it takes but that may give nothing, so that the fallback is used.
+
+  const RL = /^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$/;
+  const MACRO = /\$\([A-Za-z0-9_]+\)/;
+  /** Whether an NBT path is written as the game reads it: names, quoted names, [index], [{…}], {…}, joined by dots. */
+  function nbtPathOk(p) {
+    if (typeof p !== 'string' || !p.length) return false;
+    let i = 0;
+    const s = p;
+    const skipString = () => { const q = s[i++]; while (i < s.length && s[i] !== q) { if (s[i] === '\\') i++; i++; } if (s[i] !== q) return false; i++; return true; };
+    const skipCompound = () => { let depth = 0; while (i < s.length) { const c = s[i]; if (c === '"' || c === "'") { if (!skipString()) return false; continue; } if (c === '{') depth++; if (c === '}') { depth--; if (!depth) { i++; return true; } } i++; } return false; };
+    let first = true;
+    while (i < s.length) {
+      if (!first) { if (s[i] !== '.') { if (s[i] !== '[' && s[i] !== '{') return false; } else { i++; if (i >= s.length) return false; } }
+      first = false;
+      const start = i;
+      if (s[i] === '"' || s[i] === "'") { if (!skipString()) return false; }
+      else while (i < s.length && !/[\s.[\]{}"']/.test(s[i])) i++;
+      if (s[i] === '{') { if (!skipCompound()) return false; }
+      while (s[i] === '[') {
+        i++;
+        if (s[i] === '{') { if (!skipCompound()) return false; }
+        else while (i < s.length && /[-0-9]/.test(s[i])) i++;
+        if (s[i] !== ']') return false;
+        i++;
+      }
+      if (i === start) return false;
+      if (i < s.length && s[i] !== '.' && s[i] !== '[' && s[i] !== '{') return false;
+    }
+    return true;
+  }
+
+  /**
+   * The problems of a pill: `invalid` lists what makes Minecraft refuse it; `warn` says why it may give nothing.
+   * facts: the objectives and storages of the datapack, when known; refs: the providers of the workspace.
+   */
+  function pillProblems(v, cond, { refs, facts } = {}) {
+    const invalid = [];
+    let warn;
+    const known = (list, x) => !facts || !Array.isArray(list) || !list.length || list.includes(x);
+    if (cond) {
+      if (isObj(v) && stripNs(v.condition) === 'reference' && (typeof v.name !== 'string' || !RL.test(v.name))) invalid.push(tr('pp.badId', v.name ?? ''));
+      return { invalid, warn };
+    }
+    if (typeof v === 'string') {
+      if (MACRO.test(v)) return { invalid, warn };
+      const tag = v.startsWith('#');
+      if (!RL.test(tag ? v.slice(1) : v)) invalid.push(tr('pp.badId', v));
+      else if (refs && !refs[normId(v)] && !tag) warn = tr('pp.refMissing');
+      return { invalid, warn };
+    }
+    switch (typeName(v)) {
+      case 'storage': {
+        if (typeof v.storage !== 'string' || !RL.test(v.storage)) { if (!MACRO.test(v.storage ?? '')) invalid.push(tr('pp.badStorage', v.storage ?? '')); }
+        if (typeof v.path !== 'string' || (!MACRO.test(v.path) && !nbtPathOk(v.path))) invalid.push(tr('pp.badPath', v.path ?? ''));
+        if (!invalid.length && !MACRO.test(v.storage) && facts && !known((facts.storages || []).map(normId), normId(v.storage))) warn = tr('pp.storageUnknown');
+        break;
+      }
+      case 'score': {
+        const t = v.target;
+        if (typeof t === 'string' ? !ENTITY_TARGETS.includes(stripNs(t)) && !MACRO.test(t) : isObj(t) ? (stripNs(t.type) === 'fixed' ? typeof t.name !== 'string' || !t.name.length : stripNs(t.type) === 'context' ? !ENTITY_TARGETS.includes(stripNs(t.target)) : false) : true) invalid.push(tr('pp.badHolder'));
+        if (typeof v.score !== 'string' || (!MACRO.test(v.score) && !/^[A-Za-z0-9_.+-]+$/.test(v.score))) invalid.push(tr('pp.badObjective', v.score ?? ''));
+        if (!invalid.length && !MACRO.test(v.score) && facts && !known(facts.objectives, v.score)) warn = tr('pp.objectiveUnknown');
+        break;
+      }
+      case 'environment_attribute': {
+        if (typeof v.attribute !== 'string' || !RL.test(v.attribute)) invalid.push(tr('pp.badId', v.attribute ?? ''));
+        else if (!FLOAT_ATTRS.includes(stripNs(v.attribute))) warn = tr('pp.attrUnknown');
+        break;
+      }
+    }
+    return { invalid, warn };
+  }
+
   return {
     OPS, FLOAT_OPS, INT_OPS, ATTRS, FLOAT_ATTRS, ENTITY_TARGETS, LBV_TYPES, CAT_NAMES,
     applyLang, setTypePrefix, T, stripNs, typeName, opOf, opsFor, normId, shortId, isObj, fieldKind,
@@ -766,5 +842,6 @@
     formula, formulaText, predText, lbvText, scoreTargetText,
     simulate, collectVars, varKey, lbvEval, EvalError,
     fresh, wrap, morph, unwrap, defaultPred, convertSeed,
+    pillProblems, nbtPathOk,
   };
 });

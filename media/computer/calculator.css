@@ -174,3 +174,7 @@ dialog .remove { margin-right: auto; }
 
 /* Like the text component editor: what is written stays, read-only, until the command is back. */
 .lost main .page { opacity: .5; }
+
+/* As in the text component editor: Minecraft refuses it, and the whole provider or function with it. */
+.atom.invalid { border-color: #8b0000; background: #8b0000; color: #fff; box-shadow: 0 0 0 1px #ff4d4d; }
+.atom.invalid.chosen { background: var(--vscode-editor-selectionBackground, rgba(38, 79, 120, .9)); }

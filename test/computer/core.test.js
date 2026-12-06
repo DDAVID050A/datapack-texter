@@ -87,4 +87,30 @@ t('nearest slot + formula text', () => {
   assert.deepStrictEqual(kinds, ['int', 'int', 'float']);
 });
 
+t('pills Minecraft refuses, and pills that may give nothing', () => {
+  const st = (storage, path) => C.pillProblems({ type: 'minecraft:storage', storage, path });
+  assert.deepStrictEqual(st('a:b', 'x.y[0]').invalid, []);
+  assert.strictEqual(st('Bad Id', 'x').invalid.length, 1);
+  assert.strictEqual(st('a:b', 'x..y').invalid.length, 1);
+  assert.strictEqual(st('a:b', '').invalid.length, 1);
+  assert.deepStrictEqual(st('$(s)', '$(p)').invalid, []); // macros are filled in by the game
+  const facts = { objectives: ['kills'], storages: ['minecraft:data'] };
+  assert.ok(C.pillProblems({ type: 'minecraft:storage', storage: 'other:x', path: 'a' }, false, { facts }).warn);
+  assert.strictEqual(C.pillProblems({ type: 'minecraft:storage', storage: 'data', path: 'a' }, false, { facts }).warn, undefined);
+  const sc = (target, score) => C.pillProblems({ type: 'minecraft:score', target, score }, false, { facts });
+  assert.deepStrictEqual(sc('this', 'kills'), { invalid: [], warn: undefined });
+  assert.ok(sc('this', 'luck').warn);
+  assert.strictEqual(sc('this', 'bad name').invalid.length, 1);
+  assert.strictEqual(sc('nobody', 'kills').invalid.length, 1);
+  assert.strictEqual(sc({ type: 'minecraft:fixed', name: '#const' }, 'kills').invalid.length, 0);
+  assert.strictEqual(sc({ type: 'minecraft:fixed', name: '' }, 'kills').invalid.length, 1);
+  assert.ok(C.pillProblems('my:missing', false, { refs: {} }).warn);
+  assert.strictEqual(C.pillProblems('Not An Id', false, { refs: {} }).invalid.length, 1);
+  assert.strictEqual(C.pillProblems({ type: 'minecraft:environment_attribute', attribute: 'visual/sky_light_factor' }).warn, undefined);
+  assert.ok(C.pillProblems({ type: 'minecraft:environment_attribute', attribute: 'my:unknown' }).warn);
+  assert.strictEqual(C.pillProblems({ condition: 'minecraft:reference', name: 'Bad Name' }, true).invalid.length, 1);
+  for (const p of ['a.b', 'a.b[0].c', 'a[{x:1}].b', '"quoted name".x', 'a{b:1}', 'a[]']) assert.ok(C.nbtPathOk(p), p);
+  for (const p of ['a..b', 'a b', '', 'a[', 'a.']) assert.ok(!C.nbtPathOk(p), p);
+});
+
 console.log(`\n${n} test groups passed`);

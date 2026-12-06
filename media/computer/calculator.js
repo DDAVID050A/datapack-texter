@@ -88,7 +88,7 @@
     }
     if (typeof v === 'string') {
       if (v.startsWith('#')) return { cls: 'ref', text: `Tag: ${strip(v)}` };
-      return { cls: 'ref', text: `Reference: ${strip(v)}`, bad: !S.refs[C.normId(v)] };
+      return { cls: 'ref', text: `Reference: ${strip(v)}` };
     }
     const t = C.isObj(v) ? strip(v.type) : '';
     const fb = (n) => (n.fallback !== undefined ? ` ?? ${E.print(n.fallback)}` : '');
@@ -108,13 +108,15 @@
     let v;
     try { v = JSON.parse(json); } catch { return null; }
     const info = pillInfo(v, cond);
+    // As in the text component editor: dark red for what Minecraft refuses, a red edge for what may give nothing.
+    const p = C.pillProblems(v, !!cond, { refs: S.refs, facts: S.facts });
     const el = document.createElement('span');
-    el.className = `atom ${info.cls}${info.bad ? ' bad' : ''}`;
+    el.className = `atom ${info.cls}${p.invalid.length ? ' invalid' : p.warn ? ' bad' : ''}`;
     el.contentEditable = 'false';
     el.dataset.json = json;
     if (cond) el.dataset.cond = '1';
     el.textContent = info.text;
-    el.title = (info.bad ? tr('w.refMissing') : '') + tr('w.clickEdit');
+    el.title = [...(p.invalid.length ? [tr('pp.invalid'), ...p.invalid] : p.warn ? [p.warn] : []), tr('w.clickEdit')].join('\n');
     return el;
   }
 
@@ -1090,7 +1092,12 @@
         loadJson(m.saved.json);
         break;
       }
-      case 'facts': S.facts = m.facts; break;
+      case 'facts': {
+        S.facts = m.facts;
+        // The pills may now know whether their objectives and storages are in the datapack.
+        const t = serialize(); const [a, b] = document.activeElement === ed() ? selOffsets() : [t.length, t.length]; renderText(t); if (document.activeElement === ed()) setSel(a, b);
+        break;
+      }
       case 'refs':
         S.refs = m.refs || {};
         // refresh pill labels (e.g. reference found / not found)

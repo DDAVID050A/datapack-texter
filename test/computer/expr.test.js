@@ -86,6 +86,37 @@ t('two pills with nothing between them multiply', () => {
   assert.ok(E.same(P(score + storage), P(score + '*' + storage)));
 });
 
+t('any two values with no operator between them multiply', () => {
+  const C = require('../../media/computer/core.js');
+  const v = (s) => C.simulate(P(s), 'float').value;
+  const st = '{"type":"minecraft:storage","storage":"a:b","path":"x"}';
+  const S = JSON.parse(st);
+  const mul = (...inputs) => ({ type: 'minecraft:mul', inputs });
+  // a pill and a number, either way round
+  assert.deepStrictEqual(P('2' + st), mul(2, S));
+  assert.deepStrictEqual(P(st + '2'), mul(S, 2));
+  // a pill and a function or a constant, either way round
+  assert.deepStrictEqual(P(st + 'sin(1)'), mul(S, { type: 'minecraft:sin', input: 1 }));
+  assert.deepStrictEqual(P('sin(1)' + st), mul({ type: 'minecraft:sin', input: 1 }, S));
+  assert.ok(E.same(P(st + 'pi'), P(st + '*pi')));
+  // a pill and brackets, either way round
+  assert.deepStrictEqual(P(st + '(1+2)'), mul(S, { type: 'minecraft:add', inputs: [1, 2] }));
+  assert.deepStrictEqual(P('(1+2)' + st), mul({ type: 'minecraft:add', inputs: [1, 2] }, S));
+  // a function and a number, either way round, and brackets and numbers
+  assert.strictEqual(v('sqrt(4)3'), 6);
+  assert.strictEqual(v('3sqrt(4)'), 6);
+  assert.strictEqual(v('(2)3'), 6);
+  assert.strictEqual(v('sqrt(4)sqrt(9)'), 6);
+  assert.ok(Math.abs(v('(pi)2') / Math.PI - 2) < 1e-6); // pi2 would be one name, as names may have digits
+  assert.strictEqual(v('-sqrt(4)3'), -6);
+  assert.strictEqual(v('8/sqrt(4)2'), 2); // the product first, as 8/2(2)
+  // a space, or a name that is not one, still needs an operator
+  assert.throws(() => P('sin(1) 2'));
+  assert.throws(() => P(st + ' 2'));
+  assert.throws(() => P('2x'));
+  assert.strictEqual(v('2 (3)'), 6); // before a bracket a space has always been allowed
+});
+
 t('functions and game data', () => {
   assert.deepStrictEqual(P('score(this, luck, 3)'), { type: 'minecraft:score', target: 'this', score: 'luck', fallback: 3 });
   assert.deepStrictEqual(P('score("Steve", kills)').target, { type: 'minecraft:fixed', name: 'Steve' });

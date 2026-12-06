@@ -178,32 +178,32 @@
         const op = next();
         // "-5" is a negative number literal unless it is the base of a power ("-2^2" = -(2^2))
         // or of an implicit multiplication ("-2(3)" = -(2·3), "-2sqrt(4)" = -(2·sqrt(4)))
-        if (peek().t === 'num' && !isOp('^', 1) && !isOp('(', 1) && !against(1)) { const n = next(); return V(-n.v, op.pos); }
+        if (peek().t === 'num' && !isOp('^', 1) && !against(1)) { const n = next(); return V(-n.v, op.pos); }
         return V({ type: T('negate'), input: value(unary()) }, op.pos);
       }
       if (isOp('+')) { next(); return unary(); }
       return implicit();
     }
     /**
-     * Implicit multiplication: a value directly followed by "(", or right against a function or a constant,
-     * multiplies, and binds tighter than * and /.
+     * Implicit multiplication: two values with no operator between them multiply, and bind tighter than * and /.
+     * A value right against another one: numbers, pills (game data written as JSON), functions, constants and
+     * brackets, on either side; before "(" a space may come between.
      *   5(2) = 5*2,  (5)(2) = 5*2,  8/2(2) = 8/(2*2) = 2,  8/2(2)(2) = 8/(2*2*2) = 1
-     *   5sin(5) = 5*sin(5),  2sqrt(2) = 2*sqrt(2),  2pi = 2*pi,  8/2sqrt(4) = 8/(2*sqrt(4)) = 2
-     * Two pills (game data written as JSON) with nothing between them multiply as well: [Score][Storage].
+     *   5sin(5) = 5*sin(5),  sin(5)2 = sin(5)*2,  2pi = 2*pi,  8/2sqrt(4) = 8/(2*sqrt(4)) = 2
+     *   [Score][Storage],  2[Score],  [Score]2,  [Score]sin(1),  [Score](1+2),  (1+2)[Score]
      */
-    const pill = (t) => !!t && (t.t === 'json' || t.t === 'str');
+    const startsValue = (t) => t.t === 'num' || t.t === 'str' || t.t === 'json' || t.t === 'id' || (t.t === 'op' && t.v === '(');
     const against = (o = 0) => {
       const t = peek(o);
       const before = toks[p + o - 1];
-      if (!before || t.pos !== before.end) return false;
-      if (pill(t) && pill(before)) return true;
-      if (t.t !== 'id') return false;
-      return isOp('(', o + 1) || Object.prototype.hasOwnProperty.call(CONSTS, t.v);
+      if (!before || !startsValue(t)) return false;
+      if (t.t === 'op') return true;
+      return t.pos === before.end;
     };
     function implicit() {
       let left = power();
       let chain = null;
-      while (isOp('(') || against()) {
+      while (against()) {
         const op = peek();
         const right = value(power());
         if (chain && chain === left.v) chain.inputs.push(right);

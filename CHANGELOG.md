@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3
+
+- In the calculator, any two values with no operator between them multiply: numbers, pills, functions, constants and brackets, on either side. `2[Storage]`, `[Storage]2`, `[Storage]sin(1)`, `sin(1)[Storage]`, `[Storage](1+2)`, `(1+2)[Storage]` and `sqrt(4)3` are all products, which bind tighter than `*` and `/`. With a space between them an operator is still needed, except before `(`.
+
 ## 1.3.2
 
 - The pills of the calculator are checked as the capsules of the text component editor are: a pill that Minecraft refuses, and with it the whole provider or function, is dark red and says why (an ID or a storage that is not written correctly, an NBT path that is not, a score holder or objective name the game does not take). One that the game takes but that may give nothing has a red edge and says why: a storage nothing in the datapack writes, an objective it does not create, a reference to a provider not found in the workspace, an environment attribute the calculator does not know.

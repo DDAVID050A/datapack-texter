@@ -2,11 +2,14 @@ import * as esbuild from 'esbuild';
 const watch = process.argv.includes('--watch');
 const common = { bundle: true, sourcemap: true, logLevel: 'info' };
 const builds = [
-  { ...common, entryPoints: ['src/extension.ts'], outfile: 'dist/extension.js', platform: 'node', format: 'cjs', target: 'node18', external: ['vscode'], mainFields: ['module', 'main'] },
+  { ...common, entryPoints: ['src/extension.ts'], outfile: 'dist/extension.js', platform: 'node', format: 'cjs', target: 'node18', external: ['vscode'], mainFields: ['module', 'main'], charset: 'utf8' },
   { ...common, entryPoints: ['webview/text.ts'], outfile: 'dist/text.js', platform: 'browser', format: 'iife', target: 'es2022' },
   { ...common, entryPoints: ['webview/text.css'], outfile: 'dist/text.css' },
   // What the calculator takes from the text component editor; its CSS comes along as dist/calcFind.css.
   { ...common, entryPoints: ['webview/calcFind.ts'], outfile: 'dist/calcFind.js', platform: 'browser', format: 'iife', target: 'es2022' },
+  // The item component editor, which came from Item ComponentER.
+  { ...common, entryPoints: ['src/item/webview/main.ts'], outfile: 'dist/item.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/item/webview/style.css'], outfile: 'dist/item.css' },
 ];
 for (const b of builds) {
   if (watch) await (await esbuild.context(b)).watch();

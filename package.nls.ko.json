@@ -1,6 +1,6 @@
 {
   "ext.name": "Datapack TextER",
-  "ext.description": "마인크래프트 데이터팩의 텍스트 컴포넌트를 문서처럼, context provider와 /compute 명령어를 계산기처럼 편집합니다.",
+  "ext.description": "마인크래프트 데이터팩의 텍스트 컴포넌트를 문서처럼, context provider와 /compute 명령어를 계산기처럼, 아이템 컴포넌트를 폼으로 편집합니다.",
   "cmd.editText": "텍스트 컴포넌트 편집",
   "cfg.text": "텍스트 컴포넌트 편집기를 열 위치입니다.",
   "cfg.text.window": "새 창",
@@ -51,5 +51,20 @@
   "cfg.calc.beside": "텍스트 편집기 옆에 엽니다.",
   "cfg.calc.namespacedTypes": "context provider의 새 \"type\" 값을 minecraft: 접두사와 함께 씁니다 (예: \"minecraft:add\").",
   "cfg.calc.codeLens": "context provider 파일과 /compute 명령어 줄에 \"계산기 열기\" CodeLens를 보여 줍니다.",
-  "cfg.calc.samples": "식에 랜덤이 있을 때 계산기가 뽑는 샘플 수입니다."
+  "cfg.calc.samples": "식에 랜덤이 있을 때 계산기가 뽑는 샘플 수입니다.",
+  "cmd.items.edit": "커서 위치의 아이템 컴포넌트 편집",
+  "cmd.items.new": "새 아이템 만들기",
+  "cmd.items.addComponent": "아이템 컴포넌트 빠르게 추가",
+  "cmd.items.selectVersion": "아이템 컴포넌트의 Minecraft 버전 선택",
+  "cmd.items.save": "아이템의 문서 저장",
+  "cmd.items.open": "새 탭에서 아이템 열기",
+  "cfg.items.version": "아이템 컴포넌트 편집 창의 Minecraft 버전. `auto`는 가장 가까운 `pack.mcmeta`의 팩 포맷을 사용하고, 없으면 최신 정식 버전을 사용합니다.",
+  "cfg.items.openIn": "아이템 컴포넌트 편집 창을 열 위치입니다.",
+  "cfg.items.window": "텍스트 컴포넌트 편집 창·계산기와 함께 쓰는 최대화된 별도 창에서 엽니다.",
+  "cfg.items.beside": "문서 옆에 나란히 엽니다.",
+  "cfg.items.codeLens": "아이템 위에 컴포넌트 편집 링크를 표시합니다.",
+  "cfg.items.completion": "함수(mcfunction)와 JSON 파일에서 아이템 컴포넌트를 자동 완성합니다. Spyglass와 겹치면 끄세요.",
+  "cfg.items.hover": "아이템 컴포넌트 설명 호버를 표시합니다.",
+  "cfg.items.diagnostics": "아이템 컴포넌트 문제를 표시합니다.",
+  "cfg.items.hints": "효과가 없을 수 있는 컴포넌트 등 아이템 컴포넌트 안내도 표시합니다."
 }

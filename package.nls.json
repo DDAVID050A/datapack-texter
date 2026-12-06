@@ -1,6 +1,6 @@
 {
   "ext.name": "Datapack TextER",
-  "ext.description": "Edit the text components of Minecraft datapacks like a document, and context providers and /compute commands like a calculator.",
+  "ext.description": "Edit the text components of Minecraft datapacks like a document, context providers and /compute commands like a calculator, and item components with forms.",
   "cmd.editText": "Edit Text Component",
   "cfg.text": "Where the text component editor opens.",
   "cfg.text.window": "In a new window.",
@@ -51,5 +51,20 @@
   "cfg.calc.beside": "Beside the text editor.",
   "cfg.calc.namespacedTypes": "Write new \"type\" values of context providers with the minecraft: prefix (e.g. \"minecraft:add\").",
   "cfg.calc.codeLens": "Show the \"Open Calculator\" CodeLens in context provider files and on /compute commands.",
-  "cfg.calc.samples": "How many random samples the calculator draws when the expression contains randomness."
+  "cfg.calc.samples": "How many random samples the calculator draws when the expression contains randomness.",
+  "cmd.items.edit": "Edit Item Components at Cursor",
+  "cmd.items.new": "Create New Item",
+  "cmd.items.addComponent": "Quickly Add Item Component",
+  "cmd.items.selectVersion": "Select Minecraft Version for Item Components",
+  "cmd.items.save": "Save Document of the Item",
+  "cmd.items.open": "Open Item in New Tab",
+  "cfg.items.version": "Minecraft version of the item component editor. `auto` uses the pack format of the closest `pack.mcmeta`, or the latest release if there is none.",
+  "cfg.items.openIn": "Where the item component editor opens.",
+  "cfg.items.window": "In its own maximized window, shared with the text component editor and the calculator.",
+  "cfg.items.beside": "Beside the document.",
+  "cfg.items.codeLens": "Show links to edit item components above items.",
+  "cfg.items.completion": "Complete item components in functions and JSON files. Turn it off if it overlaps with Spyglass.",
+  "cfg.items.hover": "Show documentation of item components on hover.",
+  "cfg.items.diagnostics": "Report problems of item components.",
+  "cfg.items.hints": "Also report hints about item components, such as ones that may have no effect."
 }

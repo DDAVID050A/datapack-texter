@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.1.8",
+  "version": "1.2.0",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -47,7 +47,10 @@
     "calculator",
     "context_float_provider",
     "context_int_provider",
-    "compute"
+    "compute",
+    "item",
+    "components",
+    "item components"
   ],
   "main": "./dist/extension.js",
   "l10n": "./l10n",
@@ -58,7 +61,9 @@
     "onWebviewPanel:datapackTexter.text",
     "workspaceContains:**/context_float_provider/**/*.json",
     "workspaceContains:**/context_int_provider/**/*.json",
-    "onWebviewPanel:datapackTexter.calculator"
+    "onWebviewPanel:datapackTexter.calculator",
+    "onWebviewPanel:datapackTexter.items",
+    "workspaceContains:**/pack.mcmeta"
   ],
   "contributes": {
     "languages": [
@@ -119,6 +124,39 @@
         "title": "%cmd.newProvider%",
         "category": "Datapack TextER",
         "icon": "$(add)"
+      },
+      {
+        "command": "datapackTexter.items.edit",
+        "title": "%cmd.items.edit%",
+        "category": "Datapack TextER",
+        "icon": "$(symbol-property)"
+      },
+      {
+        "command": "datapackTexter.items.new",
+        "title": "%cmd.items.new%",
+        "category": "Datapack TextER",
+        "icon": "$(add)"
+      },
+      {
+        "command": "datapackTexter.items.addComponent",
+        "title": "%cmd.items.addComponent%",
+        "category": "Datapack TextER"
+      },
+      {
+        "command": "datapackTexter.items.selectVersion",
+        "title": "%cmd.items.selectVersion%",
+        "category": "Datapack TextER"
+      },
+      {
+        "command": "datapackTexter.items.save",
+        "title": "%cmd.items.save%",
+        "category": "Datapack TextER"
+      },
+      {
+        "command": "datapackTexter.items.open",
+        "title": "%cmd.items.open%",
+        "category": "Datapack TextER",
+        "icon": "$(add)"
       }
     ],
     "menus": {
@@ -132,6 +170,16 @@
           "command": "datapackTexter.openCalculator",
           "when": "datapackTexter.isProvider || datapackTexter.onCompute",
           "group": "1_modification"
+        },
+        {
+          "command": "datapackTexter.items.edit",
+          "when": "datapackTexter.items.supported",
+          "group": "1_modification@90"
+        },
+        {
+          "command": "datapackTexter.items.addComponent",
+          "when": "datapackTexter.items.supported",
+          "group": "1_modification@91"
         }
       ],
       "commandPalette": [
@@ -150,6 +198,10 @@
         {
           "command": "datapackTexter.openCalculatorWindow",
           "when": "datapackTexter.isProvider || datapackTexter.onCompute"
+        },
+        {
+          "command": "datapackTexter.items.save",
+          "when": "activeWebviewPanelId == 'datapackTexter.items'"
         }
       ],
       "editor/title": [
@@ -161,6 +213,16 @@
         {
           "command": "datapackTexter.openCalculator",
           "when": "datapackTexter.isProvider || datapackTexter.onCompute",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.items.open",
+          "when": "activeWebviewPanelId == 'datapackTexter.items'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "datapackTexter.items.edit",
+          "when": "datapackTexter.items.supported && activeWebviewPanelId != 'datapackTexter.items'",
           "group": "navigation"
         }
       ],
@@ -197,6 +259,18 @@
         "key": "ctrl+alt+enter",
         "mac": "cmd+alt+enter",
         "when": "editorTextFocus && (datapackTexter.isProvider || datapackTexter.onCompute)"
+      },
+      {
+        "command": "datapackTexter.items.edit",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "when": "editorTextFocus && datapackTexter.items.supported"
+      },
+      {
+        "command": "datapackTexter.items.save",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeWebviewPanelId == 'datapackTexter.items'"
       }
     ],
     "views": {
@@ -519,6 +593,71 @@
           "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.findInSelection%"
+        },
+        "datapackTexter.items.version": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "1.20.5",
+            "1.21",
+            "1.21.2",
+            "1.21.4",
+            "1.21.5",
+            "1.21.6",
+            "1.21.7",
+            "1.21.9",
+            "1.21.11",
+            "26.1",
+            "26.2",
+            "26.3",
+            "26.4"
+          ],
+          "markdownDescription": "%cfg.items.version%",
+          "scope": "resource"
+        },
+        "datapackTexter.items.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.items.window%",
+            "%cfg.items.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.items.openIn%"
+        },
+        "datapackTexter.items.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.items.completion": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.completion%",
+          "scope": "resource"
+        },
+        "datapackTexter.items.hover": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.hover%",
+          "scope": "resource"
+        },
+        "datapackTexter.items.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.diagnostics%",
+          "scope": "resource"
+        },
+        "datapackTexter.items.hints": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.hints%",
+          "scope": "resource"
         }
       }
     }
@@ -527,7 +666,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "check": "tsc --noEmit",
-    "test": "esbuild test/text.test.ts test/detect.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts test/fixes.test.ts --bundle --alias:vscode=./test/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs dist/test/fixes.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js",
+    "test": "esbuild test/text.test.ts test/detect.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts test/fixes.test.ts test/item/core.test.ts test/item/i18n.test.ts test/item/vanilla.test.ts --bundle --alias:vscode=./test/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs dist/test/fixes.test.cjs dist/test/item/core.test.cjs dist/test/item/i18n.test.cjs dist/test/item/vanilla.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js",
     "update-definitions": "node tools/update-definitions.mjs",
     "vscode:prepublish": "npm run build",
     "package": "vsce package --no-dependencies"

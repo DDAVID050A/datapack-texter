@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- The item component editor of Item ComponentER is now part of Datapack TextER: item components of `.mcfunction` and JSON files of datapacks (Minecraft 1.20.5 to 26.4) are edited with forms that know required values, dependencies and versions. Open it with the **Edit components** CodeLens, the context menu or Ctrl+Alt+C; problems, quick fixes, completion and hover work in the text editor too.
+- It shares the language (`datapackTexter.language`), the window and the maximizing with the text component editor and the calculator, and its tabs do not come back after a restart.
+- Its settings are `datapackTexter.items.*`; those of Item ComponentER (`itemComponenter.*`) are still read until the new ones are set. If Item ComponentER is still installed, Datapack TextER offers to uninstall it.
+
 ## 1.1.8
 
 - The text component editor no longer takes a component put in right before the one it edits, at the same spot, for its own: it moves along with its component, so saving never overwrites the new one.

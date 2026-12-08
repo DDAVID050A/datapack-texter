@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.5
+
+- Japanese (`ja_jp`), Simplified Chinese (`zh_cn`) and Spanish (`es_es`): the editors, the calculator, the messages, and the command names and settings. Auto picks them where VS Code is in that language. They were translated by AI and not yet checked by native speakers; please report mistranslations in the [issues](https://github.com/DDAVID050A/datapack-texter/issues).
+- All texts of the text component editor, the calculator and the item component editor are in two files, as the language files of Minecraft: `lang/en_us.json` and `lang/ko_kr.json`, under keys such as `text.save`, `computer.w.unsaved` and `component.info.lore.name`. A text missing in Korean falls back to English. The command names, settings and description of package.json are there too (`package.…`); the build writes the package.nls files that VS Code reads from them.
+- A language is added by adding its file: `lang/<code>.json` with the code of the game (`ja_jp`, …), its `language.name` and `language.code`, and any of the keys of `en_us.json`. Nothing in the code names a language. The build lists every file in the `datapackTexter.language` setting (now `auto`, `en_us`, `ko_kr`; `en` and `ko` still work) and writes its `package.nls.<locale>.json`; Auto picks the file of the language of VS Code. The item component editor and the calculator get their texts from the extension instead of bundling them, and the names of items and enchantments are read from the game in that language as well.
+- Minecraft 26.4 (data pack format 129) is supported everywhere. The text component editor has its commands, registries, sprites, keys and translation keys (`datapackTexter.minecraftVersion`: 26.4, and Auto finds it in `pack.mcmeta`); text in the new `sulfur_cube_archetype` files is found. The item component editor uses the data of the release instead of that of 26.4-pre-2. The calculator needed no change: context providers, `/compute` and the numeric environment attributes are the same as in 26.3.
+
 ## 1.3.4
 
 - The calculator takes `tan`, `cot`, `sec` and `csc`, which providers do not have, and writes them with `sin` and `cos`: `tan(x)` is written as `sin(x) / cos(x)`, `cot(x)` as `cos(x) / sin(x)`, `sec(x)` as `1 / cos(x)` and `csc(x)` as `1 / sin(x)`.

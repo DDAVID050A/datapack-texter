@@ -7,6 +7,12 @@ import { locateFunction, locateJson, outputs, parseItemArgument, targetAt, write
 import { additionOps, validateComponents, type Context } from '../../src/item/core/rules.ts';
 import { parse, set, toJson, toSnbt, type Obj, type Val } from '../../src/item/core/value.ts';
 import { raw } from './raw.ts';
+import fs from 'node:fs';
+import { setTexts } from '../../src/item/core/i18n.ts';
+
+// The extension hands the editor its texts from lang/; here, the English ones.
+const english = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync('lang/en_us.json', 'utf8')) as Record<string, string>).filter(([k]) => k.startsWith('component.')));
+setTexts('en_us', {}, english);
 
 const eng = (v: string) => new Engine(new GameData(raw, v));
 const E = eng('1.21.11');

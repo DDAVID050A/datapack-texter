@@ -94,8 +94,8 @@ The item component editor was the extension Item ComponentER, which is now part 
 
 | Setting | Description |
 |---|---|
-| `datapackTexter.language` | The language of the editor: Auto (by default; English, or Korean where VS Code is in Korean), English or 한국어 |
-| `datapackTexter.minecraftVersion` | The Minecraft version you are making a datapack for: Auto (by default) or 1.20.5 to 26.3 |
+| `datapackTexter.language` | The language of the editor: Auto (by default; the language of VS Code if `lang/` has a file for it, otherwise English), or one of the files in `lang/` (`en_us` English, `ko_kr` 한국어, `ja_jp` 日本語, `zh_cn` 简体中文, `es_es` Español) |
+| `datapackTexter.minecraftVersion` | The Minecraft version you are making a datapack for: Auto (by default) or 1.20.5 to 26.4 |
 | `datapackTexter.textEditor.openIn` | Open the editor in a new window or beside the text editor |
 | `datapackTexter.calculator.openIn` | Open the calculator in a new window or beside the text editor |
 | `datapackTexter.calculator.namespacedTypes` | Write new provider types as `minecraft:add` rather than `add` (true by default) |
@@ -153,6 +153,10 @@ Every shortcut can be changed in the settings. Write it like `Ctrl+Shift+B`, sep
 - The editor window is maximized when it opens on Windows. For this, the extension runs a small PowerShell helper while VS Code is open.
 - Data formats come from [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc), command syntax from [mcmeta](https://github.com/misode/mcmeta). The calculator follows `context_float.mcdoc` and `context_int.mcdoc` of vanilla-mcdoc, [misode's context provider generators](https://misode.github.io/context-float-provider/) and the [Minecraft Wiki on /compute](https://minecraft.wiki/w/Commands/compute).
 
+- The texts of the extension are in `lang/` (`en_us.json`, `ko_kr.json`, `ja_jp.json`, `zh_cn.json`, `es_es.json`), under keys as Minecraft names them (`text.…`, `computer.…`, `component.…`, and `package.…` for the commands and settings). The names of the game (items, enchantments, …) come from the installed game, in the same language.
+- Japanese, Simplified Chinese and Spanish were translated by AI and have not been checked by native speakers yet. If a text is wrong or reads oddly, please report it in the [issues](https://github.com/DDAVID050A/datapack-texter/issues) with the language, the text and a better one.
+- To add a language, copy `lang/en_us.json` to `lang/<code>.json` with the code of the game (`ja_jp`, `de_de`, `zh_cn`, …), translate the texts, set `language.name` (as the language names itself) and `language.code`, and run `npm run build`. The build adds it to the `datapackTexter.language` setting and writes the `package.nls.<locale>.json` of the commands and settings; Auto picks it where VS Code is in that language. Keys left out stay English.
+
 ## Acknowledgements
 
 Special thanks to [Spyglass](https://github.com/SpyglassMC/Spyglass) and its documentation for providing essential resources and references that made the development of this extension possible.
@@ -167,7 +171,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 ## 한국어
 
-**마인크래프트 텍스트 컴포넌트를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
+**마인크래프트 텍스트 구성 요소를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
 Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 컴포넌트를 폼으로 편집합니다.
 
@@ -175,13 +179,13 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 ### 사용 방법
 
-1. `.mcfunction` 파일이나 데이터팩 JSON 파일을 엽니다. 텍스트 컴포넌트에 점선 밑줄이 표시됩니다.
+1. `.mcfunction` 파일이나 데이터팩 JSON 파일을 엽니다. 텍스트 구성 요소에 점선 밑줄이 표시됩니다.
 2. **Ctrl+클릭** 또는 **Ctrl+Alt+클릭**하면 새 창에서 열립니다.
 3. 글을 쓰고 서식을 지정합니다.
 4. **Ctrl+S**를 누릅니다. 그 전에는 파일에 반영되지 않습니다.
 5. 여러 개를 함께 다루려면 다른 것을 Ctrl+클릭하거나 창 오른쪽 위의 **+**를 누릅니다. 각각 별도의 탭으로 열립니다.
 
-우클릭 메뉴의 **텍스트 컴포넌트 편집**으로도 열 수 있습니다. `tellraw @a `(끝에 공백)처럼 아직 내용이 없는 명령어는 이 방법을 쓰세요.
+우클릭 메뉴의 **텍스트 구성 요소 편집**으로도 열 수 있습니다. `tellraw @a `(끝에 공백)처럼 아직 내용이 없는 명령어는 이 방법을 쓰세요.
 
 ### 기능
 
@@ -205,15 +209,15 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | `(2+7)*3` | `{"type": "minecraft:mul", "inputs": [{"type": "minecraft:add", "inputs": [2, 7]}, 3]}` |
 | `8/2(2)` | `8 / (2 * 2)` → `= 2` |
 
-- provider 파일이나 `compute` 줄 위의 **Float/Int 계산기 열기** CodeLens, 값에서 Ctrl+Alt+클릭 또는 Ctrl+클릭, **Ctrl+Alt+Enter**, 탐색기의 **Context Providers** 뷰로 엽니다. 텍스트 컴포넌트 편집 창처럼 새 창이나 옆에 열립니다 (`datapackTexter.calculator.openIn`). 계산기와 텍스트 컴포넌트 편집 창은 한 창을 함께 씁니다: 먼저 연 쪽이 창을 만들고, 다른 쪽은 그 창에 탭으로 열리며, 창을 닫으면 모두 닫힙니다.
+- provider 파일이나 `compute` 줄 위의 **Float/Int 계산기 열기** CodeLens, 값에서 Ctrl+Alt+클릭 또는 Ctrl+클릭, **Ctrl+Alt+Enter**, 탐색기의 **Context Providers** 뷰로 엽니다. 텍스트 구성 요소 편집 창처럼 새 창이나 옆에 열립니다 (`datapackTexter.calculator.openIn`). 계산기와 텍스트 구성 요소 편집 창은 한 창을 함께 씁니다: 먼저 연 쪽이 창을 만들고, 다른 쪽은 그 창에 탭으로 열리며, 창을 닫으면 모두 닫힙니다.
 - 일반 수식: `+ - * /`, `%`, `//`(floor_div), `^`, `|a|`, `sqrt`, `sin`, `cos`, `tan`·`cot`·`sec`·`csc`(provider에 없어서 `sin`과 `cos`로 바꿔 씀), `ceil`, `floor`, `round`, `truncate`, `max`, `min`, `avg`, `length`, `floor_mod`, `uniform`, `binomial`, `constant`, `weighted_list`, `conditional`, `number_dispatcher`, `from_int`, `from_float`. 두 값이 연산자 없이 붙어 있으면 곱셈입니다(숫자, 캡슐, 함수, 상수, 괄호, 어느 쪽이든): `5(2)`는 `5 * 2`, `5sin(5)`는 `5 * sin(5)`, `sin(5)2`는 `sin(5) * 2`, `2pi`는 `2 * pi`이고, `2[Score]`, `[Score](1+2)`, 나란히 붙은 캡슐 두 개도 곱셈입니다. 이런 곱셈은 `*` `/`보다 먼저 계산합니다.
-- 게임 데이터는 캡슐입니다: Storage, Score, Environment, Enchantment, Reference, 조건(Chance, Predicate). 더블클릭하면 편집합니다. 텍스트 컴포넌트 편집 창처럼 진한 빨간색 캡슐은 마인크래프트가 받아들이지 않아 provider나 함수 전체가 무시되는 것이고, 빨간 테두리는 데이터팩에서 쓰지 않는 스토리지나 만들지 않는 목표처럼 아무 값도 나오지 않을 수 있는 것입니다. 마우스를 올리면 이유가 나옵니다. 복사해도 캡슐 그대로 복사되어, 붙여 넣으면 다시 캡슐이 됩니다. Score와 Storage는 텍스트 컴포넌트 편집 창과 같이 데이터팩의 목표, 점수 소유자, 스토리지를 자동 완성합니다.
+- 게임 데이터는 캡슐입니다: Storage, Score, Environment, Enchantment, Reference, 조건(Chance, Predicate). 더블클릭하면 편집합니다. 텍스트 구성 요소 편집 창처럼 진한 빨간색 캡슐은 마인크래프트가 받아들이지 않아 provider나 함수 전체가 무시되는 것이고, 빨간 테두리는 데이터팩에서 쓰지 않는 스토리지나 만들지 않는 목표처럼 아무 값도 나오지 않을 수 있는 것입니다. 마우스를 올리면 이유가 나옵니다. 복사해도 캡슐 그대로 복사되어, 붙여 넣으면 다시 캡슐이 됩니다. Score와 Storage는 텍스트 구성 요소 편집 창과 같이 데이터팩의 목표, 점수 소유자, 스토리지를 자동 완성합니다.
 - 모든 함수가 설명이 달린 버튼으로 있고, 커서 자리에서 쓸 수 없는 버튼은 꺼집니다. 틀린 곳은 빨간색으로 보이고 저장되지 않습니다.
 - Output 옆에 결과값이 보입니다(`= 27`, 랜덤이면 평균과 범위). 미리보기이므로 `from_float`의 반올림, `random_chance` 외의 조건, 태그, 매크로는 게임과 다를 수 있습니다.
 - `/compute`: 저장하면 provider(와 scale)만 바뀝니다. `execute … run compute …`도 됩니다. 틀린 `compute` 줄에는 빨간 밑줄이 생깁니다.
 - `$(base) * 2` 같은 매크로는 그대로 쓰고, 결과값에서는 0으로 봅니다. `$`로 시작하는 줄에서만 쓸 수 있으며, 저장할 때 `$`를 붙이거나 뗍니다.
-- 텍스트 컴포넌트 편집 창과 같은 찾기/바꾸기를 씁니다(Ctrl+F, Ctrl+H, 대소문자 구분, 단어 단위, 정규식, 선택 영역에서). 캡슐은 글자가 아닌 한 덩어리로 봅니다. 저장, 실행 취소, 다시 실행, 찾기 단축키는 `datapackTexter.shortcuts.*`를 따릅니다.
-- 텍스트 컴포넌트 편집 창처럼 Ctrl+S를 눌러야 저장되고, 저장하지 않고 닫으면 먼저 묻습니다. 다시 시작하면 돌아오지 않는 텍스트 컴포넌트 편집 창과 달리, 열려 있던 계산기는 저장하지 않은 내용과 함께 돌아옵니다.
+- 텍스트 구성 요소 편집 창과 같은 찾기/바꾸기를 씁니다(Ctrl+F, Ctrl+H, 대소문자 구분, 단어 단위, 정규식, 선택 영역에서). 캡슐은 글자가 아닌 한 덩어리로 봅니다. 저장, 실행 취소, 다시 실행, 찾기 단축키는 `datapackTexter.shortcuts.*`를 따릅니다.
+- 텍스트 구성 요소 편집 창처럼 Ctrl+S를 눌러야 저장되고, 저장하지 않고 닫으면 먼저 묻습니다. 다시 시작하면 돌아오지 않는 텍스트 구성 요소 편집 창과 달리, 열려 있던 계산기는 저장하지 않은 내용과 함께 돌아옵니다.
 
 계산기는 원래 Datapack ComputER라는 확장이었고, 이제 Datapack TextER에 들어 있습니다. 새 설정을 정하기 전까지는 예전 설정(`datapackComputer.*`)도 읽습니다. 같은 기능이 두 번씩 동작하지 않도록 Datapack ComputER는 제거하세요.
 
@@ -232,7 +236,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - 편집 창 맨 위에 게임 인벤토리에서 보이는 그대로 아이템을 보여 줍니다: 그림, 그 아래의 이름, 그림에 마우스를 올리면 게임에서 보이는 모든 줄이 들어간 게임 그대로의 툴팁(인챈트, 속성 수정자, 물약 효과, 갑옷 장식, 현수막 무늬, 설명 등; 게임에서 숨기면 나오지 않음). 그림은 `item_model`, 아이템 정의, 색조, 갑옷 장식, 현수막 무늬, 인챈트 반짝임을 따르고, 블록·상자·머리·현수막·방패는 입체로 그립니다. 없는 텍스처는 게임처럼 자홍색과 검은색 격자로 보입니다. 텍스처는 편집 창 버전의 설치된 게임과 작업 영역의 리소스 팩에서 읽습니다.
 - `container` 컴포넌트는 그 블록의 창(상자, 셜커 상자, 화로, 호퍼, 양조기 등)에 아이템이 칸마다 들어간 모습으로 보입니다. 칸을 더블 클릭하면 그 칸의 아이템을 새 탭에서 편집하고, 바꾼 내용은 컨테이너로 돌아갑니다. 아이템을 끌어 다른 칸으로 옮기거나 Ctrl+C와 Ctrl+V로 복사하고, Delete 키로 칸을 비웁니다.
 - 편집 창에서 바꾼 내용은 문서에 바로 들어가고, 문서를 고치면 편집 창도 바뀝니다. 편집 창에서 Ctrl+S를 누르면 문서가 저장되고, 실행 취소는 문서 쪽을 클릭한 뒤 Ctrl+Z를 누르세요. 아이템마다 탭으로 열리며, `+` 버튼으로 열린 파일의 다른 아이템이나 새 아이템을 엽니다.
-- 텍스트 컴포넌트 편집 창·계산기처럼 열리고 그 창을 함께 씁니다(`datapackTexter.items.openIn`). 다시 시작하면 탭이 돌아오지 않습니다.
+- 텍스트 구성 요소 편집 창·계산기처럼 열리고 그 창을 함께 씁니다(`datapackTexter.items.openIn`). 다시 시작하면 탭이 돌아오지 않습니다.
 - 컴포넌트를 추가하면 필수 값과 함께 필요한 컴포넌트(`food` → `consumable`, `max_damage` → `damage` 등)를 채우고, 충돌하는 것(내구도가 있는 아이템의 `max_stack_size`)을 맞춥니다. 형식, 범위, 개수, 선택지, 바닐라와 작업 영역의 ID, 그리고 `pack.mcmeta`에서 읽은 버전의 컴포넌트와 값을 검사합니다. 문제는 편집 창과 문서에 표시되고 빠른 수정(Ctrl+.)으로 고칠 수 있습니다.
 - 컴포넌트 사이의 규칙은 직접 작성한 것이라 하드코딩된 동작을 모두 다루지는 않습니다. `clear`, `execute if items` 같은 명령의 아이템 조건은 편집할 수 없고, JSON의 `components`를 편집하면 그 객체의 형식이 다시 정리됩니다.
 
@@ -242,8 +246,8 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 | 설정 | 설명 |
 |---|---|
-| `datapackTexter.language` | 편집창의 언어: Auto(기본값; 영어, VS Code가 한국어이면 한국어), English, 한국어 |
-| `datapackTexter.minecraftVersion` | 데이터팩을 만들 마인크래프트 버전: Auto(기본값) 또는 1.20.5~26.3 |
+| `datapackTexter.language` | 편집창의 언어: Auto(기본값; VS Code의 언어로 하되, `lang/`에 그 언어 파일이 없으면 영어) 또는 `lang/`의 파일 중 하나(`en_us` English, `ko_kr` 한국어, `ja_jp` 日本語, `zh_cn` 简体中文, `es_es` Español) |
+| `datapackTexter.minecraftVersion` | 데이터팩을 만들 마인크래프트 버전: Auto(기본값) 또는 1.20.5~26.4 |
 | `datapackTexter.textEditor.openIn` | 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.calculator.openIn` | 계산기를 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.calculator.namespacedTypes` | 새 provider 타입을 `add` 대신 `minecraft:add`로 쓰기 (기본값 true) |
@@ -301,6 +305,10 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - Windows에서는 편집 창이 열릴 때 최대화됩니다. 이를 위해 VS Code가 켜져 있는 동안 작은 PowerShell 도우미를 실행합니다.
 - 명령어 저장소, 함수 인자, NBT 경로 필터, 문자열 안의 명령어는 감지하지 않습니다.
 - 계산기는 vanilla-mcdoc의 `context_float.mcdoc`, `context_int.mcdoc`, [misode의 context provider 생성기](https://misode.github.io/context-float-provider/), [Minecraft Wiki의 /compute](https://minecraft.wiki/w/Commands/compute)를 따릅니다.
+
+- 확장의 글은 마인크래프트처럼 `lang/`의 `en_us.json`, `ko_kr.json`, `ja_jp.json`, `zh_cn.json`, `es_es.json`에 키(`text.…`, `computer.…`, `component.…`, 명령·설정 이름은 `package.…`)별로 들어 있습니다. 아이템·인챈트 같은 게임 속 이름은 설치된 게임에서 같은 언어로 읽습니다.
+- 일본어, 간체 중국어, 스페인어는 AI로 번역했으며 아직 원어민의 검토를 거치지 않았습니다. 틀리거나 어색한 번역은 [issues](https://github.com/DDAVID050A/datapack-texter/issues)에 언어, 해당 문장, 고친 문장과 함께 제보해 주세요.
+- 언어를 추가하려면 `lang/en_us.json`을 게임의 언어 코드(`ja_jp`, `de_de`, `zh_cn` 등)로 `lang/<코드>.json`에 복사해 번역하고, `language.name`(그 언어로 쓴 이름)과 `language.code`를 정한 뒤 `npm run build`를 실행하면 됩니다. 빌드가 `datapackTexter.language` 설정에 추가하고 명령·설정 이름의 `package.nls.<로캘>.json`을 만듭니다. VS Code가 그 언어이면 Auto가 고릅니다. 빠진 키는 영어로 나옵니다.
 
 ### 감사의 말
 

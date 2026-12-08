@@ -10,6 +10,7 @@ import { maximizeDelay, type Maximizer } from '../text/maximize.ts';
 import { shortcuts } from '../text/panel.ts';
 import { textStrings } from '../text/strings.ts';
 import { editorColumn } from '../editorTabs.ts';
+import { htmlLang, textsFor } from '../lang.ts';
 import { follow } from '../text/follow.ts';
 import { editJson } from './jsonEdit.ts';
 
@@ -443,10 +444,12 @@ export class CalculatorEditorProvider {
     const dist = (f: string) => w.asWebviewUri(vscode.Uri.joinPath(this.ctx.extensionUri, 'dist', f));
     // The find widget and the shortcuts come from the text component editor, with its texts.
     const strings = `<script nonce="${nonce}">window.STRINGS = ${JSON.stringify(textStrings()).replace(/</g, '\\u003c')};</script>`;
-    const scripts = [strings, `<script nonce="${nonce}" src="${dist('calcFind.js')}"></script>`,
+    // The texts of the calculator in its language and in English, from lang/; the page reads no files itself.
+    const own = `<script nonce="${nonce}">window.CalcL10n = ${JSON.stringify(textsFor('computer.', currentLanguage())).replace(/</g, '\\u003c')};</script>`;
+    const scripts = [strings, own, `<script nonce="${nonce}" src="${dist('calcFind.js')}"></script>`,
       ...['i18n.js', 'core.js', 'expr.js', 'snbt.js', 'compute.js', 'calculator.js'].map((f) => `<script nonce="${nonce}" src="${media(f)}"></script>`)].join('\n');
     return `<!DOCTYPE html>
-<html lang="${currentLanguage()}">
+<html lang="${htmlLang(currentLanguage())}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${w.cspSource} data:; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${w.cspSource};">

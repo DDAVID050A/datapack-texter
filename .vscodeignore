@@ -14,3 +14,4 @@ dist/*.test.cjs
 *.gif
 *.mp4
 .github/**
+.cache/**

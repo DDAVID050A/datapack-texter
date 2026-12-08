@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { initLanguage } from './l10n.ts';
+import { initLanguage } from './lang.ts';
 import { registerCalculator } from './computer/feature.ts';
 import { registerItemComponents } from './item/ext/feature.ts';
 import { registerTextComponents } from './text/feature.ts';

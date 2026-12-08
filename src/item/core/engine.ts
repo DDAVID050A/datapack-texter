@@ -297,7 +297,7 @@ export class Engine {
 		const out: Issue[] = [];
 		const bad = (code: string, message: string, fixes?: Fix[], severity: Severity = 'error') => out.push({ path, severity, code, message, fixes });
 		const wrong = () => {
-			bad('type', tr('Expected {0}, found {1}', this.typeName(r), valueName(v)), [{ title: tr('Replace with a default value'), ops: [{ path, value: this.generate(ref) }] }]);
+			bad('type', tr('component.expectedFound', this.typeName(r), valueName(v)), [{ title: tr('component.replaceWithADefaultValue'), ops: [{ path, value: this.generate(ref) }] }]);
 			return out;
 		};
 		switch (r.kind) {
@@ -307,14 +307,14 @@ export class Engine {
 				if (suffix(v) === 'b' && [0, 1].includes(num(v)!)) return out;
 				return wrong();
 			case 'literal':
-				if (v !== r.value && num(v) !== r.value) bad('literal', tr('Must be {0}', JSON.stringify(r.value)), [{ title: tr('Change to {0}', JSON.stringify(r.value)), ops: [{ path, value: r.value }] }]);
+				if (v !== r.value && num(v) !== r.value) bad('literal', tr('component.mustBe', JSON.stringify(r.value)), [{ title: tr('component.changeToValue', JSON.stringify(r.value)), ops: [{ path, value: r.value }] }]);
 				return out;
 			case 'number': {
 				const n = num(v);
 				if (n === undefined) return wrong();
 				this.checkNumber(r.num, r.range, n, bad, path);
 				const div = r.attrs.divisible_by;
-				if (typeof div === 'number' && n % div) bad('divisible', tr('Must be a multiple of {0}', div));
+				if (typeof div === 'number' && n % div) bad('divisible', tr('component.mustBeAMultipleOf', div));
 				return out;
 			}
 			case 'enum': {
@@ -322,22 +322,22 @@ export class Engine {
 				if (r.base === 'string' ? typeof v !== 'string' : x === undefined) return wrong();
 				const norm = (s: any) => (typeof s === 'string' && r.attrs.id ? short(s) : s);
 				if (!r.values.some((e) => norm(e.value) === norm(x)))
-					bad('enum', tr('{0} is not allowed. Possible values: {1}{2}', JSON.stringify(x), r.values.slice(0, 12).map((e) => e.value).join(', '), r.values.length > 12 ? ' …' : ''),
-						closest(String(x), r.values.map((e) => String(e.value))).map((c) => ({ title: tr('Change to "{0}"', c), ops: [{ path, value: r.base === 'string' ? c : Number(c) }] })));
+					bad('enum', tr('component.isNotAllowedPossibleValues', JSON.stringify(x), r.values.slice(0, 12).map((e) => e.value).join(', '), r.values.length > 12 ? ' …' : ''),
+						closest(String(x), r.values.map((e) => String(e.value))).map((c) => ({ title: tr('component.changeToQuoted', c), ops: [{ path, value: r.base === 'string' ? c : Number(c) }] })));
 				return out;
 			}
 			case 'string':
 				if (typeof v !== 'string') return wrong();
-				if (r.len && !inRange([...v].length, r.len)) bad('length', tr('The length of the string must be {0} (currently {1})', rangeText(r.len), [...v].length));
+				if (r.len && !inRange([...v].length, r.len)) bad('length', tr('component.theLengthOfTheString', rangeText(r.len), [...v].length));
 				this.checkString(r.attrs, v, path, bad);
 				return out;
 			case 'array': {
 				const l = items(v);
 				if (!l) return wrong();
-				if (r.len && !inRange(l.length, r.len)) bad('length', tr('The number of items must be {0} (currently {1})', rangeText(r.len), l.length));
+				if (r.len && !inRange(l.length, r.len)) bad('length', tr('component.theNumberOfItemsMust', rangeText(r.len), l.length));
 				l.forEach((x, i) => {
 					const n = num(x);
-					if (n === undefined) { if (!isOpaque(x)) out.push({ path: [...path, i], severity: 'error', code: 'type', message: tr('Must be a number') }); }
+					if (n === undefined) { if (!isOpaque(x)) out.push({ path: [...path, i], severity: 'error', code: 'type', message: tr('component.mustBeANumber') }); }
 					else this.checkNumber(r.num, r.range, n, (code, message) => out.push({ path: [...path, i], severity: 'error', code, message }), [...path, i]);
 				});
 				return out;
@@ -347,8 +347,8 @@ export class Engine {
 				if (!l) return wrong();
 				if (r.len && !inRange(l.length, r.len)) {
 					const need = (r.len[0] ?? 0) - l.length;
-					bad('length', tr('The number of items must be {0} (currently {1})', rangeText(r.len), l.length),
-						need > 0 ? [{ title: tr('Add items: {0}', need), ops: [{ path, value: [...l, ...Array.from({ length: need }, () => this.generate(r.item))] }] }] : undefined);
+					bad('length', tr('component.theNumberOfItemsMust', rangeText(r.len), l.length),
+						need > 0 ? [{ title: tr('component.addItems', need), ops: [{ path, value: [...l, ...Array.from({ length: need }, () => this.generate(r.item))] }] }] : undefined);
 				}
 				l.forEach((x, i) => out.push(...this.validate(r.item, x, [...path, i], depth + 1)));
 				return out;
@@ -356,7 +356,7 @@ export class Engine {
 			case 'tuple': {
 				const l = items(v);
 				if (!l) return wrong();
-				if (l.length !== r.items.length) bad('length', tr('There must be exactly {0} items', r.items.length));
+				if (l.length !== r.items.length) bad('length', tr('component.thereMustBeExactlyItems', r.items.length));
 				l.slice(0, r.items.length).forEach((x, i) => out.push(...this.validate(r.items[i], x, [...path, i], depth + 1)));
 				return out;
 			}
@@ -378,11 +378,11 @@ export class Engine {
 					if (!has && !f.optional) {
 						const value = this.generate(f.type);
 						out.push({
-							path, severity: 'error', code: 'missing', message: tr('Missing required value "{0}"', f.key),
-							fixes: [{ title: tr('Add required value "{0}"', f.key), preferred: true, ops: [{ path: [...path, f.key], value }] }],
+							path, severity: 'error', code: 'missing', message: tr('component.missingRequiredValue', f.key),
+							fixes: [{ title: tr('component.addRequiredValue', f.key), preferred: true, ops: [{ path: [...path, f.key], value }] }],
 						});
 					} else if (has) {
-						if (f.deprecated) out.push({ path: [...path, f.key], severity: 'warning', code: 'deprecated', message: tr('"{0}" is deprecated', f.key), onKey: true });
+						if (f.deprecated) out.push({ path: [...path, f.key], severity: 'warning', code: 'deprecated', message: tr('component.isDeprecated', f.key), onKey: true });
 						out.push(...this.validate(f.type, v[f.key], [...path, f.key], depth + 1));
 					}
 				}
@@ -395,14 +395,14 @@ export class Engine {
 							out.push(...this.validate(this.dynType(d, key), v[key], [...path, key], depth + 1));
 						} else {
 							const e = this.validate(r.dyn[0].keyType, key, [...path, key], depth + 1)[0];
-							out.push({ path: [...path, key], severity: 'error', code: 'key', message: e?.message ?? tr('Invalid key "{0}"', key), onKey: true, fixes: [{ title: tr('Remove "{0}"', key), ops: [{ path: [...path, key] }] }] });
+							out.push({ path: [...path, key], severity: 'error', code: 'key', message: e?.message ?? tr('component.invalidKey', key), onKey: true, fixes: [{ title: tr('component.removeQuoted', key), ops: [{ path: [...path, key] }] }] });
 						}
 					} else if (!r.open) {
 						out.push({
-							path: [...path, key], severity: 'warning', code: 'unknown', onKey: true, message: tr('"{1}" does not exist in {0} (it is ignored)', this.data.version, key),
+							path: [...path, key], severity: 'warning', code: 'unknown', onKey: true, message: tr('component.doesNotExistInIt', this.data.version, key),
 							fixes: [
-								...closest(key, r.fields.map((f) => f.key).filter((k) => !(k in v))).map((c): Fix => ({ title: tr('Rename to "{0}"', c), ops: [{ path: [...path, key] }, { path: [...path, c], value: v[key] }] })),
-								{ title: tr('Remove "{0}"', key), ops: [{ path: [...path, key] }] },
+								...closest(key, r.fields.map((f) => f.key).filter((k) => !(k in v))).map((c): Fix => ({ title: tr('component.renameTo', c), ops: [{ path: [...path, key] }, { path: [...path, c], value: v[key] }] })),
+								{ title: tr('component.removeQuoted', key), ops: [{ path: [...path, key] }] },
 							],
 						});
 					}
@@ -412,10 +412,10 @@ export class Engine {
 		}
 	}
 	private checkNumber(t: string, range: Range | undefined, n: number, bad: (code: string, m: string, f?: Fix[]) => void, path: Path) {
-		if (isIntType(t) && !Number.isInteger(n)) return bad('integer', tr('Must be an integer'), [{ title: tr('Change to {0}', Math.round(n)), ops: [{ path, value: Math.round(n) }] }]);
+		if (isIntType(t) && !Number.isInteger(n)) return bad('integer', tr('component.mustBeAnInteger'), [{ title: tr('component.changeToValue', Math.round(n)), ops: [{ path, value: Math.round(n) }] }]);
 		const lim = INT_LIMITS[t];
-		if (lim && (n < lim[0] || n > lim[1])) bad('range', tr('Outside of the {0} range ({1} to {2})', t, lim[0], lim[1]));
-		else if (!inRange(n, range)) bad('range', tr('Allowed range: {0} (currently {1})', rangeText(range!), n), [{ title: tr('Change to {0}', clampTo(n, range!, isIntType(t))), ops: [{ path, value: clampTo(n, range!, isIntType(t)) }] }]);
+		if (lim && (n < lim[0] || n > lim[1])) bad('range', tr('component.outsideOfTheRangeTo', t, lim[0], lim[1]));
+		else if (!inRange(n, range)) bad('range', tr('component.allowedRangeCurrently', rangeText(range!), n), [{ title: tr('component.changeToValue', clampTo(n, range!, isIntType(t))), ops: [{ path, value: clampTo(n, range!, isIntType(t)) }] }]);
 	}
 	private checkString(at: Record<string, any>, s: string, path: Path, bad: (code: string, m: string, f?: Fix[], sev?: Severity) => void) {
 		if (at.id) {
@@ -423,50 +423,50 @@ export class Engine {
 			if (s === '' && o.empty === 'allowed') return;
 			let id = s;
 			if (o.prefix) {
-				if (!id.startsWith(o.prefix)) return bad('id', tr('Must start with "{0}"', o.prefix));
+				if (!id.startsWith(o.prefix)) return bad('id', tr('component.mustStartWith', o.prefix));
 				id = id.slice(o.prefix.length);
 			}
 			const tag = id.startsWith('#');
-			if (tag && !o.tags) return bad('id', tr('Tags (#) are not allowed here'), [{ title: tr('Remove #'), ops: [{ path, value: s.replace('#', '') }] }]);
-			if (!tag && o.tags === 'required') return bad('id', tr('Only tags (#…) are allowed'), [{ title: tr('Add #'), ops: [{ path, value: '#' + s }] }]);
+			if (tag && !o.tags) return bad('id', tr('component.tagsAreNotAllowedHere'), [{ title: tr('component.removeHash'), ops: [{ path, value: s.replace('#', '') }] }]);
+			if (!tag && o.tags === 'required') return bad('id', tr('component.onlyTagsAreAllowed'), [{ title: tr('component.addHash'), ops: [{ path, value: '#' + s }] }]);
 			if (tag) id = id.slice(1);
-			if (!/^(?:[a-z0-9_.-]*:)?[a-z0-9_./-]+$/.test(id)) return bad('id', tr('Invalid resource location "{0}" (only lowercase letters, digits, _ - . / in the form "namespace:path")', s));
-			if (o.exclude && Object.values(o.exclude).some((x: any) => short(String(x)) === short(id))) return bad('id', tr('"{0}" cannot be used here', id));
+			if (!/^(?:[a-z0-9_.-]*:)?[a-z0-9_./-]+$/.test(id)) return bad('id', tr('component.invalidResourceLocationOnlyLowercase', s));
+			if (o.exclude && Object.values(o.exclude).some((x: any) => short(String(x)) === short(id))) return bad('id', tr('component.cannotBeUsedHere', id));
 			if (!o.registry || o.definition) return;
 			const regName = (tag ? 'tag/' : '') + o.registry;
 			const reg = this.data.registry(regName);
 			if (!reg || !(id.startsWith('minecraft:') || !id.includes(':'))) return;
 			if (!reg.has(short(id)) && !this.data.workspace[regName]?.includes(full(id))) {
 				const p = (tag ? '#' : '') + 'minecraft:';
-				bad('registry', tr('There is no {2}{3} "{1}" in {0}', this.data.version, full(id), o.registry, tag ? tr(' tag') : ''),
-					closest(short(id), [...reg]).map((c) => ({ title: tr('Change to "{0}{1}"', p, c), ops: [{ path, value: p + c }] })), 'warning');
+				bad('registry', tr('component.thereIsNoIn', this.data.version, full(id), o.registry, tag ? tr('component.tag') : ''),
+					closest(short(id), [...reg]).map((c) => ({ title: tr('component.changeToQuotedPair', p, c), ops: [{ path, value: p + c }] })), 'warning');
 			}
 		} else if (at.color) {
 			const c = at.color;
-			if (c === 'hex_rgb' && !/^#[0-9a-fA-F]{6}$/.test(s)) bad('color', tr('Must have the form #RRGGBB'));
-			if (c === 'hex_argb' && !/^#[0-9a-fA-F]{8}$/.test(s)) bad('color', tr('Must have the form #AARRGGBB'));
+			if (c === 'hex_rgb' && !/^#[0-9a-fA-F]{6}$/.test(s)) bad('color', tr('component.mustHaveTheFormRRGGBB'));
+			if (c === 'hex_argb' && !/^#[0-9a-fA-F]{8}$/.test(s)) bad('color', tr('component.mustHaveTheFormAARRGGBB'));
 		} else if (at.uuid) {
-			if (!/^[0-9a-f]{1,8}-([0-9a-f]{1,4}-){3}[0-9a-f]{1,12}$/i.test(s)) bad('uuid', tr('Must be a UUID'), undefined, 'warning');
+			if (!/^[0-9a-f]{1,8}-([0-9a-f]{1,4}-){3}[0-9a-f]{1,12}$/i.test(s)) bad('uuid', tr('component.mustBeAUUID'), undefined, 'warning');
 		} else if (at.text_component) {
 			const { errors } = parse(s, false);
-			if (errors.length) bad('text', tr('Must be a JSON text component string (for example {"text":"…"})'), [{ title: tr('Convert to JSON text'), preferred: true, ops: [{ path, value: JSON.stringify({ text: s }) }] }]);
+			if (errors.length) bad('text', tr('component.mustBeAJSONText'), [{ title: tr('component.convertToJSONText'), preferred: true, ops: [{ path, value: JSON.stringify({ text: s }) }] }]);
 		} else if (at.nbt) {
 			const { errors } = parse(s, true);
-			if (errors.length) bad('nbt', tr('SNBT error: {0}', errors[0].message));
+			if (errors.length) bad('nbt', tr('component.sNBTError', errors[0].message));
 		}
 	}
 
 	typeName(r: Resolved): string {
 		switch (r.kind) {
-			case 'any': return tr('any value');
+			case 'any': return tr('component.anyValue');
 			case 'bool': return 'true/false';
-			case 'number': return isIntType(r.num) ? tr('integer') : tr('number');
-			case 'string': return r.attrs.id ? tr('ID string') : tr('string');
+			case 'number': return isIntType(r.num) ? tr('component.integer') : tr('component.number');
+			case 'string': return r.attrs.id ? tr('component.iDString') : tr('component.string');
 			case 'literal': return JSON.stringify(r.value);
-			case 'enum': return r.base === 'string' ? tr('string choice') : tr('number choice');
-			case 'list': case 'tuple': case 'array': return tr('list');
-			case 'struct': return tr('object');
-			case 'union': return [...new Set(r.members.map((m) => this.typeName(this.resolve(m))))].slice(0, 4).join(tr(' or '));
+			case 'enum': return r.base === 'string' ? tr('component.stringChoice') : tr('component.numberChoice');
+			case 'list': case 'tuple': case 'array': return tr('component.listWord');
+			case 'struct': return tr('component.objectWord');
+			case 'union': return [...new Set(r.members.map((m) => this.typeName(this.resolve(m))))].slice(0, 4).join(tr('component.orBetween'));
 		}
 	}
 
@@ -555,9 +555,9 @@ function clampTo(n: number, r: Range, int: boolean): number {
 function valueName(v: Val): string {
 	if (v === null) return 'null';
 	if (isRaw(v)) return v[RAW];
-	if (isTyped(v)) return tr('[{0};] array', v[ARR]);
-	if (Array.isArray(v)) return tr('list');
-	return typeof v === 'object' ? tr('object') : typeof v === 'string' ? tr('string') : typeof v === 'number' ? tr('number') : 'true/false';
+	if (isTyped(v)) return tr('component.typedArray', v[ARR]);
+	if (Array.isArray(v)) return tr('component.listWord');
+	return typeof v === 'object' ? tr('component.objectWord') : typeof v === 'string' ? tr('component.string') : typeof v === 'number' ? tr('component.number') : 'true/false';
 }
 export function closest(s: string, options: string[], max = 3): string[] {
 	const limit = Math.max(2, Math.floor(s.length / 3));

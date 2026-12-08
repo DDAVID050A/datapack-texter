@@ -434,7 +434,7 @@ export function preview(l: Look, textures: Record<string, TextureData>, installe
 	// The white of the slot under the mouse, as in the inventory.
 	const highlight = h('div', { class: 'look-highlight', hidden: true });
 	const holder = h('div', { class: 'look-frame' }, pic, highlight);
-	const section = h('section', { class: 'look', 'aria-label': tr('How the item looks in the game') }, holder, h('div', { class: 'look-name' }, text(l.name)));
+	const section = h('section', { class: 'look', 'aria-label': tr('component.howTheItemLooksIn') }, holder, h('div', { class: 'look-name' }, text(l.name)));
 	let tip: Awaited<ReturnType<typeof tooltip>> | undefined;
 	let timer = 0;
 	// A tooltip that the game hides does not show at all.
@@ -465,8 +465,8 @@ export function preview(l: Look, textures: Record<string, TextureData>, installe
 		timer = 0;
 	});
 	const notes: string[] = [];
-	if (!installed) notes.push(tr('Minecraft {0} is not installed, so the textures of the game cannot be shown.', version));
-	if (l.approximate.length) notes.push(tr('Drawn by the game in code, so shown only roughly: {0}', l.approximate.join(', ')));
+	if (!installed) notes.push(tr('component.minecraftIsNotInstalledSo', version));
+	if (l.approximate.length) notes.push(tr('component.drawnByTheGameIn', l.approximate.join(', ')));
 	section.append(...notes.map((n) => h('div', { class: 'look-note' }, n)));
 	return section;
 }

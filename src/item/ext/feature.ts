@@ -11,8 +11,8 @@ import { context, Workbench } from './context.ts';
 import { EditorPanel, VIEW_TYPE } from './panel.ts';
 import { itemSetting, type ItemSetting } from './settings.ts';
 import type { Shared } from '../../text/feature.ts';
-import { onDidChangeLanguage } from '../../l10n.ts';
-import { t } from '../../l10n.ts';
+import { onDidChangeLanguage } from '../../lang.ts';
+import { t } from '../../lang.ts';
 
 const SELECTOR: vscode.DocumentSelector = [{ language: 'json' }, { language: 'jsonc' }, { language: 'mcfunction' }];
 const conf = (k: ItemSetting, uri?: vscode.Uri) => itemSetting<boolean>(k, true, uri);
@@ -71,7 +71,7 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 
 	// ---- status bar -----------------------------------------------------------------------------
 	const status = vscode.window.createStatusBarItem('datapackTexter.items.version', vscode.StatusBarAlignment.Right, 90);
-	status.name = tr('Item components: Minecraft version');
+	status.name = tr('component.itemComponentsMinecraftVersion');
 	status.command = 'datapackTexter.items.selectVersion';
 	function updateStatus() {
 		const doc = vscode.window.activeTextEditor?.document;
@@ -80,7 +80,7 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 		if (!ok) return status.hide();
 		const v = wb.version(doc.uri);
 		status.text = `$(symbol-property) MC ${v.version}`;
-		status.tooltip = `${tr('Item components: Minecraft version')}: ${v.version} (${v.source})`;
+		status.tooltip = `${tr('component.itemComponentsMinecraftVersion')}: ${v.version} (${v.source})`;
 		status.show();
 	}
 
@@ -152,7 +152,7 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 					const name = lines.get(doc.positionAt(t.start).line)! > 1 ? `${short(t.itemId ?? t.label)}: ` : '';
 					const bad = a.issues.filter((i) => i.target === t && i.issue.severity !== 'info').length;
 					return new vscode.CodeLens(range(doc, t.start, t.start), {
-						title: name + (n ? tr('$(symbol-property) Edit {0} components{1}', n, bad ? tr(' · {0} problems', bad) : '') : tr('$(add) Add components')), command: 'datapackTexter.items.edit', arguments: [doc.uri, t.anchor],
+						title: name + (n ? tr('component.symbolPropertyEditComponents', n, bad ? tr('component.problems', bad) : '') : tr('component.addAddComponents')), command: 'datapackTexter.items.edit', arguments: [doc.uri, t.anchor],
 					});
 				});
 			},
@@ -175,7 +175,7 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 				}
 				const t = targetAt(a.located.targets, s);
 				if (t?.closed && !t.errors.length && a.issues.filter((i) => i.target === t && i.issue.fixes?.some((f) => f.preferred)).length > 1) {
-					const act = new vscode.CodeAction(tr('Fix all problems of this item'), vscode.CodeActionKind.QuickFix);
+					const act = new vscode.CodeAction(tr('component.fixAllProblemsOfThis'), vscode.CodeActionKind.QuickFix);
 					act.edit = edit(doc, t, fixAll(a.engine, context(t)));
 					out.push(act);
 				}
@@ -198,8 +198,8 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 		if (!t) t = same.length === 1 ? same[0] : !same.length && a.located.targets.length === 1 ? a.located.targets[0] : undefined;
 		if (!t && a.located.targets.length) {
 			const choices = same.length ? same : a.located.targets;
-			const where = (x: Target) => { const p = doc.positionAt(x.start); return tr('line {0}, column {1}', p.line + 1, p.character + 1); };
-			const pick = await vscode.window.showQuickPick(choices.map((x) => ({ label: x.itemId ?? x.label, description: where(x), detail: Object.keys(x.components).map((k) => k.replace('minecraft:', '')).join(', ') || undefined, x })), { placeHolder: tr('Select the item to edit') });
+			const where = (x: Target) => { const p = doc.positionAt(x.start); return tr('component.lineColumn', p.line + 1, p.character + 1); };
+			const pick = await vscode.window.showQuickPick(choices.map((x) => ({ label: x.itemId ?? x.label, description: where(x), detail: Object.keys(x.components).map((k) => k.replace('minecraft:', '')).join(', ') || undefined, x })), { placeHolder: tr('component.selectTheItemToEdit') });
 			if (!pick) return 'cancelled' as const;
 			t = pick.x;
 		}
@@ -218,8 +218,8 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 			const c = await current(uri, anchor);
 			if (c === 'cancelled') return;
 			if (!c?.t) {
-				const go = tr('Create a new item');
-				if ((await vscode.window.showInformationMessage(tr('There is no item to edit here.'), go)) === go) await EditorPanel.open(wb);
+				const go = tr('component.createANewItem');
+				if ((await vscode.window.showInformationMessage(tr('component.thereIsNoItemTo'), go)) === go) await EditorPanel.open(wb);
 				return;
 			}
 			await EditorPanel.open(wb, c.doc, c.t);
@@ -227,7 +227,7 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 		// The + button of the editor
 		vscode.commands.registerCommand('datapackTexter.items.open', async () => {
 			interface Item extends vscode.QuickPickItem { doc?: vscode.TextDocument; target?: Target; version?: number; create?: boolean }
-			const list: Item[] = [{ label: `$(add) ${tr('Create a new item')}`, create: true }];
+			const list: Item[] = [{ label: `$(add) ${tr('component.createANewItem')}`, create: true }];
 			for (const doc of await openDocuments()) {
 				const targets = wb.locate(doc).targets;
 				if (!targets.length) continue;
@@ -238,7 +238,7 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 						detail: Object.keys(target.components).map((k) => k.replace('minecraft:', '')).join(', ') || undefined, doc, target, version: doc.version,
 					});
 			}
-			const pick = await vscode.window.showQuickPick(list, { placeHolder: tr('Select the item to open in a new tab'), matchOnDescription: true, matchOnDetail: true });
+			const pick = await vscode.window.showQuickPick(list, { placeHolder: tr('component.selectTheItemToOpen'), matchOnDescription: true, matchOnDetail: true });
 			if (pick?.create) await EditorPanel.open(wb);
 			if (!pick?.doc || !pick.target) return;
 			// The file may have changed while the list was open
@@ -250,14 +250,14 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 		vscode.commands.registerCommand('datapackTexter.items.addComponent', async () => {
 			const c = await current();
 			if (c === 'cancelled') return;
-			if (!c?.t) { void vscode.window.showInformationMessage(tr('There is no item at the cursor.')); return; }
+			if (!c?.t) { void vscode.window.showInformationMessage(tr('component.thereIsNoItemAt')); return; }
 			const { doc, a, t } = c;
-			if (!t.closed || t.errors.length) { void vscode.window.showWarningMessage(tr('Fix the syntax errors first.')); return; }
+			if (!t.closed || t.errors.length) { void vscode.window.showWarningMessage(tr('component.fixTheSyntaxErrorsFirst')); return; }
 			const used = new Set(Object.keys(t.components).map((k) => k.replace(/^!?(minecraft:)?/, '')));
 			const items = a.engine.data.components().filter((id) => !TRANSIENT.has(id) && !used.has(id))
 				.map((id) => ({ label: id, description: info(id)?.name, detail: info(id)?.desc, ok: !t.itemId || suitsItem(a.engine, id, t.itemId) }))
 				.sort((x, y) => Number(y.ok) - Number(x.ok));
-			const pick = await vscode.window.showQuickPick(items, { placeHolder: tr('Component to add to {0} (required components are added as well)', t.itemId ?? t.label), matchOnDescription: true, matchOnDetail: true });
+			const pick = await vscode.window.showQuickPick(items, { placeHolder: tr('component.componentToAddToRequired', t.itemId ?? t.label), matchOnDescription: true, matchOnDetail: true });
 			if (!pick) return;
 			const add = additionOps(a.engine, context(t), pick.label);
 			await vscode.workspace.applyEdit(edit(doc, t, applyOps(t.components, add.ops)));
@@ -268,9 +268,9 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 			const cur = vscode.workspace.getConfiguration('datapackTexter.items', doc?.uri);
 			const latest = GameData.latest(wb.raw);
 			const pick = await vscode.window.showQuickPick([
-				{ label: 'auto', description: tr('detected from pack.mcmeta') },
-				...[...wb.raw.registries.versions].reverse().map((v) => ({ label: v.id, description: tr('pack format {0}{1}', v.format.join('.'), v.id === latest ? tr(' · latest release') : v.release ? '' : ` · ${v.tag}`) })),
-			], { placeHolder: tr('Current: {0}', wb.version(doc?.uri).version) });
+				{ label: 'auto', description: tr('component.detectedFromPackMcmeta') },
+				...[...wb.raw.registries.versions].reverse().map((v) => ({ label: v.id, description: tr('component.packFormat', v.format.join('.'), v.id === latest ? tr('component.latestRelease') : v.release ? '' : ` · ${v.tag}`) })),
+			], { placeHolder: tr('component.current', wb.version(doc?.uri).version) });
 			if (pick) await cur.update('version', pick.label, vscode.workspace.workspaceFolders ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global);
 		}),
 	);
@@ -283,9 +283,9 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 async function askToRemoveItemComponenter() {
 	const ID = 'ddavid050a.item-componenter';
 	if (!vscode.extensions.getExtension(ID)) return;
-	const uninstall: vscode.MessageItem = { title: t('Uninstall Item ComponentER') };
+	const uninstall: vscode.MessageItem = { title: t('component.uninstallItemComponentER') };
 	const answer = await vscode.window.showInformationMessage(
-		t('The item component editor of Item ComponentER is now part of Datapack TextER. Uninstall Item ComponentER so that the two do not do everything twice?'),
+		t('component.theItemComponentEditorOf'),
 		uninstall);
 	if (answer === uninstall) await vscode.commands.executeCommand('workbench.extensions.uninstallExtension', ID).then(undefined, console.error);
 }

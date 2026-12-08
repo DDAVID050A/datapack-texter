@@ -74,7 +74,7 @@ export function targetsInTree(root: Node, kind: 'json' | 'snbt', known: (id: str
 			out.push({
 				kind, anchor: n.start, start: n.start, end: n.end, itemId: itemNode?.val as string | undefined, itemRange: itemNode && [itemNode.start, itemNode.end],
 				count: num(prop(n, 'count')?.value?.val), predicate: !id && !isFn,
-				label: isFn ? 'set_components' : id ? String(path.filter((p) => typeof p === 'string').pop() ?? 'item') : tr('item predicate'),
+				label: isFn ? 'set_components' : id ? String(path.filter((p) => typeof p === 'string').pop() ?? 'item') : tr('component.itemPredicate'),
 				range: cnode && [cnode.start, cnode.end], insertAt: after?.value?.end ?? n.start + 1, entries, components: mapOf(entries), errors: [], closed: cnode ? !!cnode.closed : true,
 			});
 		}
@@ -152,11 +152,11 @@ export function parseItemArgument(text: string, pos: number, end: number): Targe
 	for (;;) {
 		const c = p.peek();
 		if (c === ']') { p.pos++; t.closed = true; break; }
-		if (c === '') { p.err(tr('Missing closing ]')); break; }
+		if (c === '') { p.err(tr('component.missingClosingBracket')); break; }
 		const start = p.pos;
 		const key = p.match(/!?\s*(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+/y) ?? p.match(/!?\$\([^)]*\)/y);
 		if (!key) {
-			p.err(tr('Expected a component name'));
+			p.err(tr('component.expectedAComponentName'));
 			p.pos++;
 			continue;
 		}
@@ -167,20 +167,20 @@ export function parseItemArgument(text: string, pos: number, end: number): Targe
 			p.pos++;
 			e.eq = p.pos;
 			const d = p.peek();
-			if (d === '' || d === ',' || d === ']') p.err(tr('Expected a value'));
+			if (d === '' || d === ',' || d === ']') p.err(tr('component.expectedAValue'));
 			else {
 				e.value = p.value();
 				e.end = e.value.end;
 				e.valueText = text.slice(e.value.start, e.value.end);
 			}
-		} else if (!key.startsWith('!')) p.err(tr('Expected \'=value\''), e.keyStart, e.keyEnd);
+		} else if (!key.startsWith('!')) p.err(tr('component.expectedValue'), e.keyStart, e.keyEnd);
 		const n = p.peek();
 		if (n === ',') {
 			const cp = p.pos++;
-			if (p.peek() === ']') p.err(tr('Trailing commas are not allowed'), cp, cp + 1);
+			if (p.peek() === ']') p.err(tr('component.trailingCommasAreNotAllowed'), cp, cp + 1);
 		} else if (n !== ']') {
-			if (n === '') { p.err(tr('Missing closing ]')); break; }
-			p.err(tr('Expected \',\''));
+			if (n === '') { p.err(tr('component.missingClosingBracket')); break; }
+			p.err(tr('component.expectedComma'));
 			p.pos++;
 		}
 	}
@@ -337,10 +337,10 @@ export function outputs(itemId: string, components: Obj, count = 1, legacyIngred
 		{ id: 'give', label: '/give', text: `give @s ${arg}${count !== 1 ? ` ${count}` : ''}`, lang: 'mcfunction' },
 		{ id: 'replace', label: 'item replace', text: `item replace entity @s weapon.mainhand with ${arg}${count !== 1 ? ` ${count}` : ''}`, lang: 'mcfunction' },
 		{ id: 'summon', label: 'summon', text: `summon item ~ ~ ~ {Item:${toSnbt({ id: itemId, count, ...(has ? { components } : {}) })}}`, lang: 'mcfunction' },
-		{ id: 'stack', label: tr('Item JSON'), text: toJson(stack), lang: 'json' },
-		{ id: 'recipe', label: tr('Recipe'), text: toJson({ type: 'minecraft:crafting_shapeless', category: 'misc', ingredients: [legacyIngredients ? { item: 'minecraft:stick' } : 'minecraft:stick'], result: stack }), lang: 'json' },
-		{ id: 'loot', label: tr('Loot table'), text: toJson({ pools: [{ rolls: 1, entries: [{ type: 'minecraft:item', name: itemId, ...(has ? { functions: [{ function: 'minecraft:set_components', components }] } : {}) }] }] }), lang: 'json' },
-		{ id: 'modifier', label: tr('Item modifier'), text: toJson({ function: 'minecraft:set_components', components }), lang: 'json' },
-		{ id: 'predicate', label: tr('item predicate'), text: toJson({ items: itemId, components: plainComponents }), lang: 'json' },
+		{ id: 'stack', label: tr('component.itemJSON'), text: toJson(stack), lang: 'json' },
+		{ id: 'recipe', label: tr('component.recipe'), text: toJson({ type: 'minecraft:crafting_shapeless', category: 'misc', ingredients: [legacyIngredients ? { item: 'minecraft:stick' } : 'minecraft:stick'], result: stack }), lang: 'json' },
+		{ id: 'loot', label: tr('component.lootTable'), text: toJson({ pools: [{ rolls: 1, entries: [{ type: 'minecraft:item', name: itemId, ...(has ? { functions: [{ function: 'minecraft:set_components', components }] } : {}) }] }] }), lang: 'json' },
+		{ id: 'modifier', label: tr('component.itemModifier'), text: toJson({ function: 'minecraft:set_components', components }), lang: 'json' },
+		{ id: 'predicate', label: tr('component.itemPredicate'), text: toJson({ items: itemId, components: plainComponents }), lang: 'json' },
 	];
 }

@@ -25,7 +25,7 @@ export interface CompletionData {
   project: ProjectFacts;
 }
 
-export const NO_DATA: CompletionData = { version: '26.3', commands: { root: 0, nodes: [{}] }, ids: {}, entityTypes: [], lang: [], sprites: [], project: NO_FACTS };
+export const NO_DATA: CompletionData = { version: '26.4', commands: { root: 0, nodes: [{}] }, ids: {}, entityTypes: [], lang: [], sprites: [], project: NO_FACTS };
 
 /** Most offered at once; more are found by typing. */
 const MOST = 2000;

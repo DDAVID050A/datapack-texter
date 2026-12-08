@@ -6,7 +6,7 @@ import { ProviderIndex, ProviderTree } from './providerIndex.ts';
 import { PROVIDER_SELECTOR, type ProviderKind, detectKind, isProviderDoc, providerId } from './detect.ts';
 import { applyLanguage, tr } from './i18n.ts';
 import { affectsCalculator, calcSetting } from './settings.ts';
-import { onDidChangeLanguage, t } from '../l10n.ts';
+import { onDidChangeLanguage, t } from '../lang.ts';
 import type { Shared } from '../text/feature.ts';
 
 /*
@@ -360,9 +360,9 @@ function askToRemoveComputer() {
   const ID = 'ddavid050a.datapack-computer';
   const check = async () => {
     if (!vscode.extensions.getExtension(ID)) return;
-    const uninstall: vscode.MessageItem = { title: t('Uninstall Datapack ComputER') };
+    const uninstall: vscode.MessageItem = { title: t('computer.uninstallDatapackComputER') };
     const answer = await vscode.window.showInformationMessage(
-      t('The calculator of Datapack ComputER is now part of Datapack TextER. Uninstall Datapack ComputER so that the two do not do everything twice?'),
+      t('computer.theCalculatorOfDatapackComputER'),
       uninstall);
     if (answer === uninstall) await vscode.commands.executeCommand('workbench.extensions.uninstallExtension', ID).then(undefined, console.error);
   };

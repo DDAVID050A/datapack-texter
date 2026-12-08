@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { Jar } from '../../text/jar.ts';
 import { gameFolder } from '../../text/sprites.ts';
-import { language } from '../../l10n.ts';
+import { ENGLISH, language } from '../../lang.ts';
 import type { Assets } from '../core/look.ts';
 
 /** What the page needs to draw a texture. */
@@ -21,12 +21,13 @@ export class GameAssets implements Assets {
 	private textures = new Map<string, Promise<TextureData | undefined>>();
 	private langs?: Promise<Record<string, string>>;
 
-	private constructor(readonly version: string, private readonly jar: Jar | undefined, private readonly roots: string[]) {}
+	/** installedAs: the folder of the game the jar is from, such as 26.4-rc-1 when 26.4 itself is not installed. */
+	private constructor(readonly version: string, private readonly jar: Jar | undefined, private readonly roots: string[], private readonly installedAs?: string) {}
 
 	/** For a version of the game; `installed` is false when that version is not installed. */
 	static async open(version: string): Promise<GameAssets> {
-		const [jar, roots] = await Promise.all([openJar(version), packRoots()]);
-		return new GameAssets(version, jar, roots);
+		const [found, roots] = await Promise.all([openJar(version), packRoots()]);
+		return new GameAssets(version, found?.jar, roots, found?.name);
 	}
 	get installed() { return !!this.jar; }
 
@@ -78,13 +79,15 @@ export class GameAssets implements Assets {
 	}
 	private async loadLang(): Promise<Record<string, string>> {
 		const out: Record<string, string> = { ...(await this.json('assets/minecraft/lang/en_us.json') ?? {}) };
-		if (language() === 'ko') Object.assign(out, await koreanOf(this.version) ?? {}, await this.json('assets/minecraft/lang/ko_kr.json') ?? {});
+		// Other languages are not in the jar but among the assets the launcher downloads; a resource pack comes last.
+		const code = language();
+		if (code !== ENGLISH && /^[a-z]{2,3}_[a-z0-9]{2,4}$/.test(code)) Object.assign(out, await gameLanguage(this.installedAs ?? this.version, code) ?? {}, await this.json(`assets/minecraft/lang/${code}.json`) ?? {});
 		return out;
 	}
 }
 
 /** The jar of a version, or of its latest pre-release or snapshot when only those are installed. */
-async function openJar(version: string): Promise<Jar | undefined> {
+async function openJar(version: string): Promise<{ jar: Jar; name: string } | undefined> {
 	const folder = path.join(gameFolder(), 'versions');
 	const names = [version];
 	try {
@@ -92,7 +95,7 @@ async function openJar(version: string): Promise<Jar | undefined> {
 		names.push(...others);
 	} catch { /* no game */ }
 	for (const n of names) {
-		try { return await Jar.open(path.join(folder, n, n + '.jar')); } catch { /* not this one */ }
+		try { return { jar: await Jar.open(path.join(folder, n, n + '.jar')), name: n }; } catch { /* not this one */ }
 	}
 	return undefined;
 }
@@ -108,13 +111,13 @@ async function packRoots(): Promise<string[]> {
 	return out;
 }
 
-/** Korean is not in the jar but among the assets the launcher downloads, by the index of the version. */
-async function koreanOf(version: string): Promise<Record<string, string> | undefined> {
+/** A language file of the game, such as ja_jp.json, among the assets the launcher downloads, by the index of the version. */
+async function gameLanguage(version: string, code: string): Promise<Record<string, string> | undefined> {
 	try {
 		const game = gameFolder();
 		const meta = JSON.parse(await fs.readFile(path.join(game, 'versions', version, version + '.json'), 'utf8'));
 		const index = JSON.parse(await fs.readFile(path.join(game, 'assets', 'indexes', String(meta.assetIndex?.id ?? '') + '.json'), 'utf8'));
-		const hash = index.objects?.['minecraft/lang/ko_kr.json']?.hash;
+		const hash = index.objects?.[`minecraft/lang/${code}.json`]?.hash;
 		if (typeof hash !== 'string' || !/^[0-9a-f]{40}$/.test(hash)) return undefined;
 		return JSON.parse(await fs.readFile(path.join(game, 'assets', 'objects', hash.slice(0, 2), hash), 'utf8'));
 	} catch {

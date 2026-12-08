@@ -9,6 +9,7 @@ import type { Workbench } from './context.ts';
 import { maximizeDelay, type Maximizer } from '../../text/maximize.ts';
 import { editorColumn } from '../../editorTabs.ts';
 import { itemSetting } from './settings.ts';
+import { htmlLang, language as textLanguage, textsFor } from '../../lang.ts';
 import { GameAssets } from './assets.ts';
 import { look, texturesOf } from '../core/look.ts';
 
@@ -94,7 +95,7 @@ export class EditorPanel {
 		this.parent = nest?.parent;
 		this.slot = nest?.slot ?? 0;
 		const media = this.media = vscode.Uri.joinPath(wb.ctx.extensionUri, 'dist');
-		this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, tr('Item Components'), show, {
+		this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, tr('component.itemComponents'), show, {
 			enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media],
 		});
 		EditorPanel.panels.add(this);
@@ -126,7 +127,7 @@ export class EditorPanel {
 		const { media } = this;
 		const w = this.panel.webview;
 		const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-		w.html = `<!DOCTYPE html><html lang="${language()}"><head><meta charset="utf-8">
+		w.html = `<!DOCTYPE html><html lang="${htmlLang(textLanguage())}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src ${w.cspSource}; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="${w.asWebviewUri(vscode.Uri.joinPath(media, 'item.css'))}"></head>
@@ -188,10 +189,10 @@ export class EditorPanel {
 		const list = listOf(p.state.components[EditorPanel.containerKey(p.state.components)]) ?? [];
 		const entry = list.find((e) => num(get(e, ['slot'])) === this.slot);
 		const item = isObj(entry) && isObj(entry.item) ? entry.item : undefined;
-		const file = tr('{0}, slot {1}', p.panel.title, this.slot);
-		if (!item) return { ...(this.state ?? { components: {}, count: 1 }), ...v, bound: true, nested: true, predicate: false, format: p.state.format, file, broken: tr('Slot {0} is empty now.', this.slot) };
+		const file = tr('component.itemSlot', p.panel.title, this.slot);
+		if (!item) return { ...(this.state ?? { components: {}, count: 1 }), ...v, bound: true, nested: true, predicate: false, format: p.state.format, file, broken: tr('component.slotIsEmptyNow', this.slot) };
 		const itemId = typeof item.id === 'string' ? item.id : undefined;
-		const title = `${short(itemId ?? 'air')} - ${tr('slot {0}', this.slot)}`;
+		const title = `${short(itemId ?? 'air')} - ${tr('component.slotNumber', this.slot)}`;
 		if (this.panel && this.panel.title !== title) this.panel.title = title;
 		return { ...v, bound: true, nested: true, components: isObj(item.components) ? item.components : {}, itemId, count: num(item.count) ?? 1, predicate: false, format: p.state.format, file, canChangeItem: true };
 	}
@@ -260,20 +261,20 @@ export class EditorPanel {
 	private versionInfo(): ReturnType<Workbench['version']> & { lang: ReturnType<typeof language> } {
 		if (this.parent && !this.versionOverride) return this.parent.versionInfo();
 		const v = { ...this.wb.version(this.doc?.uri), lang: language() };
-		return this.versionOverride ? { ...v, version: this.versionOverride, source: tr('selected in the editor') } : v;
+		return this.versionOverride ? { ...v, version: this.versionOverride, source: tr('component.selectedInTheEditor') } : v;
 	}
 	private read(t?: Target): ItemState {
 		if (this.parent) return this.readSlot();
 		const v = this.versionInfo();
 		if (!this.doc) return { ...(this.state ?? { components: {}, itemId: 'minecraft:stick', count: 1 }), ...v, bound: false, predicate: false, format: 'command' };
 		const name = vscode.workspace.asRelativePath(this.doc.uri);
-		if (!t) return { ...this.state, ...v, broken: tr('The item was not found. It was deleted from the document or contains a syntax error.') };
+		if (!t) return { ...this.state, ...v, broken: tr('component.theItemWasNotFound') };
 		this.anchor = t.anchor;
-		const err = t.errors[0] ?? (t.closed ? undefined : { message: tr('A bracket is not closed') });
+		const err = t.errors[0] ?? (t.closed ? undefined : { message: tr('component.aBracketIsNotClosed') });
 		this.panelTitle(t);
 		return {
 			...v, bound: true, components: t.components, itemId: t.itemId, count: t.count ?? 1, predicate: t.predicate, format: t.kind, label: t.itemId ? undefined : t.label,
-			file: `${name}:${this.doc.positionAt(t.start).line + 1}`, canChangeItem: !!t.itemRange, broken: err && tr('The document contains a syntax error: {0}', err.message),
+			file: `${name}:${this.doc.positionAt(t.start).line + 1}`, canChangeItem: !!t.itemRange, broken: err && tr('component.theDocumentContainsASyntax', err.message),
 		};
 	}
 	private panelTitle(t: Target) {
@@ -365,7 +366,7 @@ export class EditorPanel {
 		switch (m.type) {
 			case 'ready':
 				this.ready = true;
-				this.post({ type: 'init', raw: this.wb.raw, workspace: this.wb.workspaceIds, state: this.state });
+				this.post({ type: 'init', raw: this.wb.raw, workspace: this.wb.workspaceIds, state: this.state, texts: textsFor('component.') });
 				this.postDirty();
 				this.sendLook();
 				break;
@@ -392,14 +393,14 @@ export class EditorPanel {
 				break;
 			case 'copy':
 				await vscode.env.clipboard.writeText(m.text);
-				void vscode.window.setStatusBarMessage(tr('$(check) Copied'), 2000);
+				void vscode.window.setStatusBarMessage(tr('component.checkCopied'), 2000);
 				break;
 			case 'newFile':
 				await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ content: m.text, language: m.lang }), vscode.ViewColumn.Beside);
 				break;
 			case 'insert': {
 				const ed = vscode.window.visibleTextEditors.find((x) => this.wb.supports(x.document)) ?? vscode.window.activeTextEditor;
-				if (!ed) { void vscode.window.showWarningMessage(tr('Open an editor to insert into first.')); return; }
+				if (!ed) { void vscode.window.showWarningMessage(tr('component.openAnEditorToInsert')); return; }
 				await ed.edit((b) => ed.selections.forEach((s) => b.replace(s, m.text)));
 				break;
 			}
@@ -446,7 +447,7 @@ export class EditorPanel {
 				if (!edits.length) continue;
 				const we = new vscode.WorkspaceEdit();
 				for (const e of edits) we.replace(this.doc.uri, new vscode.Range(this.doc.positionAt(e.start), this.doc.positionAt(e.end)), e.text);
-				if (!(await vscode.workspace.applyEdit(we))) { void vscode.window.showErrorMessage(tr('The document could not be changed.')); break; }
+				if (!(await vscode.workspace.applyEdit(we))) { void vscode.window.showErrorMessage(tr('component.theDocumentCouldNotBeChanged')); break; }
 			}
 		} finally {
 			this.applying = false;

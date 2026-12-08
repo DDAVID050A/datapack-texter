@@ -9,7 +9,7 @@ import type { FromTextWebview, OutputLines, SpriteImage, SpriteList, ToTextWebvi
 import { parseValue } from './snbt.ts';
 import type { Definitions } from './schema.ts';
 import type { Completer } from './completer.ts';
-import { language, t } from '../l10n.ts';
+import { htmlLang, language, t } from '../lang.ts';
 import { textStrings } from './strings.ts';
 import { follow } from './follow.ts';
 
@@ -89,10 +89,10 @@ export class TextPanel {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
     const options = { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [dist] };
     // A tab that VS Code brings back after a restart is filled anew.
-    this.panel = restored ?? vscode.window.createWebviewPanel(VIEW_TYPE, t('Text Component'), column, options);
+    this.panel = restored ?? vscode.window.createWebviewPanel(VIEW_TYPE, t('text.textComponent'), column, options);
     if (restored) restored.webview.options = options;
     this.dist = dist;
-    this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings(), language());
+    this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings(), htmlLang(language()));
     this.subscriptions.push(
       this.panel.webview.onDidReceiveMessage((m: FromTextWebview) => this.receive(m)),
       vscode.workspace.onDidChangeTextDocument(e => {
@@ -131,7 +131,7 @@ export class TextPanel {
   relocalize() {
     if (this.closed) return;
     this.ready = false;
-    this.panel.webview.html = webviewHtml(this.panel.webview, this.dist, 'text', textStrings(), language());
+    this.panel.webview.html = webviewHtml(this.panel.webview, this.dist, 'text', textStrings(), htmlLang(language()));
   }
 
   outputLinesChanged() {
@@ -166,13 +166,13 @@ export class TextPanel {
   /** Asks what to do with the unsaved content of a closed tab. */
   private async askToSave() {
     if (this.draft === undefined) return;
-    const save: vscode.MessageItem = { title: t('Save') };
+    const save: vscode.MessageItem = { title: t('text.save') };
     const answer = await vscode.window.showWarningMessage(
-      t('Save the changes to the text component "{0}"?', this.title),
-      { modal: true, detail: t('Your changes will be lost if you do not save them.') },
-      save, { title: t("Don't Save"), isCloseAffordance: true });
+      t('text.saveTheChangesToThe', this.title),
+      { modal: true, detail: t('text.yourChangesWillBeLost') },
+      save, { title: t('text.donTSave'), isCloseAffordance: true });
     if (answer === save && !(await this.save())) {
-      void vscode.window.showErrorMessage(t('The text component could not be saved because it is no longer in the file.'));
+      void vscode.window.showErrorMessage(t('text.theTextComponentCouldNot'));
     }
   }
 

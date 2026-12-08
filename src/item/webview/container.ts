@@ -94,7 +94,7 @@ export function containerView(value: Val | undefined, host: ContainerHost): HTML
 	const slots: HTMLElement[] = [];
 	L.slots.forEach(([x, y], i) => {
 		const big = L.big?.includes(i);
-		const el = h('div', { class: `mc-slot${big ? ' big' : ''}${selected === i ? ' selected' : ''}`, tabindex: '0', role: 'button', 'aria-label': tr('Slot {0}', i), title: '', draggable: items[i] ? 'true' : 'false' });
+		const el = h('div', { class: `mc-slot${big ? ' big' : ''}${selected === i ? ' selected' : ''}`, tabindex: '0', role: 'button', 'aria-label': tr('component.slotLabel', i), title: '', draggable: items[i] ? 'true' : 'false' });
 		el.style.left = `${(x - 1) * GUI}px`;
 		el.style.top = `${(y - 1) * GUI}px`;
 		el.dataset.slot = String(i);
@@ -102,8 +102,8 @@ export function containerView(value: Val | undefined, host: ContainerHost): HTML
 		box.append(el);
 	});
 	const section = h('div', { class: 'mc-container' }, box,
-		h('p', { class: 'hint' }, tr('Double-click a slot to edit its item in a tab of its own. Drag an item to move it, Ctrl+C and Ctrl+V copy it to another slot, and Delete empties the slot.')),
-		...(extra.length ? [h('p', { class: 'hint warn' }, tr('Slots this block does not have: {0}', extra.map((e) => e.slot).join(', ')))] : []));
+		h('p', { class: 'hint' }, tr('component.doubleClickASlotTo')),
+		...(extra.length ? [h('p', { class: 'hint warn' }, tr('component.slotsThisBlockDoesNot', extra.map((e) => e.slot).join(', ')))] : []));
 
 	// The background: the window of the game, cut above its inventory, or slots of its look.
 	const x = back.getContext('2d')!;
@@ -150,7 +150,7 @@ export function containerView(value: Val | undefined, host: ContainerHost): HTML
 			void show(pic, l, textures);
 			const count = num(e.item?.count) ?? 1;
 			if (count !== 1) el.append(h('span', { class: 'mc-count' }, String(count)));
-			el.setAttribute('aria-label', tr('Slot {0}', i) + ': ' + l.name.map((s) => s.text).join('') + (count !== 1 ? ` x${count}` : ''));
+			el.setAttribute('aria-label', tr('component.slotLabel', i) + ': ' + l.name.map((s) => s.text).join('') + (count !== 1 ? ` x${count}` : ''));
 			if (!l.hidden) void tooltip(l, textures, host.font === 'minecraft').then((t) => {
 				t.el.hidden = true;
 				section.append(t.el);

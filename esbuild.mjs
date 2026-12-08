@@ -1,4 +1,8 @@
 import * as esbuild from 'esbuild';
+import { writeNls } from './tools/nls.mjs';
+
+// package.nls*.json (the texts of package.json) and the choices of the language setting come from lang/.
+writeNls();
 const watch = process.argv.includes('--watch');
 const common = { bundle: true, sourcemap: true, logLevel: 'info' };
 const builds = [

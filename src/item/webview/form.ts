@@ -37,17 +37,17 @@ export function form(host: FormHost, ref: Ref, path: Path, depth = 0): HTMLEleme
 }
 
 function mismatch(host: FormHost, path: Path, value: Val, fix: () => Val): HTMLElement {
-	return h('div', { class: 'row-inline' }, rawInput(host, path, value), h('button', { type: 'button', class: 'secondary', onclick: () => host.set(path, fix(), true) }, tr('Replace with the correct type')));
+	return h('div', { class: 'row-inline' }, rawInput(host, path, value), h('button', { type: 'button', class: 'secondary', onclick: () => host.set(path, fix(), true) }, tr('component.replaceWithTheCorrectType')));
 }
 
 export function rawInput(host: FormHost, path: Path, value: Val): HTMLElement {
 	const text = host.snbt ? toSnbt(value) : toJson(value, '  ');
-	const ta = h('textarea', { class: 'raw', spellcheck: false, rows: Math.min(14, Math.max(1, text.split('\n').length)), 'data-path': id(path), 'aria-label': tr('Raw value') });
+	const ta = h('textarea', { class: 'raw', spellcheck: false, rows: Math.min(14, Math.max(1, text.split('\n').length)), 'data-path': id(path), 'aria-label': tr('component.rawValue') });
 	ta.value = text;
 	const err = h('div', { class: 'raw-error' });
 	ta.addEventListener('input', () => {
 		const { node, errors } = parse(ta.value, host.snbt);
-		err.textContent = errors.length ? tr('{0} (character {1})', errors[0].message, errors[0].start + 1) : '';
+		err.textContent = errors.length ? tr('component.character', errors[0].message, errors[0].start + 1) : '';
 		ta.classList.toggle('invalid', errors.length > 0);
 		if (!errors.length) host.set(path, node.val, false);
 	});
@@ -66,7 +66,7 @@ function numberInput(host: FormHost, path: Path, value: Val | undefined, r: Extr
 	const n = num(value);
 	if (value !== undefined && n === undefined) return mismatch(host, path, value, () => 0);
 	const int = r.num !== 'float' && r.num !== 'double';
-	const inp = h('input', { type: 'text', inputMode: 'decimal', class: 'number', value: n === undefined ? '' : String(n), placeholder: r.range ? rangeText(r.range) : int ? tr('integer') : tr('number'), 'data-path': id(path) });
+	const inp = h('input', { type: 'text', inputMode: 'decimal', class: 'number', value: n === undefined ? '' : String(n), placeholder: r.range ? rangeText(r.range) : int ? tr('component.integer') : tr('component.number'), 'data-path': id(path) });
 	const step = (d: number) => {
 		const cur = Number(inp.value) || 0;
 		inp.value = String(Number((cur + d).toFixed(6)));
@@ -88,14 +88,14 @@ function numberInput(host: FormHost, path: Path, value: Val | undefined, r: Extr
 	let color: HTMLInputElement | undefined;
 	const kind = r.attrs.color;
 	if (kind === 'composite_rgb' || kind === 'composite_argb') {
-		color = h('input', { type: 'color', 'aria-label': tr('Choose a color'), value: '#' + ((n ?? 0) & 0xffffff).toString(16).padStart(6, '0') });
+		color = h('input', { type: 'color', 'aria-label': tr('component.chooseAColor'), value: '#' + ((n ?? 0) & 0xffffff).toString(16).padStart(6, '0') });
 		color.addEventListener('input', () => {
 			const rgb = parseInt(color!.value.slice(1), 16);
 			inp.value = String(kind === 'composite_argb' ? ((Number(inp.value) & 0xff000000) | rgb) : rgb);
 			host.set(path, Number(inp.value), false);
 		});
 	}
-	return h('div', { class: 'row-inline' }, color, inp, btn('−', tr('Decrease'), () => step(int ? -1 : -0.1)), btn('+', tr('Increase'), () => step(int ? 1 : 0.1)), r.range ? h('small', { class: 'hint' }, rangeText(r.range)) : undefined);
+	return h('div', { class: 'row-inline' }, color, inp, btn('−', tr('component.decrease'), () => step(int ? -1 : -0.1)), btn('+', tr('component.increase'), () => step(int ? 1 : 0.1)), r.range ? h('small', { class: 'hint' }, rangeText(r.range)) : undefined);
 }
 
 function stringInput(host: FormHost, ref: Ref, path: Path, value: Val | undefined, r: Extract<Resolved, { kind: 'string' }>): HTMLElement {
@@ -104,7 +104,7 @@ function stringInput(host: FormHost, ref: Ref, path: Path, value: Val | undefine
 	if (r.attrs.id) {
 		const isComponent = r.attrs.id.registry === 'data_component_type';
 		return combo(v, () => host.engine.suggestIds(r.attrs).map((x) => ({ value: x, hint: isComponent ? info(short(x))?.name : undefined })), {
-			'data-path': id(path), placeholder: r.attrs.id.tags === 'required' ? tr('#namespace:tag') : tr('namespace:name'), onvalue: (x: string) => host.set(path, x, true),
+			'data-path': id(path), placeholder: r.attrs.id.tags === 'required' ? tr('component.namespaceTag') : tr('component.namespaceName'), onvalue: (x: string) => host.set(path, x, true),
 		});
 	}
 	const c = r.attrs.color;
@@ -114,10 +114,10 @@ function stringInput(host: FormHost, ref: Ref, path: Path, value: Val | undefine
 	inp.addEventListener('input', () => { host.set(path, inp.value, false); if (color && /^#[0-9a-f]{6}$/i.test(inp.value)) color.value = inp.value; });
 	let color: HTMLInputElement | undefined;
 	if (c === 'hex_rgb') {
-		color = h('input', { type: 'color', 'aria-label': tr('Choose a color'), value: /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff' });
+		color = h('input', { type: 'color', 'aria-label': tr('component.chooseAColor'), value: /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff' });
 		color.addEventListener('input', () => { inp.value = color!.value; host.set(path, inp.value, false); });
 	}
-	return h('div', { class: 'row-inline' }, color, inp, r.len ? h('small', { class: 'hint' }, tr('length {0}', rangeText(r.len))) : undefined);
+	return h('div', { class: 'row-inline' }, color, inp, r.len ? h('small', { class: 'hint' }, tr('component.length', rangeText(r.len))) : undefined);
 }
 
 function enumInput(host: FormHost, path: Path, value: Val | undefined, r: Extract<Resolved, { kind: 'enum' }>): HTMLElement {
@@ -125,7 +125,7 @@ function enumInput(host: FormHost, path: Path, value: Val | undefined, r: Extrac
 	const norm = (x: unknown) => (typeof x === 'string' && r.attrs.id ? full(x) : x);
 	const sel = h('select', { 'data-path': id(path) });
 	const found = r.values.find((v) => norm(v.value) === norm(cur));
-	if (!found) sel.append(h('option', { value: '', selected: true }, cur === undefined ? tr('Select') : tr('{0} (invalid)', String(cur ?? '?'))));
+	if (!found) sel.append(h('option', { value: '', selected: true }, cur === undefined ? tr('component.select') : tr('component.invalid', String(cur ?? '?'))));
 	for (const v of r.values) sel.append(h('option', { value: String(v.value), selected: v === found }, r.base === 'string' ? String(v.value) : `${v.value} · ${v.name}`));
 	const desc = h('small', { class: 'hint' }, ...(found?.desc ? rich(found.desc) : []));
 	sel.addEventListener('change', () => {
@@ -146,19 +146,19 @@ function memberLabel(host: FormHost, m: Ref): string {
 	if (r.kind === 'struct') {
 		const req = r.fields.filter((f) => !f.optional).map((f) => f.key);
 		const keys = (req.length ? req : r.fields.map((f) => f.key)).slice(0, 3);
-		return keys.length ? tr('object { {0}{1} }', keys.join(', '), !req.length && r.fields.length > 3 ? ', …' : '') : r.dyn.length ? tr('object { key: value }') : tr('empty object { }');
+		return keys.length ? tr('component.objectFields', keys.join(', '), !req.length && r.fields.length > 3 ? ', …' : '') : r.dyn.length ? tr('component.objectKeyValue') : tr('component.emptyObject');
 	}
-	if (r.kind === 'list' && ['union', 'struct'].includes(host.engine.resolve(r.item).kind)) return tr('list [ … ]');
-	if (r.kind === 'string' && r.attrs.nbt) return tr('SNBT string');
-	if (r.kind === 'enum') return r.attrs.color ? tr('color name') : typeText(host.engine, m);
-	if (r.attrs.color) return { composite_rgb: tr('color (integer)'), composite_argb: tr('color (ARGB integer)'), dec_rgb: tr('color [r, g, b]'), dec_rgba: tr('color [r, g, b, a]'), hex_rgb: tr('color #RRGGBB'), hex_argb: tr('color #AARRGGBB') }[r.attrs.color as string] ?? typeText(host.engine, m);
+	if (r.kind === 'list' && ['union', 'struct'].includes(host.engine.resolve(r.item).kind)) return tr('component.listEllipsis');
+	if (r.kind === 'string' && r.attrs.nbt) return tr('component.sNBTString');
+	if (r.kind === 'enum') return r.attrs.color ? tr('component.colorName') : typeText(host.engine, m);
+	if (r.attrs.color) return { composite_rgb: tr('component.colorInteger'), composite_argb: tr('component.colorARGBInteger'), dec_rgb: tr('component.colorRGB'), dec_rgba: tr('component.colorRGBA'), hex_rgb: tr('component.colorRRGGBB'), hex_argb: tr('component.colorAARRGGBB') }[r.attrs.color as string] ?? typeText(host.engine, m);
 	return typeText(host.engine, m);
 }
 
 function unionInput(host: FormHost, r: Extract<Resolved, { kind: 'union' }>, path: Path, value: Val | undefined, depth: number): HTMLElement {
 	const cur = host.engine.pick(r.members, value);
 	if (!cur) return mismatch(host, path, value ?? {}, () => host.engine.generate(host.engine.canonical(r.members)!));
-	const sel = h('select', { class: 'union', title: tr('Type of the value'), 'aria-label': tr('Type of the value'), 'data-path': id([...path, '%type']) }, ...r.members.map((m, i) => h('option', { value: String(i), selected: m === cur }, memberLabel(host, m))));
+	const sel = h('select', { class: 'union', title: tr('component.typeOfTheValue'), 'aria-label': tr('component.typeOfTheValue'), 'data-path': id([...path, '%type']) }, ...r.members.map((m, i) => h('option', { value: String(i), selected: m === cur }, memberLabel(host, m))));
 	sel.addEventListener('change', () => host.set(path, convert(host, value, r.members[Number(sel.value)]), true));
 	return h('div', { class: 'union-wrap' }, sel, form(host, cur, path, depth));
 }
@@ -197,12 +197,12 @@ function listInput(host: FormHost, r: Extract<Resolved, { kind: 'list' | 'tuple'
 	const rows = list.map((_, i) => h('div', { class: scalar ? 'item scalar' : 'item' },
 		h('span', { class: 'index' }, String(i)), h('div', { class: 'item-body', 'data-field': id([...path, i]) }, form(host, itemRef(i), [...path, i], depth + 1), h('div', { class: 'field-issues' })),
 		h('div', { class: 'item-tools' },
-			!fixed && list.length > 1 && btn('↑', tr('Move up'), () => { if (i) { const n = [...list]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; write(n); } }),
-			!fixed && btn('⧉', tr('Duplicate'), () => { if (list.length < max) write([...list.slice(0, i + 1), list[i], ...list.slice(i + 1)]); }),
-			!fixed && btn('✕', tr('Delete'), () => write(list.filter((_, j) => j !== i)), 'danger'))));
+			!fixed && list.length > 1 && btn('↑', tr('component.moveUp'), () => { if (i) { const n = [...list]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; write(n); } }),
+			!fixed && btn('⧉', tr('component.duplicate'), () => { if (list.length < max) write([...list.slice(0, i + 1), list[i], ...list.slice(i + 1)]); }),
+			!fixed && btn('✕', tr('component.delete'), () => write(list.filter((_, j) => j !== i)), 'danger'))));
 	return h('div', { class: scalar && list.length <= 4 ? 'list inline' : 'list' }, ...rows,
-		!fixed && list.length < max ? h('button', { type: 'button', class: 'add', 'data-path': id([...path, '%add']), onclick: () => write([...list, host.engine.generate(itemRef(list.length))]) }, tr('+ Add item')) : undefined,
-		r.kind !== 'tuple' && r.len ? h('small', { class: 'hint' }, tr('count {0}', rangeText(r.len))) : undefined);
+		!fixed && list.length < max ? h('button', { type: 'button', class: 'add', 'data-path': id([...path, '%add']), onclick: () => write([...list, host.engine.generate(itemRef(list.length))]) }, tr('component.addItem')) : undefined,
+		r.kind !== 'tuple' && r.len ? h('small', { class: 'hint' }, tr('component.countValue', rangeText(r.len))) : undefined);
 }
 
 function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, path: Path, value: Val | undefined, depth: number): HTMLElement {
@@ -217,11 +217,11 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 		box.append(h('div', { class: `field${missing ? ' missing' : ''}`, 'data-field': id(p) },
 			h('div', { class: 'field-head' },
 				h('span', { class: 'key', title: typeText(host.engine, f.type) }, f.key),
-				f.optional ? undefined : h('span', { class: 'required', role: 'img', title: tr('required'), 'aria-label': tr('required') }, '*'),
-				f.optional || f.deprecated ? btn('✕', tr('Remove {0}', f.key), () => host.set(p, undefined, true), 'danger') : undefined),
+				f.optional ? undefined : h('span', { class: 'required', role: 'img', title: tr('component.required'), 'aria-label': tr('component.required') }, '*'),
+				f.optional || f.deprecated ? btn('✕', tr('component.removeValue', f.key), () => host.set(p, undefined, true), 'danger') : undefined),
 			f.desc ? h('div', { class: 'desc' }, ...rich(f.desc)) : undefined,
 			missing
-				? h('button', { type: 'button', class: 'primary small', onclick: () => host.set(p, host.engine.generate(f.type), true) }, tr('Fill in required value {0}', f.key))
+				? h('button', { type: 'button', class: 'primary small', onclick: () => host.set(p, host.engine.generate(f.type), true) }, tr('component.fillInRequiredValue', f.key))
 				: form(host, f.type, p, depth + 1),
 			h('div', { class: 'field-issues' })));
 	}
@@ -236,19 +236,19 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 		box.append(h('div', { class: 'field dyn', 'data-field': id(p) },
 			h('div', { class: 'field-head' },
 				d ? combo(key, () => keyOptions(host, r, obj), { class: 'key-input', 'data-path': id([...p, '%key']), onvalue: (k: string, done: boolean) => { if (done) rename(k); } }) : h('span', { class: 'key' }, key),
-				d || r.open ? undefined : h('span', { class: 'badge unknown' }, tr('unknown')),
-				btn('✕', tr('Remove {0}', key), () => host.set(p, undefined, true), 'danger')),
+				d || r.open ? undefined : h('span', { class: 'badge unknown' }, tr('component.unknown')),
+				btn('✕', tr('component.removeValue', key), () => host.set(p, undefined, true), 'danger')),
 			d ? form(host, host.engine.dynType(d, key), p, depth + 1) : rawInput(host, p, obj[key]),
 			h('div', { class: 'field-issues' })));
 	}
 	const rest = r.fields.filter((f) => f.optional && !has(f.key) && !f.deprecated);
 	if (rest.length) {
 		const chips = rest.map((f) => h('button', { type: 'button', class: 'chip', title: `${typeText(host.engine, f.type)}${f.desc ? '\n\n' + f.desc : ''}`, onclick: () => host.set([...path, f.key], host.engine.generate(f.type), true) }, `+ ${f.key}`));
-		box.append(rest.length > 16 ? h('details', { class: 'chips-more' }, h('summary', {}, tr('{0} optional values', rest.length)), h('div', { class: 'chips' }, ...chips)) : h('div', { class: 'chips' }, ...chips));
+		box.append(rest.length > 16 ? h('details', { class: 'chips-more' }, h('summary', {}, tr('component.optionalValues', rest.length)), h('div', { class: 'chips' }, ...chips)) : h('div', { class: 'chips' }, ...chips));
 	}
 	if (r.dyn.length) {
 		const adder = combo('', () => keyOptions(host, r, obj), {
-			class: 'add-key', placeholder: tr('+ Add key (press Enter)'), 'data-path': id([...path, '%add']),
+			class: 'add-key', placeholder: tr('component.addKeyPressEnter'), 'data-path': id([...path, '%add']),
 			onvalue: (k: string, done: boolean) => {
 				if (!done || !k || has(k)) return;
 				const d = host.engine.dynFor(r, k);
@@ -257,7 +257,7 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 		});
 		box.append(adder);
 	}
-	if (!r.fields.length && !r.dyn.length && !Object.keys(obj).length) box.append(h('div', { class: 'hint' }, r.open ? tr('Free-form data. Use the "Raw" button to edit it.') : tr('There is nothing to set. The component works by being present.')));
+	if (!r.fields.length && !r.dyn.length && !Object.keys(obj).length) box.append(h('div', { class: 'hint' }, r.open ? tr('component.freeFormDataUseThe') : tr('component.thereIsNothingToSet')));
 	return box;
 }
 function keyOptions(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, obj: Obj) {

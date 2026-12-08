@@ -6,7 +6,7 @@ import type { ProjectIndex } from './projectIndex.ts';
 import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
 import type { OutputLines } from './protocol.ts';
 import { Sprites } from './sprites.ts';
-import { onDidChangeLanguage, t } from '../l10n.ts';
+import { onDidChangeLanguage, t } from '../lang.ts';
 import { Completer } from './completer.ts';
 import { editorColumn } from '../editorTabs.ts';
 
@@ -152,7 +152,7 @@ class TextFeature implements vscode.Disposable {
     if (!place) return '';
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(place.u));
     const found = this.find(doc).find(f => f.start === place.s);
-    return `${preview(found ?? { label: place.l } as Found) || place.l}\n${t('Click to edit this text like a document.')}\n`;
+    return `${preview(found ?? { label: place.l } as Found) || place.l}\n${t('text.clickToEditThisText')}\n`;
   }
 
   private async clicked(tab: vscode.Tab) {
@@ -173,15 +173,15 @@ class TextFeature implements vscode.Disposable {
     const offset = doc.offsetAt(editor.selection.active);
     const found = this.at(doc, offset) ?? this.find(doc).find(f => f.lineStart <= offset && offset <= f.lineEnd);
     if (found) await this.open(doc, found, editor);
-    else void vscode.window.showInformationMessage(t('There is no text component on this line.'));
+    else void vscode.window.showInformationMessage(t('text.thereIsNoTextComponent'));
   }
 
   private hover(doc: vscode.TextDocument, position: vscode.Position): vscode.Hover | undefined {
     const found = this.at(doc, doc.offsetAt(position));
     if (!found) return undefined;
     const text = found.runs
-      ? t('Ctrl+click or Ctrl+Alt+click to edit this text like a document.')
-      : t('This text component has a syntax error, so it cannot be opened in the editor.');
+      ? t('text.ctrlClickOrCtrlAlt')
+      : t('text.thisTextComponentHasA');
     return new vscode.Hover(text, new vscode.Range(doc.positionAt(found.start), doc.positionAt(found.end)));
   }
 
@@ -194,7 +194,7 @@ class TextFeature implements vscode.Disposable {
 
   private async openNow(doc: vscode.TextDocument, found: Found, editor?: vscode.TextEditor) {
     if (!found.runs) {
-      void vscode.window.showWarningMessage(t('This text component has a syntax error, so it cannot be opened in the editor.'));
+      void vscode.window.showWarningMessage(t('text.thisTextComponentHasA'));
       return;
     }
     // Moves the cursor off the clicked spot: clicking where the cursor already is
@@ -251,12 +251,12 @@ class TextFeature implements vscode.Disposable {
       }
     }
     if (!items.length) {
-      void vscode.window.showInformationMessage(t('There are no text components in the open files.'));
+      void vscode.window.showInformationMessage(t('text.thereAreNoTextComponents'));
       return;
     }
     const version = new Map(items.flatMap(i => (i.doc ? [[i.doc, i.doc.version] as const] : [])));
     const item = await vscode.window.showQuickPick(items, {
-      placeHolder: t('Choose a text component to open in a new tab'), matchOnDescription: true, matchOnDetail: true,
+      placeHolder: t('text.chooseATextComponentTo'), matchOnDescription: true, matchOnDetail: true,
     });
     if (!item?.doc || !item.found) return;
     // The file may have changed while the list was open.

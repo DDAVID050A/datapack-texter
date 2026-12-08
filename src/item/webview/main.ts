@@ -1,4 +1,5 @@
-import { language, setLanguage, tr } from '../core/i18n.ts';
+import { language, setTexts, tr } from '../core/i18n.ts';
+import { htmlLang } from '../../langCodes.ts';
 import { GameData, full, short, type RawData, type WorkspaceIds } from '../core/data.ts';
 import { Engine, TRANSIENT, type Fix, type FixOp, type Issue } from '../core/engine.ts';
 import { categories, info, type Category } from '../core/info.ts';
@@ -29,8 +30,7 @@ let questions = 0;
 const $ = (sel: string) => document.querySelector(sel) as HTMLElement;
 
 function applyLanguage() {
-	setLanguage(state.lang);
-	document.documentElement.lang = language();
+	document.documentElement.lang = htmlLang(language());
 }
 function makeEngine() {
 	if (engine?.data.version !== state.version) engine = new Engine(new GameData(raw, state.version));
@@ -114,10 +114,10 @@ function renderAll() {
 		h('header', { id: 'top' }),
 		h('div', { id: 'banner' }),
 		h('div', { id: 'body' },
-			h('nav', { id: 'side', 'aria-label': tr('Component list') },
+			h('nav', { id: 'side', 'aria-label': tr('component.componentList') },
 				h('div', { class: 'side-head' },
-					h('input', { type: 'search', id: 'search', placeholder: tr('Search components'), 'aria-label': tr('Search components'), value: ui.search, oninput: (e: Event) => { ui.search = (e.target as HTMLInputElement).value; renderSide(); } }),
-					h('label', { class: 'small-check' }, h('input', { type: 'checkbox', checked: ui.onlySuitable, onchange: (e: Event) => { ui.onlySuitable = (e.target as HTMLInputElement).checked; renderSide(); } }), tr('Only those suited to this item'))),
+					h('input', { type: 'search', id: 'search', placeholder: tr('component.searchComponents'), 'aria-label': tr('component.searchComponents'), value: ui.search, oninput: (e: Event) => { ui.search = (e.target as HTMLInputElement).value; renderSide(); } }),
+					h('label', { class: 'small-check' }, h('input', { type: 'checkbox', checked: ui.onlySuitable, onchange: (e: Event) => { ui.onlySuitable = (e.target as HTMLInputElement).checked; renderSide(); } }), tr('component.onlyThoseSuitedToThis'))),
 				h('div', { id: 'side-list' })),
 			h('main', { id: 'main' }, h('section', { id: 'issues', 'aria-live': 'polite' }), h('section', { id: 'cards' }))),
 		h('footer', { id: 'output' }),
@@ -142,24 +142,24 @@ function renderLook() {
 
 function renderTop() {
 	const versions = [...raw.registries.versions].reverse();
-	const version = h('select', { title: tr('Minecraft version ({0})', state.source), 'aria-label': tr('Minecraft version'), onchange: (e: Event) => post({ type: 'version', version: (e.target as HTMLSelectElement).value }) },
-		h('option', { value: 'auto' }, tr('Auto')), ...versions.map((v) => h('option', { value: v.id, selected: v.id === state.version }, v.release ? v.id : tr('{0} (pre-release)', v.id))));
+	const version = h('select', { title: tr('component.minecraftVersion', state.source), 'aria-label': tr('component.minecraftVersionLabel'), onchange: (e: Event) => post({ type: 'version', version: (e.target as HTMLSelectElement).value }) },
+		h('option', { value: 'auto' }, tr('component.auto')), ...versions.map((v) => h('option', { value: v.id, selected: v.id === state.version }, v.release ? v.id : tr('component.preRelease', v.id))));
 	version.value = state.version;
 	const canItem = !state.bound || state.canChangeItem;
 	const item = canItem
 		? combo(state.itemId ?? '', () => engine.data.ids('item').map((value) => ({ value })), {
-			placeholder: tr('minecraft:item'), 'aria-label': tr('Item'), class: 'item-id',
+			placeholder: tr('component.minecraftItem'), 'aria-label': tr('component.item'), class: 'item-id',
 			onvalue: (v: string, done: boolean) => {
 				if (!done || !v || v === state.itemId) return;
 				state = { ...state, itemId: v };
 				renderSide(); renderCards(); changed();
 			},
 		})
-		: h('span', { class: 'item-label' }, state.itemId ?? (state.predicate ? tr('item predicate') : state.label ?? tr('Item')));
-	const count = !state.bound || state.nested ? h('input', { type: 'number', min: 1, max: 99, value: String(state.count), title: tr('Count'), 'aria-label': tr('Count'), class: 'count', oninput: (e: Event) => { const n = Math.round(Number((e.target as HTMLInputElement).value)); if (n >= 1 && n <= 99) { state = { ...state, count: n }; changed(); } } }) : undefined;
+		: h('span', { class: 'item-label' }, state.itemId ?? (state.predicate ? tr('component.itemPredicate') : state.label ?? tr('component.item')));
+	const count = !state.bound || state.nested ? h('input', { type: 'number', min: 1, max: 99, value: String(state.count), title: tr('component.countLabel'), 'aria-label': tr('component.countLabel'), class: 'count', oninput: (e: Event) => { const n = Math.round(Number((e.target as HTMLInputElement).value)); if (n >= 1 && n <= 99) { state = { ...state, count: n }; changed(); } } }) : undefined;
 	$('#top').replaceChildren(item, count ?? '', h('span', { class: 'grow' }), version,
-		state.bound ? h('button', { type: 'button', id: 'dirty', class: 'icon', hidden: !dirty, title: tr('Unsaved changes (Ctrl+S to save)'), 'aria-label': tr('Unsaved changes (Ctrl+S to save)'), onclick: save }, '●') : '',
-		state.file ? h('button', { type: 'button', class: 'link', title: tr('Show in document'), onclick: () => post({ type: 'reveal' }) }, state.file) : h('span', { class: 'hint' }, tr('New item')));
+		state.bound ? h('button', { type: 'button', id: 'dirty', class: 'icon', hidden: !dirty, title: tr('component.unsavedChangesCtrlSTo'), 'aria-label': tr('component.unsavedChangesCtrlSTo'), onclick: save }, '●') : '',
+		state.file ? h('button', { type: 'button', class: 'link', title: tr('component.showInDocument'), onclick: () => post({ type: 'reveal' }) }, state.file) : h('span', { class: 'hint' }, tr('component.newItem')));
 	$('#banner').replaceChildren(...(state.broken ? [h('div', { class: 'broken', role: 'alert' }, state.broken)] : []));
 	document.body.classList.toggle('is-broken', !!state.broken);
 }
@@ -185,16 +185,16 @@ function renderSide() {
 		const removed = key?.startsWith('!');
 		const row = h('div', { class: `comp${key ? ' on' : ''}${removed ? ' removed' : ''}${suits ? '' : ' unsuitable'}`, 'data-comp': id },
 			h('button', {
-				type: 'button', class: 'comp-main', title: `${id}\n${i?.desc ?? ''}${isDefault ? tr('\n\nDefault component of {0}', short(state.itemId!)) : ''}`,
+				type: 'button', class: 'comp-main', title: `${id}\n${i?.desc ?? ''}${isDefault ? tr('component.defaultComponentOf', short(state.itemId!)) : ''}`,
 				onclick: () => {
 					if (!key) return addComponent(id);
 					const el = document.querySelector(`[data-card="${CSS.escape(key)}"]`);
 					el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 				},
 			}, h('span', { class: 'comp-name' }, i?.name ?? id), h('span', { class: 'comp-id' }, id)),
-			isDefault && !key ? h('span', { class: 'dot', title: tr('Has a default value') }) : undefined,
-			key ? h('button', { type: 'button', class: 'icon', title: tr('Remove from the list'), 'aria-label': tr('Remove {0}', id), onclick: () => applyOps([{ path: [key] }]) }, '✕')
-				: isDefault && !state.predicate ? h('button', { type: 'button', class: 'icon', title: tr('Remove this default component from the item'), 'aria-label': tr('Remove default {0}', id), onclick: () => applyOps([{ path: ['!' + full(id)], value: {} }], '!' + full(id)) }, '⊘') : undefined);
+			isDefault && !key ? h('span', { class: 'dot', title: tr('component.hasADefaultValue') }) : undefined,
+			key ? h('button', { type: 'button', class: 'icon', title: tr('component.removeFromTheList'), 'aria-label': tr('component.removeValue', id), onclick: () => applyOps([{ path: [key] }]) }, '✕')
+				: isDefault && !state.predicate ? h('button', { type: 'button', class: 'icon', title: tr('component.removeThisDefaultComponentFrom'), 'aria-label': tr('component.removeDefault', id), onclick: () => applyOps([{ path: ['!' + full(id)], value: {} }], '!' + full(id)) }, '⊘') : undefined);
 		const cat = i?.cat ?? 'misc';
 		(groups.get(cat) ?? groups.set(cat, []).get(cat)!).push(row);
 	}
@@ -203,8 +203,8 @@ function renderSide() {
 		const rows = groups.get(cat);
 		if (rows) out.push(h('h3', {}, name), ...rows);
 	}
-	if (hidden) out.push(h('p', { class: 'hint' }, tr('{0} hidden because they do not suit this item', hidden)));
-	if (!out.length) out.push(h('p', { class: 'hint' }, tr('No results.')));
+	if (hidden) out.push(h('p', { class: 'hint' }, tr('component.hiddenBecauseTheyDoNot', hidden)));
+	if (!out.length) out.push(h('p', { class: 'hint' }, tr('component.noResults')));
 	list.replaceChildren(...out);
 	list.scrollTop = scroll;
 }
@@ -215,7 +215,7 @@ function renderCards() {
 	const el = $('#cards');
 	const scroll = el.scrollTop;
 	const keys = Object.keys(state.components);
-	el.replaceChildren(...(keys.length ? keys.map(card) : [h('div', { class: 'empty' }, h('p', {}, tr('There are no components yet.')), h('p', { class: 'hint' }, tr('Select components in the list. Their required values and the components they need are filled in automatically.')))]));
+	el.replaceChildren(...(keys.length ? keys.map(card) : [h('div', { class: 'empty' }, h('p', {}, tr('component.thereAreNoComponentsYet')), h('p', { class: 'hint' }, tr('component.selectComponentsInTheList')))]));
 	el.scrollTop = scroll;
 	paintIssues();
 }
@@ -250,7 +250,7 @@ function card(key: string): HTMLElement {
 	// The items of a container are shown in the window of its block, as in the game.
 	const asWindow = id === 'container' && !removal && !isRaw && !ui.treeCards.has(key);
 	const body = removal
-		? h('div', { class: 'hint' }, tr('Removes this component, which the item has by default.'))
+		? h('div', { class: 'hint' }, tr('component.removesThisComponentWhichThe'))
 		: isRaw ? rawInput(host, [key], state.components[key])
 		: asWindow ? containerView(state.components[key], {
 			itemId: state.itemId,
@@ -266,14 +266,14 @@ function card(key: string): HTMLElement {
 	const tool = (text: string, title: string, onclick: () => void, cls = '') => h('button', { type: 'button', class: `tool ${cls}`, title, onclick }, text);
 	return h('article', { class: `card${removal ? ' removal' : ''}${collapsed ? ' collapsed' : ''}`, 'data-card': key },
 		h('div', { class: 'card-head' },
-			h('button', { type: 'button', class: 'icon fold', title: collapsed ? tr('Expand') : tr('Collapse'), 'aria-expanded': String(!collapsed), onclick: () => { if (collapsed) ui.collapsed.delete(key); else ui.collapsed.add(key); renderCard(key); } }, collapsed ? '▸' : '▾'),
-			h('div', { class: 'card-title' }, h('strong', {}, (removal ? tr('Remove: ') : '') + (i?.name ?? id)), h('code', {}, key)),
-			id === 'container' && !removal && ref && !isRaw ? tool(asWindow ? tr('Tree') : tr('Window'), asWindow ? tr('Edit as a tree') : tr('Show in the window of the block'), () => { if (asWindow) ui.treeCards.add(key); else ui.treeCards.delete(key); renderCard(key); }) : undefined,
-			!removal && ref ? tool(isRaw ? tr('Form') : tr('Raw'), isRaw ? tr('Edit as a form') : tr('Edit the raw value'), () => { if (isRaw) ui.rawCards.delete(key); else ui.rawCards.add(key); renderCard(key); }) : undefined,
-			!removal && def !== undefined && def !== null && !equal(def, state.components[key]) ? tool(tr('default'), tr('Reset to the default of {0}', short(state.itemId!)), () => applyOps([{ path: [key], value: clone(def) }])) : undefined,
-			tool('✕', tr('Remove component'), () => applyOps([{ path: [key] }]), 'danger')),
+			h('button', { type: 'button', class: 'icon fold', title: collapsed ? tr('component.expand') : tr('component.collapse'), 'aria-expanded': String(!collapsed), onclick: () => { if (collapsed) ui.collapsed.delete(key); else ui.collapsed.add(key); renderCard(key); } }, collapsed ? '▸' : '▾'),
+			h('div', { class: 'card-title' }, h('strong', {}, (removal ? tr('component.removePrefix') : '') + (i?.name ?? id)), h('code', {}, key)),
+			id === 'container' && !removal && ref && !isRaw ? tool(asWindow ? tr('component.tree') : tr('component.window'), asWindow ? tr('component.editAsATree') : tr('component.showInTheWindowOf'), () => { if (asWindow) ui.treeCards.add(key); else ui.treeCards.delete(key); renderCard(key); }) : undefined,
+			!removal && ref ? tool(isRaw ? tr('component.form') : tr('component.raw'), isRaw ? tr('component.editAsAForm') : tr('component.editTheRawValue'), () => { if (isRaw) ui.rawCards.delete(key); else ui.rawCards.add(key); renderCard(key); }) : undefined,
+			!removal && def !== undefined && def !== null && !equal(def, state.components[key]) ? tool(tr('component.default'), tr('component.resetToTheDefaultOf', short(state.itemId!)), () => applyOps([{ path: [key], value: clone(def) }])) : undefined,
+			tool('✕', tr('component.removeComponent'), () => applyOps([{ path: [key] }]), 'danger')),
 		collapsed ? undefined : h('div', { class: 'card-body' },
-			i || doc ? h('div', { class: 'desc' }, ...(i ? [document.createTextNode(i.desc)] : []), ...(doc ? [h('details', { class: 'doc' }, h('summary', {}, tr('Description from mcdoc')), h('div', {}, ...rich(doc)))] : [])) : undefined,
+			i || doc ? h('div', { class: 'desc' }, ...(i ? [document.createTextNode(i.desc)] : []), ...(doc ? [h('details', { class: 'doc' }, h('summary', {}, tr('component.descriptionFromMcdoc')), h('div', {}, ...rich(doc)))] : [])) : undefined,
 			h('div', { class: 'card-issues' }), body));
 }
 
@@ -289,17 +289,17 @@ function refreshIssues() {
 	else {
 		const fixable = issues.filter((i) => i.severity !== 'info' && i.fixes?.some((f) => f.preferred)).length;
 		el.replaceChildren(h('div', { class: 'summary' },
-			n('error') + n('warning') === 0 ? h('span', { class: 'ok' }, tr('✔ No problems')) : undefined,
-			n('error') ? h('span', { class: 'sev-error' }, tr('✖ Errors {0}', n('error'))) : undefined,
-			n('warning') ? h('span', { class: 'sev-warning' }, tr('▲ Warnings {0}', n('warning'))) : undefined,
-			n('info') ? h('span', { class: 'sev-info' }, tr('ℹ Hints {0}', n('info'))) : undefined,
+			n('error') + n('warning') === 0 ? h('span', { class: 'ok' }, tr('component.noProblems')) : undefined,
+			n('error') ? h('span', { class: 'sev-error' }, tr('component.errors', n('error'))) : undefined,
+			n('warning') ? h('span', { class: 'sev-warning' }, tr('component.warnings', n('warning'))) : undefined,
+			n('info') ? h('span', { class: 'sev-info' }, tr('component.hints', n('info'))) : undefined,
 			h('span', { class: 'grow' }),
-			fixable ? h('button', { type: 'button', class: 'primary small', onclick: () => { state = { ...state, components: fixAll(engine, ctx()) }; renderSide(); renderCards(); changed(); } }, tr('Fix all ({0})', fixable)) : undefined));
+			fixable ? h('button', { type: 'button', class: 'primary small', onclick: () => { state = { ...state, components: fixAll(engine, ctx()) }; renderSide(); renderCards(); changed(); } }, tr('component.fixAll', fixable)) : undefined));
 	}
 	paintIssues();
 }
 function issueRow(i: Issue): HTMLElement {
-	return h('div', { class: `issue sev-${i.severity}` }, h('span', { class: 'sev-icon', 'aria-label': { error: tr('Error'), warning: tr('Warning'), info: tr('Hint') }[i.severity] }, ICON[i.severity]),
+	return h('div', { class: `issue sev-${i.severity}` }, h('span', { class: 'sev-icon', 'aria-label': { error: tr('component.error'), warning: tr('component.warning'), info: tr('component.hint') }[i.severity] }, ICON[i.severity]),
 		h('span', { class: 'grow' }, i.message), ...(i.fixes ?? []).slice(0, 3).map((f: Fix) => h('button', { type: 'button', class: 'secondary small', onclick: () => applyOps(f.ops) }, f.title)));
 }
 /** Shows issues next to the closest rendered field. */
@@ -331,13 +331,13 @@ function renderOutput() {
 	const cur = out.find((o) => o.id === ui.output) ?? out[0];
 	el.replaceChildren(
 		h('div', { class: 'out-head' },
-			h('button', { type: 'button', class: 'link', 'aria-expanded': String(ui.showOutput), onclick: () => { ui.showOutput = !ui.showOutput; renderOutput(); } }, tr('{0} Export', ui.showOutput ? '▾' : '▸')),
+			h('button', { type: 'button', class: 'link', 'aria-expanded': String(ui.showOutput), onclick: () => { ui.showOutput = !ui.showOutput; renderOutput(); } }, tr('component.export', ui.showOutput ? '▾' : '▸')),
 			...(ui.showOutput ? out.map((o) => h('button', { type: 'button', class: `tab${o === cur ? ' on' : ''}`, onclick: () => { ui.output = o.id; renderOutput(); } }, o.label)) : []),
 			h('span', { class: 'grow' }),
-			h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'copy', text: cur.text }) }, tr('Copy {0}', cur.label)),
+			h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'copy', text: cur.text }) }, tr('component.copy', cur.label)),
 			...(ui.showOutput ? [
-				h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'insert', text: cur.text }) }, tr('Insert at cursor')),
-				h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'newFile', text: cur.text, lang: cur.lang }) }, tr('New file')),
+				h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'insert', text: cur.text }) }, tr('component.insertAtCursor')),
+				h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'newFile', text: cur.text, lang: cur.lang }) }, tr('component.newFile')),
 			] : [])),
 		ui.showOutput ? h('pre', {}, cur.text) : '');
 }
@@ -349,7 +349,7 @@ function save() {
 	if (!raw) return;
 	if (timer !== undefined) send();
 	if (state.bound) post({ type: 'save' });
-	else toast([tr('A new item is not part of a document. Use Export to copy or insert it.')]);
+	else toast([tr('component.aNewItemIsNot')]);
 }
 let dirty = false;
 function showDirty() { document.querySelector('#dirty')?.toggleAttribute('hidden', !dirty); }
@@ -365,6 +365,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 	const m = e.data;
 	if (m.type === 'init') {
+		setTexts(m.texts.lang, m.texts.own, m.texts.english);
 		raw = m.raw;
 		workspace = m.workspace;
 		state = m.state;
@@ -387,7 +388,7 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 		save();
 	} else if (m.type === 'saved') {
 		document.querySelectorAll('.toast.saved').forEach((t) => t.remove());
-		toast([m.ok ? tr('Saved') : tr('The document could not be saved.')], 'saved');
+		toast([m.ok ? tr('component.saved') : tr('component.theDocumentCouldNotBeSaved')], 'saved');
 	} else if (m.type === 'looks') {
 		asked.get(m.id)?.(m);
 		asked.delete(m.id);

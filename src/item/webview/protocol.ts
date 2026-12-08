@@ -29,7 +29,8 @@ export interface ItemState {
 }
 
 export type ToWebview =
-	| { type: 'init'; raw: RawData; workspace: WorkspaceIds; state: ItemState }
+	/** `texts`: those of the editor in its language, and English for the rest; the page reads no files. */
+	| { type: 'init'; raw: RawData; workspace: WorkspaceIds; state: ItemState; texts: { lang: string; own: Record<string, string>; english: Record<string, string> } }
 	| { type: 'state'; state: ItemState; reset?: boolean }
 	| { type: 'ids'; workspace: WorkspaceIds }
 	/** the document has unsaved changes */

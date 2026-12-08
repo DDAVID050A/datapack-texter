@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.7
+
+- In Korean, "component" is now 구성 요소 instead of 컴포넌트, in the editors, the messages, the settings and the README.
+
 ## 1.3.6
 
 - Japanese (`ja_jp`), Simplified Chinese (`zh_cn`) and Spanish (`es_es`): the editors, the calculator, the messages, and the command names and settings. Auto picks them where VS Code is in that language. They were translated by AI and not yet checked by native speakers; please report mistranslations in the [issues](https://github.com/DDAVID050A/datapack-texter/issues).

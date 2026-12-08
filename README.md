@@ -173,7 +173,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 **마인크래프트 텍스트 구성 요소를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
-Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 컴포넌트를 폼으로 편집합니다.
+Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로 편집합니다.
 
 ▶ [전체 영상 보기 (YouTube)](https://youtu.be/ZB28Wy_q8oI)
 
@@ -221,26 +221,26 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 계산기는 원래 Datapack ComputER라는 확장이었고, 이제 Datapack TextER에 들어 있습니다. 새 설정을 정하기 전까지는 예전 설정(`datapackComputer.*`)도 읽습니다. 같은 기능이 두 번씩 동작하지 않도록 Datapack ComputER는 제거하세요.
 
-### 아이템 컴포넌트
+### 아이템 구성 요소
 
-마인크래프트 1.20.5 ~ 26.4: 데이터팩에 있는 아이템의 **아이템 컴포넌트**를, 필수 값·의존 관계·버전을 아는 폼으로 편집합니다.
+마인크래프트 1.20.5 ~ 26.4: 데이터팩에 있는 아이템의 **아이템 구성 요소**를, 필수 값·의존 관계·버전을 아는 폼으로 편집합니다.
 
 | 하고 싶은 것 | 방법 |
 |---|---|
-| 문서의 아이템 편집 | 아이템 위의 **컴포넌트 편집** CodeLens, 우클릭 메뉴, 또는 **Ctrl+Alt+C** |
+| 문서의 아이템 편집 | 아이템 위의 **구성 요소 편집** CodeLens, 우클릭 메뉴, 또는 **Ctrl+Alt+C** |
 | 새 아이템 만들기 | 명령 팔레트 → **Datapack TextER: 새 아이템 만들기** (`/give`, 조합법, 루트 테이블 등으로 내보내기) |
-| 컴포넌트 하나만 추가 | 명령 팔레트 → **Datapack TextER: 아이템 컴포넌트 빠르게 추가** |
+| 구성 요소 하나만 추가 | 명령 팔레트 → **Datapack TextER: 아이템 구성 요소 빠르게 추가** |
 | 버전 바꾸기 | 상태 표시줄의 `MC x.y.z` |
 
 - `.mcfunction` 파일(`give`, `item replace … with`, `loot … mine/fish`의 도구, `summon`·`data` 등의 SNBT 안에 있는 아이템, 매크로와 줄 이어쓰기)과 `data/**/*.json`(조합법 결과, 발전 과제 아이콘, `set_components`, 주민 거래, 아이템 조건의 `components` 등)에서 아이템을 찾습니다.
 - 편집 창 맨 위에 게임 인벤토리에서 보이는 그대로 아이템을 보여 줍니다: 그림, 그 아래의 이름, 그림에 마우스를 올리면 게임에서 보이는 모든 줄이 들어간 게임 그대로의 툴팁(인챈트, 속성 수정자, 물약 효과, 갑옷 장식, 현수막 무늬, 설명 등; 게임에서 숨기면 나오지 않음). 그림은 `item_model`, 아이템 정의, 색조, 갑옷 장식, 현수막 무늬, 인챈트 반짝임을 따르고, 블록·상자·머리·현수막·방패는 입체로 그립니다. 없는 텍스처는 게임처럼 자홍색과 검은색 격자로 보입니다. 텍스처는 편집 창 버전의 설치된 게임과 작업 영역의 리소스 팩에서 읽습니다.
-- `container` 컴포넌트는 그 블록의 창(상자, 셜커 상자, 화로, 호퍼, 양조기 등)에 아이템이 칸마다 들어간 모습으로 보입니다. 칸을 더블 클릭하면 그 칸의 아이템을 새 탭에서 편집하고, 바꾼 내용은 컨테이너로 돌아갑니다. 아이템을 끌어 다른 칸으로 옮기거나 Ctrl+C와 Ctrl+V로 복사하고, Delete 키로 칸을 비웁니다.
+- `container` 구성 요소는 그 블록의 창(상자, 셜커 상자, 화로, 호퍼, 양조기 등)에 아이템이 칸마다 들어간 모습으로 보입니다. 칸을 더블 클릭하면 그 칸의 아이템을 새 탭에서 편집하고, 바꾼 내용은 컨테이너로 돌아갑니다. 아이템을 끌어 다른 칸으로 옮기거나 Ctrl+C와 Ctrl+V로 복사하고, Delete 키로 칸을 비웁니다.
 - 편집 창에서 바꾼 내용은 문서에 바로 들어가고, 문서를 고치면 편집 창도 바뀝니다. 편집 창에서 Ctrl+S를 누르면 문서가 저장되고, 실행 취소는 문서 쪽을 클릭한 뒤 Ctrl+Z를 누르세요. 아이템마다 탭으로 열리며, `+` 버튼으로 열린 파일의 다른 아이템이나 새 아이템을 엽니다.
 - 텍스트 구성 요소 편집 창·계산기처럼 열리고 그 창을 함께 씁니다(`datapackTexter.items.openIn`). 다시 시작하면 탭이 돌아오지 않습니다.
-- 컴포넌트를 추가하면 필수 값과 함께 필요한 컴포넌트(`food` → `consumable`, `max_damage` → `damage` 등)를 채우고, 충돌하는 것(내구도가 있는 아이템의 `max_stack_size`)을 맞춥니다. 형식, 범위, 개수, 선택지, 바닐라와 작업 영역의 ID, 그리고 `pack.mcmeta`에서 읽은 버전의 컴포넌트와 값을 검사합니다. 문제는 편집 창과 문서에 표시되고 빠른 수정(Ctrl+.)으로 고칠 수 있습니다.
-- 컴포넌트 사이의 규칙은 직접 작성한 것이라 하드코딩된 동작을 모두 다루지는 않습니다. `clear`, `execute if items` 같은 명령의 아이템 조건은 편집할 수 없고, JSON의 `components`를 편집하면 그 객체의 형식이 다시 정리됩니다.
+- 구성 요소를 추가하면 필수 값과 함께 필요한 구성 요소(`food` → `consumable`, `max_damage` → `damage` 등)를 채우고, 충돌하는 것(내구도가 있는 아이템의 `max_stack_size`)을 맞춥니다. 형식, 범위, 개수, 선택지, 바닐라와 작업 영역의 ID, 그리고 `pack.mcmeta`에서 읽은 버전의 구성 요소와 값을 검사합니다. 문제는 편집 창과 문서에 표시되고 빠른 수정(Ctrl+.)으로 고칠 수 있습니다.
+- 구성 요소 사이의 규칙은 직접 작성한 것이라 하드코딩된 동작을 모두 다루지는 않습니다. `clear`, `execute if items` 같은 명령의 아이템 조건은 편집할 수 없고, JSON의 `components`를 편집하면 그 객체의 형식이 다시 정리됩니다.
 
-아이템 컴포넌트 편집 창은 원래 Item ComponentER라는 확장이었고, 이제 Datapack TextER에 들어 있습니다. 새 설정을 정하기 전까지는 Item ComponentER의 설정(`itemComponenter.*`)도 읽습니다. 두 확장이 같은 일을 두 번 하지 않도록 Item ComponentER는 제거하세요.
+아이템 구성 요소 편집 창은 원래 Item ComponentER라는 확장이었고, 이제 Datapack TextER에 들어 있습니다. 새 설정을 정하기 전까지는 Item ComponentER의 설정(`itemComponenter.*`)도 읽습니다. 두 확장이 같은 일을 두 번 하지 않도록 Item ComponentER는 제거하세요.
 
 ### 설정
 
@@ -253,10 +253,10 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | `datapackTexter.calculator.namespacedTypes` | 새 provider 타입을 `add` 대신 `minecraft:add`로 쓰기 (기본값 true) |
 | `datapackTexter.calculator.codeLens` | "계산기 열기" CodeLens 표시 (기본값 true) |
 | `datapackTexter.calculator.samples` | 랜덤 값을 미리 볼 때 쓰는 샘플 수, 50~20000 (기본값 2000) |
-| `datapackTexter.items.openIn` | 아이템 컴포넌트 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.items.version` | 아이템 컴포넌트 편집 창의 마인크래프트 버전: auto(기본값; `pack.mcmeta`에서 읽음) 또는 1.20.5~26.4 |
+| `datapackTexter.items.openIn` | 아이템 구성 요소 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.items.version` | 아이템 구성 요소 편집 창의 마인크래프트 버전: auto(기본값; `pack.mcmeta`에서 읽음) 또는 1.20.5~26.4 |
 | `datapackTexter.items.tooltipFont` | 아이템 툴팁의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴 |
-| `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | 아이템 위의 컴포넌트 편집 링크, 자동 완성(Spyglass와 겹치면 끄기), 호버 설명, 문제 표시, 그중 안내 표시 (모두 기본값 true) |
+| `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | 아이템 위의 구성 요소 편집 링크, 자동 완성(Spyglass와 겹치면 끄기), 호버 설명, 문제 표시, 그중 안내 표시 (모두 기본값 true) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |
 | `datapackTexter.minecraftFolder` | 스프라이트 그림을 읽을 `.minecraft` 폴더 (비워 두면 기본 위치) |
@@ -296,7 +296,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 **Auto**는 파일이 속한 `pack.mcmeta`의 `pack_format`에서 버전을 읽습니다. 읽을 수 없거나, 정식 버전의 값이 아니거나, 1.20.5보다 낮으면 최신 버전을 씁니다. 편집기 오른쪽 위나 설정(`datapackTexter.minecraftVersion`)에서 다른 버전을 고를 수 있습니다.
 
-- 1.21.5 이전에는 아이템, 엔티티, 블록의 컴포넌트가 JSON 문자열이고 이벤트 이름이 `clickEvent`, `hoverEvent`입니다. 그 형식대로 읽고 씁니다.
+- 1.21.5 이전에는 아이템, 엔티티, 블록의 구성 요소가 JSON 문자열이고 이벤트 이름이 `clickEvent`, `hoverEvent`입니다. 그 형식대로 읽고 씁니다.
 - 그림자 색은 1.21.4, 클릭 이벤트 `show_dialog`와 `custom`은 1.21.6, Atlas와 Player는 1.21.9, 이들의 대체 텍스트와 NBT 색 없애기는 26.1부터 쓸 수 있습니다. 해당 버전에 없는 것은 빨간색으로 표시됩니다.
 - Atlas의 스프라이트는 선택한 버전의 것만 나옵니다.
 

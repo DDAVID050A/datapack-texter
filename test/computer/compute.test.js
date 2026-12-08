@@ -67,15 +67,15 @@ t('rebuild keeps the prefix and manages the leading $', () => {
   assert.strictEqual(Cmp.buildLine(m, Cmp.parseLine(m), 5), '  compute default integer 5');
 });
 
-t('messages follow the language setting (auto / en / ko)', () => {
-  assert.strictEqual(I18n.resolve('auto', 'ko'), 'ko');
-  assert.strictEqual(I18n.resolve('auto', 'ko-KR'), 'ko');
-  assert.strictEqual(I18n.resolve('auto', 'en-us'), 'en');
-  assert.strictEqual(I18n.resolve('auto', 'ja'), 'en');
-  assert.strictEqual(I18n.resolve('ko', 'en'), 'ko');
-  assert.strictEqual(I18n.resolve('en', 'ko'), 'en');
-  I18n.setLang('en');
+t('messages follow the language, from any file in lang/', () => {
+  // The extension picks the language (src/lang.ts); the calculator reads lang/<code>.json.
+  I18n.setLang('en_us');
   assert.match(Cmp.parseLine('compute default float {type:"minecraft:add",inputs:[$(a),2]}').error, /line must start with \$/);
+  assert.match(Cmp.parseLine('compute float 1').error, /context/);
+  I18n.setLang('ja_jp');
+  assert.match(Cmp.parseLine('compute float 1').error, /コンテキスト/);
+  // A language without a file stays English; the old codes still work.
+  I18n.setLang('xx_xx');
   assert.match(Cmp.parseLine('compute float 1').error, /context/);
   I18n.setLang('ko');
   assert.match(Cmp.parseLine('compute float 1').error, /컨텍스트/);

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.5
+## 1.3.6
 
 - Japanese (`ja_jp`), Simplified Chinese (`zh_cn`) and Spanish (`es_es`): the editors, the calculator, the messages, and the command names and settings. Auto picks them where VS Code is in that language. They were translated by AI and not yet checked by native speakers; please report mistranslations in the [issues](https://github.com/DDAVID050A/datapack-texter/issues).
 - All texts of the text component editor, the calculator and the item component editor are in two files, as the language files of Minecraft: `lang/en_us.json` and `lang/ko_kr.json`, under keys such as `text.save`, `computer.w.unsaved` and `component.info.lore.name`. A text missing in Korean falls back to English. The command names, settings and description of package.json are there too (`package.…`); the build writes the package.nls files that VS Code reads from them.

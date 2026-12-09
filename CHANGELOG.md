@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0
+## 1.5.1
 
 - AdvancementER is now part of Datapack TextER: advancements (JSON in an `advancement` or `advancements` folder) are edited as a graph from left to right, parent and display → advancement → criteria → requirements → rewards, with forms made per trigger and per Minecraft version from vanilla-mcdoc and problems pointed out as Spyglass does. The **Edit Advancement** CodeLens (`datapackTexter.advancements.codeLens`), the explorer's context menu, the button above the text editor and **Open Advancement Editor** open it. When AdvancementER is installed, Datapack TextER offers to uninstall it, and until then leaves the CodeLens above advancement files to it, so that there is one. The same goes for RecipER and the **Edit Recipe** CodeLens.
 - It works as the other editors do: it shares their window (`datapackTexter.advancements.openIn`), takes the Minecraft version from `datapackTexter.minecraftVersion` and `pack.mcmeta`, indents with `datapackTexter.tabSize`, and its tab has an icon as set in `datapackTexter.tabIcons` (a grass block with Minecraft items). Closing it with unsaved changes asks whether to save them (AdvancementER discarded them), and after a restart the tab comes back with them. The settings of AdvancementER (`advancementer.minecraftVersion`, `tabSize`, `openInNewWindow`) are read until those of Datapack TextER are set.

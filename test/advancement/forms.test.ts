@@ -122,7 +122,7 @@ test('a new criterion of every trigger is valid as it is', () => {
 });
 
 test('the sample pack is valid', () => {
-  const root = path.resolve('sample/data/example/advancement');
+  const root = path.resolve('test/advancement/pack/data/example/advancement');
   const files: string[] = [];
   (function walk(d: string) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else files.push(p); } })(root);
   for (const f of files) assert.deepEqual(validateAdvancement(JSON.parse(fs.readFileSync(f, 'utf8')), '26.3'), [], f);

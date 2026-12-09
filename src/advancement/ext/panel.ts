@@ -53,6 +53,8 @@ export class GraphPanel {
   private dirty = false;
   /** What is not saved, as the page last said. */
   private unsaved: Change[] = [];
+  /** The parents of the advancement of this window in the datapack, as the page last told. */
+  private parents: string[] = [];
   /** The save the page asked for last; what reads the file afterwards waits for it. */
   private saving: Promise<void> = Promise.resolve();
   /** The lists of IDs the page completes from. */
@@ -120,7 +122,12 @@ export class GraphPanel {
     GraphPanel.active = this;
     this.subscriptions.push(
       panel.webview.onDidReceiveMessage((m: FromPage) => void this.receive(m).catch(e => vscode.window.showErrorMessage(String(e)))),
-      panel.onDidChangeViewState(e => { if (e.webviewPanel.active) GraphPanel.active = this; }),
+      panel.onDidChangeViewState(e => {
+        if (!e.webviewPanel.active) return;
+        GraphPanel.active = this;
+        // Files may have been deleted meanwhile without the file watcher telling.
+        void this.verify([...this.files.keys()]);
+      }),
       panel.onDidDispose(() => this.dispose()),
       onDidChangeLanguage(() => { this.post({ type: 'texts', texts: textsFor('advancement.') }); this.updateTitle(); }),
       vscode.workspace.onDidChangeConfiguration(e => {
@@ -198,6 +205,9 @@ export class GraphPanel {
     switch (m.type) {
       case 'ready': return this.init();
       case 'save': this.saving = this.save(m.changes); return this.saving;
+      case 'verify':
+        this.parents = m.ids.map(String);
+        return this.verify(this.parents);
       case 'vanillaRoot':
         if (!/^minecraft:[a-z0-9_./-]+$/.test(m.id)) return;
         this.post({ type: 'vanillaRoot', id: m.id, background: await vanillaRootBackground(versionInfo(this.root).version, m.id) });
@@ -227,7 +237,13 @@ export class GraphPanel {
       case 'positions': return this.context.workspaceState.update(this.positionsKey, m.positions);
       case 'openAdvancement': {
         if (!ID_PATTERN.test(m.id)) return;
-        // Not in the pack yet: made here (a copy of the game's own for minecraft:), then opened.
+        // Not in the pack (as the disk says, not what was seen before): made here (a copy of the game's own for
+        // minecraft:), then opened.
+        const known = this.files.get(m.id);
+        if (known && !(await exists(known))) {
+          this.files.delete(m.id);
+          this.post({ type: 'external', nodes: [], removed: [m.id] });
+        }
         if (!this.files.has(m.id)) await this.make(m.id);
         if (this.files.has(m.id)) await GraphPanel.show(this.context, this.root, m.id);
         return;
@@ -368,6 +384,25 @@ export class GraphPanel {
       nodes.push(readNode(id, text, indentSetting()));
     }
     if (nodes.length || removed.length) this.post({ type: 'external', nodes, removed });
+    // The file of this window: told, as the text component editor does.
+    if (this.focus && removed.includes(this.focus)) void vscode.window.showWarningMessage(t('advancement.fileDeletedWarn', this.focus));
+  }
+
+  /**
+   * Advancements whose files are gone from the disk are gone for the page too; a parent of the advancement of
+   * this window that is gone is told, as its tab is another then.
+   */
+  private async verify(ids: string[]) {
+    const removed: string[] = [];
+    for (const id of ids) {
+      const file = this.files.get(id);
+      if (file && !(await exists(file))) { this.files.delete(id); removed.push(id); }
+    }
+    if (!removed.length) return;
+    this.post({ type: 'external', nodes: [], removed });
+    const parents = removed.filter(id => this.parents.includes(id));
+    if (parents.length) void vscode.window.showWarningMessage(t('advancement.parentDeleted', parents.join(', ')));
+    if (this.focus && removed.includes(this.focus)) void vscode.window.showWarningMessage(t('advancement.fileDeletedWarn', this.focus));
   }
 
   private dispose() {
@@ -405,4 +440,9 @@ async function removeEmptyFolders(dir: string, root: string) {
     } catch { return; }
     dir = path.dirname(dir);
   }
+}
+
+/** Whether a file is there now. */
+async function exists(file: string): Promise<boolean> {
+  try { await fs.access(file); return true; } catch { return false; }
 }

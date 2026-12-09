@@ -5,7 +5,7 @@ import { triggerFor } from '../core/triggers.ts';
 import { validateConditions } from '../core/validate.ts';
 import { current, mutate, store } from './store.ts';
 import { kindOf, linksOf, partsOf, savedPositions, type Part } from './parts.ts';
-import { tabBackgroundPicture } from './tabBackground.ts';
+import { packParents, tabBackgroundPicture } from './tabBackground.ts';
 import { onBackgroundImages } from './backgroundPicker.ts';
 import { addCriterion, addDisplay, addParent, addRewards, connect, duplicate, remove, removeLink } from './ops.ts';
 import { h, menu, svg, t, tr, vscode } from './ui.ts';
@@ -221,13 +221,24 @@ function content(part: Part, json: JsonObject): HTMLElement[] {
   return [h('div', { class: 'shape' }), ...inner.filter((x): x is HTMLElement => !!x)];
 }
 
+/** The parents in the datapack are checked on the disk whenever they are others: a file deleted unseen is found. */
+let verified = '';
+function verifyParents() {
+  const ids = packParents();
+  const key = store.current + '>' + ids.join('>');
+  if (key === verified) return;
+  verified = key;
+  if (ids.length) vscode.postMessage({ type: 'verify', ids });
+}
+
 export function renderGraph() {
   refreshTabBackground();
+  verifyParents();
   const n = current();
   const json = n?.json ?? null;
   parts = json ? partsOf(json) : [];
   empty.hidden = !!json;
-  if (!json) empty.textContent = n ? t('advancement.notJson') : tr(L('advancement.thisAdvancementFileIs'));
+  if (!json) empty.textContent = n ? t('advancement.notJson') : store.gone ? t('advancement.fileDeleted') : tr(L('advancement.thisAdvancementFileIs'));
   const keys = new Set(parts.map(p => p.key));
   for (const [k, el] of elements) if (!keys.has(k)) { el.remove(); elements.delete(k); signatures.delete(k); }
   const icon = json ? iconOf(json) : undefined;
@@ -235,7 +246,9 @@ export function renderGraph() {
   for (const part of parts) {
     let el = elements.get(part.key);
     if (!el) { el = h('div', { 'data-key': part.key }); elements.set(part.key, el); world.append(el); }
-    const sig = JSON.stringify([part.kind === 'criterion' ? (json!.criteria as JsonObject)[part.name!] : part.kind === 'group' ? requirementsOf(json!) : json, part.kind === 'criterion' ? requirementsOf(json!) : 0, icon ? store.icons.get(icon) ?? null : null, store.version.version, store.current]);
+    // Whether the parent is in the datapack: the parent and the advancement say so, and it changes with no edit.
+    const parentKnown = store.nodes.has(parentOf(json!) ?? '');
+    const sig = JSON.stringify([part.kind === 'criterion' ? (json!.criteria as JsonObject)[part.name!] : part.kind === 'group' ? requirementsOf(json!) : json, part.kind === 'criterion' ? requirementsOf(json!) : 0, icon ? store.icons.get(icon) ?? null : null, store.version.version, store.current, parentKnown]);
     if (signatures.get(part.key) !== sig) { el.replaceChildren(...content(part, json!)); signatures.set(part.key, sig); }
     const linkTarget = drag?.kind === 'link' && kindOf(drag.from) === 'criterion' && part.kind === 'group';
     el.className = ['node', 'kind-' + part.kind, part.kind === 'adv' ? 'frame-' + frameOf(json) : '', store.selected.has(part.key) ? 'selected' : '', linkTarget ? 'target' : ''].filter(Boolean).join(' ');

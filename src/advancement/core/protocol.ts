@@ -72,4 +72,6 @@ export type FromPage =
   /** Pictures of these tab backgrounds. */
   | { type: 'backgroundImages'; values: string[] }
   /** The tab background of a minecraft: advancement that is not in the datapack: that of its root in the game. */
-  | { type: 'vanillaRoot'; id: string };
+  | { type: 'vanillaRoot'; id: string }
+  /** These advancements, the parents of this one, are checked to be in the datapack still. */
+  | { type: 'verify'; ids: string[] };

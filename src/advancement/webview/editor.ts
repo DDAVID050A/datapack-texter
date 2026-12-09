@@ -232,7 +232,7 @@ function heading(title: string, sub?: string): Node {
 
 function build(part: string): Node[] {
   const n = current();
-  if (!n) return [heading(store.current), h('p', { class: 'note' }, tr(L('advancement.thisAdvancementFileIs')))];
+  if (!n) return [heading(store.current), h('p', { class: 'note' }, store.gone ? t('advancement.fileDeleted') : tr(L('advancement.thisAdvancementFileIs')))];
   const json = n.json;
   if (!json) return [heading(n.id), h('p', { class: 'note' }, t('advancement.notJson'))];
   switch (kindOf(part)) {

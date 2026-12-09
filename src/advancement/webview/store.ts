@@ -30,6 +30,8 @@ export const store = {
   edge: undefined as string | undefined,
   icons: new Map<string, string | null>(),
   saving: false,
+  /** The file of the advancement of this window was deleted (or cannot be read): it is not edited until it is back. */
+  gone: false,
   /** How many pictures a list shows at once (datapackTexter.spriteLimit); -1 for all. */
   spriteLimit: 800,
   /**
@@ -116,11 +118,15 @@ export function external(nodes: NodeData[], removed: string[]): string[] {
     if (mine && before !== undefined && textOf(mine) !== before) { kept.push(n.id); continue; }
     if (mine) store.nodes.delete(mine.id);
     store.nodes.set(n.id, { ...n, origin: n.id });
+    // Back again: edited again.
+    if (n.id === store.current) store.gone = false;
   }
   for (const id of removed) {
     const mine = [...store.nodes.values()].find(m => m.origin === id);
     const before = store.base.get(id);
     store.base.delete(id);
+    // The advancement of this window: as the text component editor does, it is no more edited.
+    if (mine && mine.id === store.current) { store.nodes.delete(mine.id); store.gone = true; continue; }
     if (mine && before !== undefined && textOf(mine) === before && mine.id === id && id !== store.current) store.nodes.delete(id);
     else if (mine) mine.origin = undefined;
   }

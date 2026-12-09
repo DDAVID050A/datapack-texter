@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.6
+
+- The parents of an advancement in the datapack are checked on the disk when they change and whenever the editor window becomes active, as a file can be deleted without the file watcher telling. A parent that is gone is told with a warning; its node says it is not in the datapack, the advancement shows the problem, and the tab is drawn as without it (the usual work space for a parent that is not `minecraft:`). It comes back when the file does.
+- When the file of an advancement being edited is deleted, the advancement editor says so, as the text component editor does: a warning, and the work space tells that the file was deleted or cannot be read. It is no more edited until the file is back, and then editing goes on.
+- **Make and edit** next to a parent looks at the disk instead of what the editor saw before: a parent whose file was deleted is made again, instead of a window saying that there is no such file.
+
 ## 1.5.5
 
 - The form of the advancement node is titled **Advancement** (with its ID beside it) instead of the title of its display. Its ID is shown faded with a disabled cursor and is no longer edited there: it is where the file is, so the file is renamed or moved to change it.

@@ -19,6 +19,19 @@ export function receiveVanillaRoot(id: string, background: string | null) {
 /** Another version: other advancements. */
 export function forgetVanillaRoots() { vanillaRoots.clear(); asked.clear(); }
 
+/** The parents of the advancement of this window that are in the datapack, up to its root or the first that is not. */
+export function packParents(): string[] {
+  const out: string[] = [];
+  let json = store.nodes.get(store.current)?.json;
+  while (json) {
+    const parent = parentOf(json);
+    if (!parent || out.includes(parent) || !store.nodes.has(parent)) break;
+    out.push(parent);
+    json = store.nodes.get(parent)?.json;
+  }
+  return out;
+}
+
 /** The background of the tab of the advancement of this window, as written in its root; undefined for none (yet). */
 export function tabBackgroundValue(): string | undefined {
   let id = store.current;

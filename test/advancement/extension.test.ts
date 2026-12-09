@@ -85,6 +85,29 @@ test('the open command opens the editor of the sample pack', async () => {
     await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:quests/first' });
     await new Promise(r => setTimeout(r, 50));
     assert.equal(fake.panels.length, count);
+    // Deleted without the watcher telling: the disk decides, so it is made again, and the page hears it was gone.
+    fs.rmSync(other);
+    const posted = fake.panels[1].webview.posted.length;
+    await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:quests/first' });
+    for (let i = 0; i < 100 && !fs.existsSync(other); i++) await new Promise(r => setTimeout(r, 20));
+    assert.ok(fs.existsSync(other), 'made again');
+    assert.ok(JSON.parse(fs.readFileSync(other, 'utf8')).criteria);
+    assert.ok(fake.panels[1].webview.posted.slice(posted).some(m => m.type === 'external' && m.removed.includes('other:quests/first')));
+    // A parent deleted unseen: checked on the disk when the page asks, gone for the page, and told (in the window that has read the pack).
+    const diamonds = path.resolve('test', 'advancement', 'pack', 'data', 'example', 'advancement', 'story', 'diamonds.json');
+    const kept = fs.readFileSync(diamonds);
+    fs.rmSync(diamonds);
+    try {
+      const at = fake.panels[0].webview.posted.length;
+      await fake.panels[0].webview.receive!({ type: 'verify', ids: ['example:story/diamonds'] });
+      for (let i = 0; i < 100 && !fake.panels[0].webview.posted.slice(at).some(m => m.type === 'external'); i++) await new Promise(r => setTimeout(r, 20));
+      const told = fake.panels[0].webview.posted.slice(at);
+      assert.ok(told.some(m => m.type === 'external' && m.removed.includes('example:story/diamonds')), JSON.stringify(told).slice(0, 300));
+      const messages = fake.messages as string[];
+      assert.ok(messages.some(m => m.startsWith('warning:') && m.includes('example:story/diamonds')), messages.join(' | '));
+    } finally {
+      fs.writeFileSync(diamonds, kept);
+    }
   } finally {
     for (const d of made) fs.rmSync(d, { recursive: true, force: true });
   }

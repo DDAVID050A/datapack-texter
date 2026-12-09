@@ -12,6 +12,8 @@ import { EditorPanel, VIEW_TYPE } from './panel.ts';
 import { itemSetting, type ItemSetting } from './settings.ts';
 import type { Shared } from '../../text/feature.ts';
 import { onDidChangeLanguage } from '../../lang.ts';
+import { affectsNamespacedIds, namespacedIds } from '../../namespacedIds.ts';
+import { setNamespacedIds } from '../core/data.ts';
 import { t } from '../../lang.ts';
 
 const SELECTOR: vscode.DocumentSelector = [{ language: 'json' }, { language: 'jsonc' }, { language: 'mcfunction' }];
@@ -22,11 +24,14 @@ const applyOps = (c: Obj, ops: FixOp[]) => ops.reduce((o, op) => set(o, op.path,
 export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Shared) {
 	const wb = new Workbench(ctx);
 	EditorPanel.maximizer = shared.maximizer;
+	setNamespacedIds(namespacedIds());
 	// Resource packs, the game folder or the language may have changed.
 	ctx.subscriptions.push(onDidChangeLanguage(() => { EditorPanel.forgetAssets(); EditorPanel.relocalize(); }), wb.onDidChange(() => EditorPanel.forgetAssets()),
 		vscode.workspace.onDidChangeConfiguration((e) => {
 			if (e.affectsConfiguration('datapackTexter.minecraftFolder')) EditorPanel.forgetAssets();
 			if (e.affectsConfiguration('datapackTexter.items.tooltipFont')) EditorPanel.relook();
+			// New IDs are written another way: the pages start again with it.
+			if (affectsNamespacedIds(e)) { setNamespacedIds(namespacedIds()); EditorPanel.relocalize(); }
 		}),
 		{ dispose: () => EditorPanel.forgetAssets() });
 	void askToRemoveItemComponenter();
@@ -223,6 +228,14 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 				return;
 			}
 			await EditorPanel.open(wb, c.doc, c.t);
+		}),
+		// From the recipe editor: the item at a place of a file, such as the result of a recipe.
+		vscode.commands.registerCommand('datapackTexter.items.editAt', async (uri: vscode.Uri, offset: number) => {
+			const doc = await vscode.workspace.openTextDocument(uri);
+			const a = wb.supports(doc) ? wb.analyse(doc) : undefined;
+			const t = a && targetAt(a.located.targets, offset);
+			if (!t) { void vscode.window.showInformationMessage(tr('component.thereIsNoItemTo')); return; }
+			await EditorPanel.open(wb, doc, t);
 		}),
 		// The + button of the editor
 		vscode.commands.registerCommand('datapackTexter.items.open', async () => {

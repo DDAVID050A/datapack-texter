@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import fs from 'node:fs';
 import { complete, type CompletionData } from './complete.ts';
+import { namespacedIds } from '../namespacedIds.ts';
 import type { Completions, Question } from './completions.ts';
 import type { ProjectIndex } from './projectIndex.ts';
 import type { Definitions } from './schema.ts';
@@ -28,6 +29,7 @@ export class Completer implements vscode.Disposable {
       lang: question.context.type === 'ids' && question.context.list === 'translation' ? this.translationKeys() : [],
       sprites: question.context.type === 'sprite' || (question.context.type === 'ids' && question.context.list === 'atlas') ? (await this.sprites(definitions.version)).atlases : [],
       project: await this.project.facts(),
+      namespaced: namespacedIds(),
     };
     return { items: complete(question.context, question.text, question.cursor, data) };
   }

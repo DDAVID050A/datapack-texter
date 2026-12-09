@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 import path from 'node:path';
+import { attachTabIcon } from '../tabIcons.ts';
+import { namespacedIds } from '../namespacedIds.ts';
 import * as jsonc from 'jsonc-parser';
 import type { ProviderIndex } from './providerIndex.ts';
 import type { Facts } from './factScan.ts';
@@ -173,7 +175,7 @@ export class CalculatorEditorProvider {
     }
     doc.panel = panel;
     this.docs.set(key, doc);
-    panel.iconPath = vscode.Uri.joinPath(this.ctx.extensionUri, 'media', 'computer', 'calc.svg');
+    attachTabIcon(panel, 'calculator', () => doc.fileUri);
     panel.webview.html = this.html(panel.webview);
     panel.webview.onDidReceiveMessage((m) => this.onMessage(doc, m));
     if (doc.pending) this.setDirty(doc, true);
@@ -303,7 +305,7 @@ export class CalculatorEditorProvider {
       orphan: doc.orphan,
       focusPath,
       shortcuts: shortcuts(),
-      settings: { namespacedTypes: calcSetting('namespacedTypes', true), samples: calcSetting('samples', 2000), lang: currentLanguage() },
+      settings: { namespacedTypes: namespacedIds(), samples: calcSetting('samples', 2000), lang: currentLanguage() },
       refs: await this.index.refs(),
     });
     if (this.facts) doc.panel.webview.postMessage({ type: 'facts', facts: await this.facts.get() });

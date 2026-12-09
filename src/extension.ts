@@ -1,19 +1,23 @@
 import * as vscode from 'vscode';
 import { initLanguage } from './lang.ts';
+import { initTabIcons } from './tabIcons.ts';
 import { registerCalculator } from './computer/feature.ts';
 import { registerItemComponents } from './item/ext/feature.ts';
+import { registerRecipes } from './recipe/feature.ts';
 import { registerTextComponents } from './text/feature.ts';
 import { Maximizer } from './text/maximize.ts';
 import { ProjectIndex } from './text/projectIndex.ts';
 
 export function activate(context: vscode.ExtensionContext) {
   initLanguage(context.extensionUri);
-  // One of each for the text editor, the calculator and the item component editor.
+  initTabIcons(context);
+  // One of each for the text editor, the calculator, the item component editor and the recipe editor.
   const shared = { maximizer: new Maximizer(), project: new ProjectIndex() };
   context.subscriptions.push(shared.maximizer, shared.project);
   registerTextComponents(context, shared);
   registerCalculator(context, shared);
   registerItemComponents(context, shared);
+  registerRecipes(context, shared);
 }
 
 export function deactivate() {}

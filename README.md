@@ -2,7 +2,7 @@
 
 **The best tool for editing Minecraft text components — WYSIWYG: what you see is what you get in the game.**
 
-Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, and their item components with forms.
+Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, and their crafting recipes on a crafting table.
 
 [한국어](#한국어)
 
@@ -90,6 +90,25 @@ For Minecraft 1.20.5 to 26.4: the **item components** of items in your datapack 
 
 The item component editor was the extension Item ComponentER, which is now part of Datapack TextER. Its settings (`itemComponenter.*`) are still read until the new ones are set; uninstall Item ComponentER, or both do everything twice.
 
+## Recipes
+
+Recipes (JSON in a `recipe` or `recipes` folder) are edited in the window of the block they are made in, drawn with the texture of the installed game: crafting on a crafting table, smelting, blasting and smoking in their furnaces, campfire cooking, stonecutting, smithing (transform and trim) on a smithing table, and brewing on a brewing stand, with the pictures and names of the items. The type is chosen at the top, among the types of the Minecraft version of the datapack; the other fields of a type (experience, cooking time, recipe book group and category, trim pattern, …) are below the window.
+
+| Goal | How |
+|---|---|
+| Edit a recipe | The **Edit Recipe** CodeLens at the top of the file, the context menu, or the button at the top right of the text editor |
+| Change a slot | Double-click it, or press Enter on it; type an item ID, a `#tag`, or alternatives joined by `\|` |
+| Copy, paste, empty a slot | Click it to choose it (arrow keys move), then Ctrl+C, Ctrl+V or Delete |
+| Edit the components of the result | **Edit components of the result** in the toolbar or in the dialog of the result: the item component editor opens on it (unsaved changes are saved first) |
+| Change the Minecraft version | **Minecraft** at the top right, as in the text component editor (`datapackTexter.minecraftVersion`) |
+| Write a new recipe | Open the editor on an empty file: an empty crafting table. Fill in the slots and the result and save; the recipe is written as the version of the datapack reads recipes |
+
+- Every recipe type of Java Edition (crafting shaped, shapeless, transmute, dye, imbue, decorated pot and the special ones; smelting, blasting, smoking, campfire cooking; stonecutting; smithing transform and trim; brewing), each written as its version writes it (ingredients as IDs or as `{item}` objects, results with or without a count), and shaped and shapeless recipes of Bedrock Edition. Each recipe keeps the way it is written; the editor warns when the Minecraft version of the datapack does not read it. A tag takes turns showing its items, from the datapack and the game. Items stay in the slots they are put in, while the file keeps the pattern as small as the game does.
+- Item IDs are completed as the fields of the text component editor are: the items of the version of the datapack, and for ingredients the item tags of the game and of the workspace (`#planks` or `#minecraft:planks`). Arrow keys choose, Enter or Tab puts one in (in the part between `|`), Escape closes the list.
+- It opens and saves as the text component editor does: in the window it shares with the other editors (`datapackTexter.recipes.openIn`), changes stay in the editor until Ctrl+S, with undo and redo (the shortcuts of `datapackTexter.shortcuts`), and ● marks unsaved changes. Closing it with unsaved changes asks whether to save them, and after a restart the tab comes back with them. When the file is changed elsewhere the editor follows it, or, with unsaved changes, says that saving replaces that change. Saving changes only what differs, so comments and the layout of the rest stay.
+
+The recipe editor was RecipER, which is now part of Datapack TextER; uninstall RecipER, or both do everything twice.
+
 ## Settings
 
 | Setting | Description |
@@ -98,13 +117,16 @@ The item component editor was the extension Item ComponentER, which is now part 
 | `datapackTexter.minecraftVersion` | The Minecraft version you are making a datapack for: Auto (by default) or 1.20.5 to 26.4 |
 | `datapackTexter.textEditor.openIn` | Open the editor in a new window or beside the text editor |
 | `datapackTexter.calculator.openIn` | Open the calculator in a new window or beside the text editor |
-| `datapackTexter.calculator.namespacedTypes` | Write new provider types as `minecraft:add` rather than `add` (true by default) |
+| `datapackTexter.namespacedIds` | Write new IDs with `minecraft:` (`minecraft:stick`, `minecraft:add`) rather than without it (true by default), in every editor: what completion puts in, the types of the calculator, and the components and items the item component editor adds. It was `datapackTexter.calculator.namespacedTypes`, which is read until this one is set |
 | `datapackTexter.calculator.codeLens` | Show the "Open calculator" CodeLens (true by default) |
 | `datapackTexter.calculator.samples` | Random samples used to preview random values, 50 to 20000 (2000 by default) |
 | `datapackTexter.items.openIn` | Open the item component editor in a new window or beside the text editor |
 | `datapackTexter.items.version` | The Minecraft version of the item component editor: auto (by default; from `pack.mcmeta`) or 1.20.5 to 26.4 |
 | `datapackTexter.items.tooltipFont` | The font of the tooltip of the item: the font of VS Code (by default) or the font of Minecraft, read from the installed game |
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | The item component links above items, completion (turn it off if it overlaps with Spyglass), documentation on hover, problems, and hints among them (all true by default) |
+| `datapackTexter.recipes.openIn` | Open the recipe editor in a new window or beside the text editor |
+| `datapackTexter.recipes.codeLens` | Show "Edit Recipe" above recipe files (true by default) |
+| `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
 | `datapackTexter.minecraftFolder` | The `.minecraft` folder, for the pictures of sprites (the usual place by default) |
@@ -153,7 +175,7 @@ Every shortcut can be changed in the settings. Write it like `Ctrl+Shift+B`, sep
 - The editor window is maximized when it opens on Windows. For this, the extension runs a small PowerShell helper while VS Code is open.
 - Data formats come from [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc), command syntax from [mcmeta](https://github.com/misode/mcmeta). The calculator follows `context_float.mcdoc` and `context_int.mcdoc` of vanilla-mcdoc, [misode's context provider generators](https://misode.github.io/context-float-provider/) and the [Minecraft Wiki on /compute](https://minecraft.wiki/w/Commands/compute).
 
-- The texts of the extension are in `lang/` (`en_us.json`, `ko_kr.json`, `ja_jp.json`, `zh_cn.json`, `es_es.json`), under keys as Minecraft names them (`text.…`, `computer.…`, `component.…`, and `package.…` for the commands and settings). The names of the game (items, enchantments, …) come from the installed game, in the same language.
+- The texts of the extension are in `lang/` (`en_us.json`, `ko_kr.json`, `ja_jp.json`, `zh_cn.json`, `es_es.json`), under keys as Minecraft names them (`text.…`, `computer.…`, `component.…`, `recipe.…`, and `package.…` for the commands and settings). The names of the game (items, enchantments, …) come from the installed game, in the same language.
 - Japanese, Simplified Chinese and Spanish were translated by AI and have not been checked by native speakers yet. If a text is wrong or reads oddly, please report it in the [issues](https://github.com/DDAVID050A/datapack-texter/issues) with the language, the text and a better one.
 - To add a language, copy `lang/en_us.json` to `lang/<code>.json` with the code of the game (`ja_jp`, `de_de`, `zh_cn`, …), translate the texts, set `language.name` (as the language names itself) and `language.code`, and run `npm run build`. The build adds it to the `datapackTexter.language` setting and writes the `package.nls.<locale>.json` of the commands and settings; Auto picks it where VS Code is in that language. Keys left out stay English.
 
@@ -173,7 +195,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 **마인크래프트 텍스트 구성 요소를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
-Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로 편집합니다.
+Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서 편집합니다.
 
 ▶ [전체 영상 보기 (YouTube)](https://youtu.be/ZB28Wy_q8oI)
 
@@ -242,6 +264,25 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 아이템 구성 요소 편집 창은 원래 Item ComponentER라는 확장이었고, 이제 Datapack TextER에 들어 있습니다. 새 설정을 정하기 전까지는 Item ComponentER의 설정(`itemComponenter.*`)도 읽습니다. 두 확장이 같은 일을 두 번 하지 않도록 Item ComponentER는 제거하세요.
 
+### 제작법
+
+제작법(`recipe` 또는 `recipes` 폴더의 JSON)을 그 제작법을 쓰는 블록의 창에서 편집합니다. 창은 설치된 게임의 텍스처로 그립니다: 제작은 제작대, 굽기·제련·훈연은 화로·용광로·훈연기, 모닥불 요리, 석재 절단기, 대장장이 작업대(강화·장식), 양조는 양조기이며, 아이템 그림·이름도 함께 보여 줍니다. 종류는 위에서 데이터팩 마인크래프트 버전에 있는 것 중에서 고르고, 그 종류의 다른 값(경험치, 요리 시간, 레시피 책 그룹·분류, 장식 무늬 등)은 창 아래에서 정합니다.
+
+| 하고 싶은 것 | 방법 |
+|---|---|
+| 제작법 편집 | 파일 맨 위의 **제작법 수정** CodeLens, 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 칸 바꾸기 | 더블 클릭하거나 Enter; 아이템 ID, `#태그`, 또는 `\|`로 이은 대체 재료를 입력 |
+| 칸 복사·붙여넣기·비우기 | 클릭해 선택(방향키로 이동)한 뒤 Ctrl+C, Ctrl+V, Delete |
+| 결과의 구성 요소 편집 | 도구 모음이나 결과 칸 대화 상자의 **결과 구성 요소 편집**: 아이템 구성 요소 편집 창이 결과 아이템으로 열립니다(저장하지 않은 변경은 먼저 저장) |
+| 마인크래프트 버전 바꾸기 | 오른쪽 위의 **Minecraft**, 텍스트 구성 요소 편집 창과 같음(`datapackTexter.minecraftVersion`) |
+| 새 제작법 쓰기 | 빈 파일에서 편집 창을 열면 빈 제작대가 나옵니다. 칸과 결과를 채우고 저장하면 데이터팩 버전이 읽는 형식으로 제작법이 기록됩니다 |
+
+- Java Edition의 모든 제작법 종류(제작대 배치형·무배치형·변환·염색·효과 부여·장식된 항아리·특수 제작, 굽기·제련·훈연·모닥불 요리, 석재 절단, 대장장이 작업대 강화·장식, 양조)를 각 버전이 쓰는 형식(재료를 ID 또는 `{item}` 객체로, 결과에 개수가 있거나 없게)으로 다루고, Bedrock Edition의 배치형·무배치형 제작법도 다룹니다. 제작법은 쓰여 있던 형식을 그대로 지키고, 데이터팩의 마인크래프트 버전이 그 형식을 읽지 않으면 알려 줍니다. 태그는 데이터팩과 게임에서 찾은 아이템을 돌아가며 보여 줍니다. 아이템은 넣은 칸에 그대로 있고, 파일에는 게임처럼 가장 작은 패턴으로 기록됩니다.
+- 아이템 ID는 텍스트 구성 요소 편집 창의 입력 칸처럼 자동 완성됩니다: 데이터팩 버전의 아이템과, 재료 칸에서는 게임·작업 영역의 아이템 태그(`#planks` 또는 `#minecraft:planks`)입니다. 방향키로 고르고 Enter나 Tab으로 넣으며(`|`로 나뉜 부분에), Escape로 목록을 닫습니다.
+- 텍스트 구성 요소 편집 창처럼 열고 저장합니다: 다른 편집 창과 함께 쓰는 창에 열리고(`datapackTexter.recipes.openIn`), 바꾼 내용은 Ctrl+S를 누를 때까지 편집 창에만 있으며, 실행 취소·다시 실행(`datapackTexter.shortcuts`의 단축키)을 쓸 수 있고, 저장하지 않은 변경은 ●로 표시됩니다. 저장하지 않고 닫으면 저장할지 묻고, 다시 시작해도 그 변경과 함께 탭이 돌아옵니다. 다른 곳에서 파일이 바뀌면 따라가고, 저장하지 않은 변경이 있으면 저장할 때 그 변경을 덮어쓴다고 알려 줍니다. 저장할 때는 달라진 곳만 바꾸므로 주석과 나머지 모양은 그대로입니다.
+
+제작법 편집 창은 원래 RecipER였고, 이제 Datapack TextER에 들어 있습니다. 두 확장이 같은 일을 두 번 하지 않도록 RecipER는 제거하세요.
+
 ### 설정
 
 | 설정 | 설명 |
@@ -250,13 +291,16 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | `datapackTexter.minecraftVersion` | 데이터팩을 만들 마인크래프트 버전: Auto(기본값) 또는 1.20.5~26.4 |
 | `datapackTexter.textEditor.openIn` | 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.calculator.openIn` | 계산기를 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.calculator.namespacedTypes` | 새 provider 타입을 `add` 대신 `minecraft:add`로 쓰기 (기본값 true) |
+| `datapackTexter.namespacedIds` | 새로 쓰는 ID를 `minecraft:`와 함께(`minecraft:stick`, `minecraft:add`) 쓰기 (기본값 true). 모든 편집 창에 적용: 자동 완성으로 넣는 ID, 계산기의 type, 아이템 구성 요소 편집 창이 추가하는 구성 요소와 아이템. 예전 `datapackTexter.calculator.namespacedTypes`는 이 설정을 정하기 전까지 읽음 |
 | `datapackTexter.calculator.codeLens` | "계산기 열기" CodeLens 표시 (기본값 true) |
 | `datapackTexter.calculator.samples` | 랜덤 값을 미리 볼 때 쓰는 샘플 수, 50~20000 (기본값 2000) |
 | `datapackTexter.items.openIn` | 아이템 구성 요소 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.items.version` | 아이템 구성 요소 편집 창의 마인크래프트 버전: auto(기본값; `pack.mcmeta`에서 읽음) 또는 1.20.5~26.4 |
 | `datapackTexter.items.tooltipFont` | 아이템 툴팁의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴 |
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | 아이템 위의 구성 요소 편집 링크, 자동 완성(Spyglass와 겹치면 끄기), 호버 설명, 문제 표시, 그중 안내 표시 (모두 기본값 true) |
+| `datapackTexter.recipes.openIn` | 제작법 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.recipes.codeLens` | 제작법 파일 위에 "제작법 수정" 표시 (기본값 true) |
+| `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |
 | `datapackTexter.minecraftFolder` | 스프라이트 그림을 읽을 `.minecraft` 폴더 (비워 두면 기본 위치) |
@@ -306,7 +350,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - 명령어 저장소, 함수 인자, NBT 경로 필터, 문자열 안의 명령어는 감지하지 않습니다.
 - 계산기는 vanilla-mcdoc의 `context_float.mcdoc`, `context_int.mcdoc`, [misode의 context provider 생성기](https://misode.github.io/context-float-provider/), [Minecraft Wiki의 /compute](https://minecraft.wiki/w/Commands/compute)를 따릅니다.
 
-- 확장의 글은 마인크래프트처럼 `lang/`의 `en_us.json`, `ko_kr.json`, `ja_jp.json`, `zh_cn.json`, `es_es.json`에 키(`text.…`, `computer.…`, `component.…`, 명령·설정 이름은 `package.…`)별로 들어 있습니다. 아이템·인챈트 같은 게임 속 이름은 설치된 게임에서 같은 언어로 읽습니다.
+- 확장의 글은 마인크래프트처럼 `lang/`의 `en_us.json`, `ko_kr.json`, `ja_jp.json`, `zh_cn.json`, `es_es.json`에 키(`text.…`, `computer.…`, `component.…`, `recipe.…`, 명령·설정 이름은 `package.…`)별로 들어 있습니다. 아이템·인챈트 같은 게임 속 이름은 설치된 게임에서 같은 언어로 읽습니다.
 - 일본어, 간체 중국어, 스페인어는 AI로 번역했으며 아직 원어민의 검토를 거치지 않았습니다. 틀리거나 어색한 번역은 [issues](https://github.com/DDAVID050A/datapack-texter/issues)에 언어, 해당 문장, 고친 문장과 함께 제보해 주세요.
 - 언어를 추가하려면 `lang/en_us.json`을 게임의 언어 코드(`ja_jp`, `de_de`, `zh_cn` 등)로 `lang/<코드>.json`에 복사해 번역하고, `language.name`(그 언어로 쓴 이름)과 `language.code`를 정한 뒤 `npm run build`를 실행하면 됩니다. 빌드가 `datapackTexter.language` 설정에 추가하고 명령·설정 이름의 `package.nls.<로캘>.json`을 만듭니다. VS Code가 그 언어이면 Auto가 고릅니다. 빠진 키는 영어로 나옵니다.
 

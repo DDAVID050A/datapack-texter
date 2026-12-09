@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
 
 /**
- * The text component editor and the calculator share one window: whichever opens first makes it,
+ * The editors (text components, the calculator, items and recipes) share one window: whichever opens first makes it,
  * and the other opens its tabs beside.
  */
 
-const VIEW_TYPES = ['datapackTexter.text', 'datapackTexter.calculator', 'datapackTexter.items'];
+const VIEW_TYPES = ['datapackTexter.text', 'datapackTexter.calculator', 'datapackTexter.items', 'datapackTexter.recipes'];
 
 export function isEditorTab(tab: vscode.Tab): boolean {
   // VS Code puts a prefix of its own before the type.

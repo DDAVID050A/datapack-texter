@@ -1,6 +1,6 @@
 // Finds item component maps inside of JSON files and commands, and writes them back.
 import { tr } from './i18n.ts';
-import { full, short } from './data.ts';
+import { short, written } from './data.ts';
 import { equal, isObj, num, Parser, set, toJson, toSnbt, type Node, type Obj, type ParseError, type Path, type Val } from './value.ts';
 
 export interface Entry { key: string; keyStart: number; keyEnd: number; /** position after = or : */ eq?: number; value?: Node; valueText?: string; start: number; end: number }
@@ -88,7 +88,7 @@ export function targetsInTree(root: Node, kind: 'json' | 'snbt', known: (id: str
 function offersComponents(path: Path, n: Node): boolean {
 	const last = path[path.length - 1];
 	const prev = path[path.length - 2];
-	if (['result', 'icon', 'gives', 'item', 'Item', 'SelectedItem', 'sulfur_cube_content', 'use_remainder', 'using_converts_to'].includes(String(last))) return true;
+	if (['result', 'output', 'icon', 'gives', 'item', 'Item', 'SelectedItem', 'sulfur_cube_content', 'use_remainder', 'using_converts_to'].includes(String(last))) return true;
 	const lists = ['items', 'Items', 'Inventory', 'ArmorItems', 'HandItems', 'equipment', 'bundle_contents', 'charged_projectiles'];
 	if (prev !== undefined && lists.includes(short(String(prev)))) return true;
 	return path.length === 0 && n.props!.some((p) => p.key === 'count');
@@ -322,7 +322,7 @@ export function writeComponents(text: string, t: Target, components: Obj): TextE
 /** Edit that changes the item id. */
 export function writeItem(t: Target, id: string): TextEdit | undefined {
 	if (!t.itemRange) return undefined;
-	return { start: t.itemRange[0], end: t.itemRange[1], text: t.kind === 'command' ? id : JSON.stringify(full(id)) };
+	return { start: t.itemRange[0], end: t.itemRange[1], text: t.kind === 'command' ? id : JSON.stringify(written(id)) };
 }
 
 // ---- output formats -----------------------------------------------------------------------------

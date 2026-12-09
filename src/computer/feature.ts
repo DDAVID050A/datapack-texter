@@ -6,6 +6,7 @@ import { ProviderIndex, ProviderTree } from './providerIndex.ts';
 import { PROVIDER_SELECTOR, type ProviderKind, detectKind, isProviderDoc, providerId } from './detect.ts';
 import { applyLanguage, tr } from './i18n.ts';
 import { affectsCalculator, calcSetting } from './settings.ts';
+import { affectsNamespacedIds, namespacedIds } from '../namespacedIds.ts';
 import { onDidChangeLanguage, t } from '../lang.ts';
 import type { Shared } from '../text/feature.ts';
 
@@ -73,7 +74,7 @@ export function registerCalculator(ctx: vscode.ExtensionContext, shared: Shared)
   Core = require(path.join(ctx.extensionPath, 'media', 'computer', 'core.js'));
   applyLanguage(ctx.extensionPath);
   ({ Compute } = loadModules(ctx.extensionPath));
-  const applyPrefix = () => Core.setTypePrefix(calcSetting('namespacedTypes', true) ? 'minecraft:' : '');
+  const applyPrefix = () => Core.setTypePrefix(namespacedIds() ? 'minecraft:' : '');
   applyPrefix();
 
   const index = new ProviderIndex();
@@ -346,7 +347,7 @@ export function registerCalculator(ctx: vscode.ExtensionContext, shared: Shared)
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('datapackTexter.shortcuts')) calc.shortcutsChanged();
-      if (!affectsCalculator(e)) return;
+      if (!affectsCalculator(e) && !affectsNamespacedIds(e)) return;
       applyPrefix();
       lensEmitter.fire();
       calc.reinitAll();

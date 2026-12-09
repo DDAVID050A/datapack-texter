@@ -1,7 +1,7 @@
 // Editor independent completion and hover.
 import { tr } from './i18n.ts';
 import { rangeText, TRANSIENT, type Engine, type Ref, type Resolved } from './engine.ts';
-import { full, short } from './data.ts';
+import { full, short, written } from './data.ts';
 import { info } from './info.ts';
 import { initialValue } from './presets.ts';
 import { keyFor, suitsItem } from './rules.ts';
@@ -72,16 +72,17 @@ export function complete(engine: Engine, t: Target, c: Cursor): Suggestion[] {
 		const used = new Set(Object.keys(t.components).map((k) => short(k.replace(/^!/, ''))));
 		for (const id of engine.data.components()) {
 			if (TRANSIENT.has(id)) continue;
-			const key = full(id);
+			// Written as new IDs are (datapackTexter.namespacedIds); found by either.
+			const key = written(id);
 			const doc = componentDoc(engine, id);
 			const unsuitable = !!t.itemId && !suitsItem(engine, id, t.itemId);
 			if (!used.has(id)) {
 				const v = write(initialValue(engine, id, t.components, t.itemId));
-				const k = json ? JSON.stringify(key) : t.kind === 'snbt' ? JSON.stringify(key) : id;
-				out.push({ label: id, insert: c.hasValue ? k : t.kind === 'command' ? `${k}=${v}` : `${k}:${json ? ' ' : ''}${v}`, filter: `${json ? '"' : ''}${id} ${key}`, detail: info(id)?.name, doc, kind: 'component', sort: (unsuitable ? '2' : '0') + id, unsuitable });
+				const k = json ? JSON.stringify(key) : t.kind === 'snbt' ? JSON.stringify(key) : key;
+				out.push({ label: id, insert: c.hasValue ? k : t.kind === 'command' ? `${k}=${v}` : `${k}:${json ? ' ' : ''}${v}`, filter: `${json ? '"' : ''}${id} ${full(id)}`, detail: info(id)?.name, doc, kind: 'component', sort: (unsuitable ? '2' : '0') + id, unsuitable });
 				if (!t.predicate && t.itemId && engine.data.defaults(t.itemId)?.[id] !== undefined) {
-					const rk = json || t.kind === 'snbt' ? JSON.stringify('!' + key) : '!' + id;
-					out.push({ label: '!' + id, insert: c.hasValue || t.kind === 'command' ? rk : `${rk}:${json ? ' ' : ''}{}`, filter: `${json ? '"' : ''}!${id} !${key}`, detail: tr('component.removeDefaultComponent'), doc, kind: 'component', sort: '3' + id });
+					const rk = json || t.kind === 'snbt' ? JSON.stringify('!' + key) : '!' + key;
+					out.push({ label: '!' + id, insert: c.hasValue || t.kind === 'command' ? rk : `${rk}:${json ? ' ' : ''}{}`, filter: `${json ? '"' : ''}!${id} !${full(id)}`, detail: tr('component.removeDefaultComponent'), doc, kind: 'component', sort: '3' + id });
 				}
 			}
 		}

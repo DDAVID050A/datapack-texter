@@ -1,6 +1,6 @@
 import { language, setTexts, tr } from '../core/i18n.ts';
 import { htmlLang } from '../../langCodes.ts';
-import { GameData, full, short, type RawData, type WorkspaceIds } from '../core/data.ts';
+import { GameData, short, type RawData, type WorkspaceIds, setNamespacedIds, written } from '../core/data.ts';
 import { Engine, TRANSIENT, type Fix, type FixOp, type Issue } from '../core/engine.ts';
 import { categories, info, type Category } from '../core/info.ts';
 import { outputs } from '../core/locate.ts';
@@ -74,7 +74,7 @@ function toast(lines: string[], cls = '') {
 }
 function addComponent(id: string) {
 	const a = additionOps(engine, ctx(), id);
-	const key = a.ops.filter((o) => o.value !== undefined).map((o) => String(o.path[0])).find((k) => short(k) === id) ?? full(id);
+	const key = a.ops.filter((o) => o.value !== undefined).map((o) => String(o.path[0])).find((k) => short(k) === id) ?? written(id);
 	applyOps(a.ops, key);
 	toast(a.notes);
 }
@@ -194,7 +194,7 @@ function renderSide() {
 			}, h('span', { class: 'comp-name' }, i?.name ?? id), h('span', { class: 'comp-id' }, id)),
 			isDefault && !key ? h('span', { class: 'dot', title: tr('component.hasADefaultValue') }) : undefined,
 			key ? h('button', { type: 'button', class: 'icon', title: tr('component.removeFromTheList'), 'aria-label': tr('component.removeValue', id), onclick: () => applyOps([{ path: [key] }]) }, '✕')
-				: isDefault && !state.predicate ? h('button', { type: 'button', class: 'icon', title: tr('component.removeThisDefaultComponentFrom'), 'aria-label': tr('component.removeDefault', id), onclick: () => applyOps([{ path: ['!' + full(id)], value: {} }], '!' + full(id)) }, '⊘') : undefined);
+				: isDefault && !state.predicate ? h('button', { type: 'button', class: 'icon', title: tr('component.removeThisDefaultComponentFrom'), 'aria-label': tr('component.removeDefault', id), onclick: () => applyOps([{ path: ['!' + written(id)], value: {} }], '!' + written(id)) }, '⊘') : undefined);
 		const cat = i?.cat ?? 'misc';
 		(groups.get(cat) ?? groups.set(cat, []).get(cat)!).push(row);
 	}
@@ -365,6 +365,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 	const m = e.data;
 	if (m.type === 'init') {
+		setNamespacedIds(m.namespacedIds);
 		setTexts(m.texts.lang, m.texts.own, m.texts.english);
 		raw = m.raw;
 		workspace = m.workspace;

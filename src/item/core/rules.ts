@@ -2,7 +2,7 @@
 // what it conflicts with and which items it is meant for.
 import { tr } from './i18n.ts';
 import { COMPONENT, TRANSIENT, closest, type Engine, type Fix, type FixOp, type Issue } from './engine.ts';
-import { full, short } from './data.ts';
+import { full, short, written } from './data.ts';
 import { initialValue } from './presets.ts';
 import { clone, get, isObj, items, num, set, type Obj, type Path, type Val } from './value.ts';
 
@@ -114,7 +114,7 @@ export class Effective {
 /** Key to use for a component that is added to the map: keeps the namespace style. */
 export function keyFor(components: Obj, id: string): string {
 	const existing = Object.keys(components).find((k) => short(k.replace(/^!/, '')) === id && !k.startsWith('!'));
-	return existing ?? full(id);
+	return existing ?? written(id);
 }
 
 function requirementActive(engine: Engine, r: Requirement) {

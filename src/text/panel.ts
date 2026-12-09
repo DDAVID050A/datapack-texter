@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { webviewHtml } from '../webviewHtml.ts';
+import { attachTabIcon } from '../tabIcons.ts';
 import { fromLines, fromRuns, linesToRuns, splitLines, toRuns, type Run } from './component.ts';
 import type { VersionChoice } from './definitions.ts';
 import type { Found } from './detect.ts';
@@ -84,6 +85,7 @@ export class TextPanel {
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
   private readonly dist: vscode.Uri;
+  private readonly refreshIcon: () => void;
 
   constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, private readonly completer: Completer, column: vscode.ViewColumn, restored?: vscode.WebviewPanel) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
@@ -93,6 +95,7 @@ export class TextPanel {
     if (restored) restored.webview.options = options;
     this.dist = dist;
     this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings(), htmlLang(language()));
+    this.refreshIcon = attachTabIcon(this.panel, 'text', () => this.document?.uri);
     this.subscriptions.push(
       this.panel.webview.onDidReceiveMessage((m: FromTextWebview) => this.receive(m)),
       vscode.workspace.onDidChangeTextDocument(e => {
@@ -156,6 +159,7 @@ export class TextPanel {
     this.setDraft(orphan ? undefined : draft);
     this.deleted = undefined;
     this.opened = true;
+    this.refreshIcon();
     this.load(found);
   }
 

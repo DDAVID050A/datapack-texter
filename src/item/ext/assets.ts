@@ -12,8 +12,8 @@ export type { TextureData } from '../webview/protocol.ts';
 import type { TextureData } from '../webview/protocol.ts';
 
 const MOST = 4_000_000;
-/** Only files under `assets/`, with names the game allows: nothing else can be asked for. */
-const SAFE = /^assets\/[a-z0-9_.-]+\/[a-z0-9_./-]+$/;
+/** Only files under `assets/`, and `data/` for the item tags of the recipe editor, with names the game allows. */
+const SAFE = /^(?:assets|data)\/[a-z0-9_.-]+\/[a-z0-9_./-]+$/;
 const safe = (p: string) => SAFE.test(p) && !p.split('/').includes('..');
 
 export class GameAssets implements Assets {
@@ -31,6 +31,9 @@ export class GameAssets implements Assets {
 	}
 	get installed() { return !!this.jar; }
 
+	/** The files of the game whose names start so, such as the item tags under data/minecraft/tags/item/. */
+	names(prefix: string): string[] { return this.jar?.names(prefix) ?? []; }
+
 	close() { void this.jar?.close(); }
 
 	private read(p: string): Promise<Buffer | undefined> {
@@ -40,8 +43,8 @@ export class GameAssets implements Assets {
 		return f;
 	}
 	private async load(p: string): Promise<Buffer | undefined> {
-		// The resource packs of the workspace come first, as they would in the game.
-		for (const root of this.roots) {
+		// The resource packs of the workspace come first, as they would in the game. Data is the game's own.
+		if (p.startsWith('assets/')) for (const root of this.roots) {
 			try {
 				const file = path.join(root, ...p.split('/'));
 				const stat = await fs.stat(file);

@@ -14,6 +14,9 @@ const builds = [
   // The item component editor, which came from Item ComponentER.
   { ...common, entryPoints: ['src/item/webview/main.ts'], outfile: 'dist/item.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/item/webview/style.css'], outfile: 'dist/item.css' },
+  // The recipe editor, which came from RecipER.
+  { ...common, entryPoints: ['src/recipe/webview/main.ts'], outfile: 'dist/recipe.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/recipe/webview/style.css'], outfile: 'dist/recipe.css' },
 ];
 for (const b of builds) {
   if (watch) await (await esbuild.context(b)).watch();

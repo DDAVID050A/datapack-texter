@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0
+
+- One setting, `datapackTexter.namespacedIds`, says for every editor whether new IDs are written with `minecraft:` (by default) or without it: what completion puts in (one entry per ID, found by either form), the types of the calculator, and the components and items the item component editor adds. It takes the place of `datapackTexter.calculator.namespacedTypes`, which is read until it is set.
+- Every recipe type of Java Edition, in the window of its block drawn with the game's texture: crafting types on a crafting table (the items of special and dye, imbue or decorated pot recipes in their places), furnaces, the campfire, the stonecutter, the smithing table and the brewing stand. A type picker offers the types of the version of the datapack; changing the type keeps the result. Slots a type does not use are faded, with a disabled cursor. Fields that are no items are set below the window, and a recipe is saved once its items, result and required fields are there.
+- The Minecraft version is chosen at the top right as in the text component editor. **Edit components of the result** opens the item component editor on the result (saving unsaved changes first); the output of a brewing recipe is now found as an item by the item component editor too.
+- The fields below the window are completed as in the text component editor (the groups of the recipes of the workspace, trim patterns, potions), and objects are edited as in the item component editor: material count and allowed generations as a number or a range with + min and + max, potion contents with + potions and + effects.
+- The tabs of all editors have icons, as set in `datapackTexter.tabIcons`: by default the icon the file icon theme of VS Code gives the edited file, or items of Minecraft from the installed game (a book and quill, a diamond pickaxe, redstone dust, a crafting table). The calculator no longer has an icon of its own.
+- RecipER is now part of Datapack TextER: crafting recipes (JSON in a `recipe` or `recipes` folder) are edited on a crafting table, with the pictures and names of the items from the installed game, in every language of the extension. The **Edit Recipe** CodeLens, the context menu and the command palette open it.
+- It works as the text component editor does: it shares the window of the other editors (`datapackTexter.recipes.openIn`), keeps changes until Ctrl+S with undo and redo, marks unsaved changes with ●, asks whether to save them when closed, brings them back after a restart, and follows the file when it is changed elsewhere. It takes the Minecraft version from `datapackTexter.minecraftVersion` and `pack.mcmeta`: an empty file shows an empty crafting table, and what is filled in is written as that version reads recipes, and a recipe written for other versions is pointed out.
+- Item IDs and tags are completed as the fields of the text component editor are: the items of the version, and for ingredients the item tags of the game and the workspace.
+- A click chooses a slot (arrow keys move): Ctrl+C copies what it holds, Ctrl+V puts that into another slot, and Delete empties it. Items stay in the slots they are put in; the file keeps the pattern as small as the game does.
+- Changes from RecipER: files with comments or trailing commas are read, and saving changes only what differs so they stay; a replaced ingredient keeps its symbol in the pattern; `#tags` show their items from the game too.
+
 ## 1.3.7
 
 - In Korean, "component" is now 구성 요소 instead of 컴포넌트, in the editors, the messages, the settings and the README.

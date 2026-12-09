@@ -21,6 +21,12 @@ export interface RawData {
 export const short = (id: string) => (id.startsWith('minecraft:') ? id.slice(10) : id);
 export const full = (id: string) => (id.includes(':') ? id : `minecraft:${id}`);
 
+/** Whether new IDs are written with minecraft: (datapackTexter.namespacedIds); set by the extension, and on the page by it. */
+let namespaced = true;
+export function setNamespacedIds(on: boolean) { namespaced = on; }
+/** An ID of the game as new ones are written: `minecraft:food` or `food`. */
+export const written = (id: string) => (namespaced ? full(id) : short(id));
+
 export function compareVersions(a: string, b: string): number {
 	const x = a.split('.').map(Number), y = b.split('.').map(Number);
 	for (let i = 0; i < 3; i++) {

@@ -11,6 +11,8 @@ import { editorColumn } from '../../editorTabs.ts';
 import { itemSetting } from './settings.ts';
 import { htmlLang, language as textLanguage, textsFor } from '../../lang.ts';
 import { GameAssets } from './assets.ts';
+import { namespacedIds } from '../../namespacedIds.ts';
+import { attachTabIcon } from '../../tabIcons.ts';
 import { look, texturesOf } from '../core/look.ts';
 
 export const VIEW_TYPE = 'datapackTexter.items';
@@ -100,6 +102,7 @@ export class EditorPanel {
 		});
 		EditorPanel.panels.add(this);
 		EditorPanel.last = this;
+		attachTabIcon(this.panel, 'items', () => this.root().doc?.uri);
 		this.panel.onDidChangeViewState(() => { if (this.panel.active) EditorPanel.last = this; }, undefined, this.subs);
 		this.state = this.read(target);
 		const w = this.panel.webview;
@@ -366,7 +369,7 @@ export class EditorPanel {
 		switch (m.type) {
 			case 'ready':
 				this.ready = true;
-				this.post({ type: 'init', raw: this.wb.raw, workspace: this.wb.workspaceIds, state: this.state, texts: textsFor('component.') });
+				this.post({ type: 'init', raw: this.wb.raw, workspace: this.wb.workspaceIds, state: this.state, texts: textsFor('component.'), namespacedIds: namespacedIds() });
 				this.postDirty();
 				this.sendLook();
 				break;

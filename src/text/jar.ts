@@ -46,6 +46,11 @@ export class Jar {
     return this.entries.has(name);
   }
 
+  /** The names of the files whose names start so. */
+  names(prefix: string): string[] {
+    return [...this.entries.keys()].filter(n => n.startsWith(prefix));
+  }
+
   async read(name: string): Promise<Buffer | undefined> {
     const entry = this.entries.get(name);
     if (!entry || entry.size > MAX_ENTRY) return undefined;

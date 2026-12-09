@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // The texts of the text component editor (text.*), the calculator (computer.*), the item component
-// editor (component.*) and package.json (package.*) are in lang/<code>.json, as the language files of
+// editor (component.*), the recipe editor (recipe.*) and package.json (package.*) are in lang/<code>.json, as the language files of
 // Minecraft. en_us.json has them all; another language may leave keys out, which then stay English.
 
 const read = (f: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join('lang', f), 'utf8'));
@@ -24,7 +24,7 @@ test('every language file is named as in the game, and says its name and code', 
 });
 
 test('languages have only the keys of English, named as the game names its own, and Korean has all', () => {
-  for (const key of Object.keys(en)) assert.match(key, /^(language|package|text|computer|component)\.[A-Za-z0-9_./-]+$/, key);
+  for (const key of Object.keys(en)) assert.match(key, /^(language|package|text|computer|component|recipe)\.[A-Za-z0-9_./-]+$/, key);
   for (const f of files) assert.deepEqual(Object.keys(read(f)).filter((k) => !(k in en)), [], f);
   assert.deepEqual(Object.keys(ko), Object.keys(en));
 });
@@ -56,7 +56,7 @@ test('every key the code asks for is there', () => {
   const asked = new Set<string>();
   for (const f of [...walk('src'), ...walk('webview')].filter((f) => f.endsWith('.ts'))) {
     const text = fs.readFileSync(f, 'utf8');
-    for (const m of text.matchAll(/(?<![\w.$])(?:t|tr)\('((?:text|component|computer)\.[^']+)'/g)) asked.add(m[1]);
+    for (const m of text.matchAll(/(?<![\w.$])(?:t|tr)\('((?:text|component|computer|recipe)\.[^']+)'/g)) asked.add(m[1]);
     for (const m of text.matchAll(/why: '(component\.[^']+)'/g)) asked.add(m[1]);
     // The calculator's own keys, without their prefix.
     if (f.startsWith('src/computer/')) for (const m of text.matchAll(CALCULATOR)) asked.add('computer.' + m[1]);
@@ -66,8 +66,8 @@ test('every key the code asks for is there', () => {
   }
   assert.ok(asked.size > 500, String(asked.size));
   assert.deepEqual([...asked].filter((k) => !(k in en)), []);
-  // Those of the editors are all used; the calculator and the descriptions of components also build keys.
-  const unused = Object.keys(en).filter((k) => /^(text|component)\./.test(k) && !/^component\.(info|category|mob|part)\./.test(k) && !asked.has(k));
+  // Those of the editors are all used; the calculator, the descriptions of components and the recipe formats also build keys.
+  const unused = Object.keys(en).filter((k) => /^(text|component|recipe)\./.test(k) && !/^(component\.(info|category|mob|part)|recipe\.(format|type|slot|field|station))\./.test(k) && !asked.has(k));
   assert.deepEqual(unused, []);
 });
 

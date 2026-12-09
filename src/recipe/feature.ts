@@ -47,11 +47,13 @@ export function registerRecipes(ctx: vscode.ExtensionContext, shared: { maximize
     vscode.languages.registerCodeLensProvider([{ language: 'json' }, { language: 'jsonc' }], {
       onDidChangeCodeLenses: lenses.event,
       provideCodeLenses(doc) {
-        if (!recipeSetting('codeLens', true) || !RECIPE_PATH.test(doc.uri.path)) return [];
+        // RecipER, while it is installed, puts its own above the same files: one is enough.
+        if (!recipeSetting('codeLens', true) || !RECIPE_PATH.test(doc.uri.path) || reciper()) return [];
         return [new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), { title: t('recipe.lens'), command: 'datapackTexter.recipes.edit', arguments: [doc.uri] })];
       },
     }),
     onDidChangeLanguage(() => { useLanguage(); recipes.forgetPictures(); recipes.reloadAll(); lenses.fire(); }),
+    vscode.extensions.onDidChange(() => lenses.fire()),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('datapackTexter.recipes.codeLens')) lenses.fire();
       if (e.affectsConfiguration('datapackTexter.shortcuts')) recipes.shortcutsChanged();
@@ -67,9 +69,11 @@ export function registerRecipes(ctx: vscode.ExtensionContext, shared: { maximize
 }
 
 /** RecipER on its own would do everything twice (CodeLens, the command, …). */
+const RECIPER = ['reciper-local.reciper', 'ddavid050a.reciper'];
+/** The ID of RecipER when it is installed. */
+const reciper = () => RECIPER.find((x) => vscode.extensions?.getExtension(x));
 async function askToRemoveReciper() {
-  const ids = ['reciper-local.reciper', 'ddavid050a.reciper'];
-  const id = ids.find((x) => vscode.extensions.getExtension(x));
+  const id = reciper();
   if (!id) return;
   const uninstall: vscode.MessageItem = { title: t('recipe.uninstallReciper') };
   const answer = await vscode.window.showInformationMessage(t('recipe.reciperIsPartOf'), uninstall);

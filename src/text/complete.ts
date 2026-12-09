@@ -54,6 +54,7 @@ export function complete(context: Context, text: string, cursor: number, data: C
       case 'ingredient': return ingredientItems(text, cursor, data, context.tags);
       // The recipe editor offers what it knows itself, with listCompletions.
       case 'recipeField': return [];
+      case 'advancementIds': return [];
     }
   })();
   return fitting(items, text, cursor).slice(0, MOST);
@@ -78,11 +79,11 @@ function withShort(ids: string[]): string[] {
 }
 
 /** A list completed as the IDs of the game are: written with or without minecraft: as set, in the part between | at the cursor. */
-export function listCompletions(list: string[], text: string, cursor: number, isNamespaced = true): Completion[] {
+export function listCompletions(list: string[], text: string, cursor: number, isNamespaced = true, separator = '|'): Completion[] {
   namespaced = isNamespaced;
-  const from = text.lastIndexOf('|', cursor - 1) + 1;
+  const from = text.lastIndexOf(separator, cursor - 1) + 1;
   const start = from + (/^\s*/.exec(text.slice(from))?.[0].length ?? 0);
-  const bar = text.indexOf('|', cursor);
+  const bar = text.indexOf(separator, cursor);
   const end = Math.max(cursor, start + text.slice(start, bar < 0 ? text.length : bar).trimEnd().length);
   return fitting(words(withShort(list), Math.min(start, cursor), end), text, cursor).slice(0, MOST);
 }

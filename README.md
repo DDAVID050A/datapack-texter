@@ -2,7 +2,7 @@
 
 **The best tool for editing Minecraft text components — WYSIWYG: what you see is what you get in the game.**
 
-Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, and their crafting recipes on a crafting table.
+Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, and their advancements as a graph.
 
 [한국어](#한국어)
 
@@ -86,6 +86,7 @@ For Minecraft 1.20.5 to 26.4: the **item components** of items in your datapack 
 - Changes in the editor are written to the document at once, and the editor follows changes in the document. Ctrl+S in the editor saves the document; to undo, click into the document and press Ctrl+Z. Each item opens in its own tab; the `+` button opens another item of the open files, or a new one.
 - It opens like the text component editor and the calculator, and shares their window (`datapackTexter.items.openIn`). Its tabs do not come back after a restart.
 - Adding a component fills in its required values and the components it needs (`food` → `consumable`, `max_damage` → `damage`, …), and keeps conflicting ones apart (`max_stack_size` of items with durability). Values are checked: types, ranges, counts, choices, IDs of vanilla and of your workspace, and the components and values of the version, which comes from `pack.mcmeta`. Problems are shown in the editor and in the document, with quick fixes (Ctrl+.).
+- A text component of the item (custom name, item name, the lore, …) has **Edit in TextER** at the bottom of its card, which starts folded: the text component editor opens on it in the file.
 - Rules between components are written by hand and do not cover all hard-coded behaviour. Item predicates of commands such as `clear` and `execute if items` cannot be edited, and editing `components` in JSON reformats that object.
 
 The item component editor was the extension Item ComponentER, which is now part of Datapack TextER. Its settings (`itemComponenter.*`) are still read until the new ones are set; uninstall Item ComponentER, or both do everything twice.
@@ -109,6 +110,26 @@ Recipes (JSON in a `recipe` or `recipes` folder) are edited in the window of the
 
 The recipe editor was RecipER, which is now part of Datapack TextER; uninstall RecipER, or both do everything twice.
 
+## Advancements
+
+Advancements (JSON in an `advancement` or `advancements` folder) are edited as a graph that flows from left to right: the parent and the display lead into the advancement itself, its criteria come out of it, the criteria meet in requirements (one criterion of a requirement is enough, every requirement is needed), and the rewards follow.
+
+| Goal | How |
+|---|---|
+| Edit an advancement | The **Edit Advancement** CodeLens at the top of the file, the context menu of the explorer, the button at the top right of the text editor, or **Open Advancement Editor** in the command palette (choose one, or make a new one) |
+| Add a part | **+ Parent**, **+ Display**, **+ Criterion** (common triggers and a search) and **+ Rewards** in the toolbar, or the right-click menu |
+| Link parts | Drag the right dot of a part onto another, or onto empty space for a new one; click a link and press Delete to cut it |
+| Edit a part | Double-click it: its form opens. Changes show in the graph and the output at once; **OK** keeps them, **Cancel** (Esc) takes them back |
+| Move around | Left drag selects, wheel-button drag pans, the wheel zooms, F fits; Ctrl+Z, Ctrl+Y, Ctrl+D duplicates criteria |
+| Change the Minecraft version | **Minecraft** at the top right, as in the other editors (`datapackTexter.minecraftVersion`) |
+
+- The conditions of a criterion are a form made per trigger and per Minecraft version from the definitions of [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc): conditions that are set are rows, those that are not yet are `+ name` chips, and entities, items, blocks and their components have forms of their own. What the game would refuse (missing or unknown keys, wrong values) is pointed out as Spyglass does; **Raw** edits the JSON as it is.
+- IDs are completed as in the other editors: items, triggers, parents, functions, recipes, loot tables and the other registries of the version, with what the datapack has. Several IDs are joined by commas; `datapackTexter.namespacedIds` says whether `minecraft:` is written.
+- **Edit** next to a parent opens it in its own window; a parent that is not in the datapack is made first, from the game's own for `minecraft:` advancements.
+- It opens and saves as the other editors do: in the window it shares with them (`datapackTexter.advancements.openIn`), changes stay in the editor until Ctrl+S, ● marks unsaved changes, closing it with unsaved changes asks whether to save them, and after a restart the tab comes back with them. Where the parts are drawn is kept per file, not in the file.
+
+The advancement editor was AdvancementER, which is now part of Datapack TextER; uninstall AdvancementER, or both do everything twice.
+
 ## Settings
 
 | Setting | Description |
@@ -126,7 +147,9 @@ The recipe editor was RecipER, which is now part of Datapack TextER; uninstall R
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | The item component links above items, completion (turn it off if it overlaps with Spyglass), documentation on hover, problems, and hints among them (all true by default) |
 | `datapackTexter.recipes.openIn` | Open the recipe editor in a new window or beside the text editor |
 | `datapackTexter.recipes.codeLens` | Show "Edit Recipe" above recipe files (true by default) |
-| `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes) |
+| `datapackTexter.advancements.openIn` | Open the advancement editor in a new window or beside the text editor |
+| `datapackTexter.advancements.codeLens` | Show "Edit Advancement" above advancement files (true by default) |
+| `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
 | `datapackTexter.minecraftFolder` | The `.minecraft` folder, for the pictures of sprites (the usual place by default) |
@@ -195,7 +218,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 **마인크래프트 텍스트 구성 요소를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
-Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서 편집합니다.
+Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로 편집합니다.
 
 ▶ [전체 영상 보기 (YouTube)](https://youtu.be/ZB28Wy_q8oI)
 
@@ -260,6 +283,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - 편집 창에서 바꾼 내용은 문서에 바로 들어가고, 문서를 고치면 편집 창도 바뀝니다. 편집 창에서 Ctrl+S를 누르면 문서가 저장되고, 실행 취소는 문서 쪽을 클릭한 뒤 Ctrl+Z를 누르세요. 아이템마다 탭으로 열리며, `+` 버튼으로 열린 파일의 다른 아이템이나 새 아이템을 엽니다.
 - 텍스트 구성 요소 편집 창·계산기처럼 열리고 그 창을 함께 씁니다(`datapackTexter.items.openIn`). 다시 시작하면 탭이 돌아오지 않습니다.
 - 구성 요소를 추가하면 필수 값과 함께 필요한 구성 요소(`food` → `consumable`, `max_damage` → `damage` 등)를 채우고, 충돌하는 것(내구도가 있는 아이템의 `max_stack_size`)을 맞춥니다. 형식, 범위, 개수, 선택지, 바닐라와 작업 영역의 ID, 그리고 `pack.mcmeta`에서 읽은 버전의 구성 요소와 값을 검사합니다. 문제는 편집 창과 문서에 표시되고 빠른 수정(Ctrl+.)으로 고칠 수 있습니다.
+- 아이템의 텍스트 구성 요소(사용자 지정 이름, 아이템 이름, 설명(로어) 등) 카드(처음에는 접혀 있음) 맨 아래의 **TextER에서 수정**을 누르면 파일 안의 그 구성 요소를 텍스트 구성 요소 편집 창으로 엽니다.
 - 구성 요소 사이의 규칙은 직접 작성한 것이라 하드코딩된 동작을 모두 다루지는 않습니다. `clear`, `execute if items` 같은 명령의 아이템 조건은 편집할 수 없고, JSON의 `components`를 편집하면 그 객체의 형식이 다시 정리됩니다.
 
 아이템 구성 요소 편집 창은 원래 Item ComponentER라는 확장이었고, 이제 Datapack TextER에 들어 있습니다. 새 설정을 정하기 전까지는 Item ComponentER의 설정(`itemComponenter.*`)도 읽습니다. 두 확장이 같은 일을 두 번 하지 않도록 Item ComponentER는 제거하세요.
@@ -283,6 +307,26 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 제작법 편집 창은 원래 RecipER였고, 이제 Datapack TextER에 들어 있습니다. 두 확장이 같은 일을 두 번 하지 않도록 RecipER는 제거하세요.
 
+### 발전과제
+
+발전과제(`advancement` 또는 `advancements` 폴더의 JSON)를 왼쪽에서 오른쪽으로 흐르는 그래프로 편집합니다: 부모와 표시가 발전과제 자체로 들어가고, 거기서 기준이 나오며, 기준은 요구사항에서 만나고(요구사항 하나 안의 기준은 하나만 달성하면 되고, 모든 요구사항을 달성해야 함), 그 뒤에 보상이 옵니다.
+
+| 하고 싶은 것 | 방법 |
+|---|---|
+| 발전과제 편집 | 파일 맨 위의 **발전과제 수정** CodeLens, 탐색기 우클릭 메뉴, 텍스트 편집기 오른쪽 위의 버튼, 또는 명령 팔레트의 **Open Advancement Editor**(하나를 고르거나 새로 만들기) |
+| 부분 추가 | 도구 모음의 **+ 부모**, **+ 표시**, **+ 기준**(자주 쓰는 트리거와 검색), **+ 보상**, 또는 우클릭 메뉴 |
+| 연결 | 부분의 오른쪽 점을 다른 부분으로 끌거나, 빈 곳에 놓아 새로 만들기; 연결선을 클릭하고 Delete로 끊기 |
+| 부분 수정 | 더블 클릭하면 폼이 열립니다. 바꾸는 동안 그래프와 출력에 바로 보이고, **확인**은 남기고 **취소**(Esc)는 되돌립니다 |
+| 화면 다루기 | 좌클릭 드래그로 선택, 휠 버튼 드래그로 이동, 휠로 확대·축소, F로 화면 맞춤; Ctrl+Z, Ctrl+Y, Ctrl+D로 기준 복제 |
+| 마인크래프트 버전 바꾸기 | 오른쪽 위의 **Minecraft**, 다른 편집 창과 같음(`datapackTexter.minecraftVersion`) |
+
+- 기준의 조건은 [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc)의 정의로 트리거·마인크래프트 버전마다 만든 폼입니다: 정한 조건은 줄로, 아직 없는 조건은 `+ 이름` 칩으로 나오고, 엔티티·아이템·블록과 그 구성 요소도 각자의 폼이 있습니다. 게임이 거부할 내용(빠진 키, 모르는 키, 잘못된 값)은 Spyglass처럼 알려 주고, **원본**으로 JSON을 그대로 고칠 수 있습니다.
+- ID는 다른 편집 창처럼 자동 완성됩니다: 그 버전의 아이템, 트리거, 부모, 함수, 제작법, 전리품 테이블과 그 밖의 레지스트리, 그리고 데이터팩에 있는 것. 여러 ID는 쉼표로 잇고, `minecraft:`를 쓸지는 `datapackTexter.namespacedIds`를 따릅니다.
+- 부모 옆의 **수정**은 부모를 따로 창에 엽니다. 데이터팩에 없는 부모는 먼저 만들며, `minecraft:` 발전과제는 게임의 원본 내용으로 만듭니다.
+- 다른 편집 창처럼 열고 저장합니다: 함께 쓰는 창에 열리고(`datapackTexter.advancements.openIn`), 바꾼 내용은 Ctrl+S를 누를 때까지 편집 창에만 있으며, 저장하지 않은 변경은 ●로 표시됩니다. 저장하지 않고 닫으면 저장할지 묻고, 다시 시작해도 그 변경과 함께 탭이 돌아옵니다. 부분을 그린 위치는 파일마다 따로 기억하며 파일에는 쓰지 않습니다.
+
+발전과제 편집 창은 원래 AdvancementER였고, 이제 Datapack TextER에 들어 있습니다. 두 확장이 같은 일을 두 번 하지 않도록 AdvancementER는 제거하세요.
+
 ### 설정
 
 | 설정 | 설명 |
@@ -300,7 +344,9 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | 아이템 위의 구성 요소 편집 링크, 자동 완성(Spyglass와 겹치면 끄기), 호버 설명, 문제 표시, 그중 안내 표시 (모두 기본값 true) |
 | `datapackTexter.recipes.openIn` | 제작법 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.recipes.codeLens` | 제작법 파일 위에 "제작법 수정" 표시 (기본값 true) |
-| `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법) |
+| `datapackTexter.advancements.openIn` | 발전과제 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.advancements.codeLens` | 발전과제 파일 위에 "발전과제 수정" 표시 (기본값 true) |
+| `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |
 | `datapackTexter.minecraftFolder` | 스프라이트 그림을 읽을 `.minecraft` 폴더 (비워 두면 기본 위치) |

@@ -1,0 +1,64 @@
+/** The advancements of the game itself, to copy into a data pack: from the jar of the installed game, or else from misode/mcmeta. */
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import { Jar } from '../../text/jar.ts';
+import { gameFolder } from './icons.ts';
+import { advancementFolder, atLeast } from '../core/versions.ts';
+
+export interface Vanilla { text: string; from: string }
+
+/** The jar of exactly this version, or of one of its pre-releases. */
+async function jarOf(version: string): Promise<{ jar: Jar; name: string } | undefined> {
+  const folder = path.join(gameFolder(), 'versions');
+  let names: string[] = [];
+  try { names = await fs.readdir(folder); } catch { return undefined; }
+  for (const n of [version, ...names.filter(n => n.startsWith(version + '-')).sort().reverse()]) {
+    try { return { jar: await Jar.open(path.join(folder, n, n + '.jar')), name: n }; } catch { /* not this one */ }
+  }
+  return undefined;
+}
+
+/** The file of a vanilla advancement (minecraft:story/root) as the game of `version` has it; undefined when there is none. */
+export async function vanillaAdvancement(version: string, id: string): Promise<Vanilla | undefined> {
+  const [ns, rel] = id.split(':', 2);
+  if (ns !== 'minecraft' || !rel || !/^[a-z0-9_./-]+$/.test(rel) || rel.split('/').includes('..')) return undefined;
+  const file = `data/minecraft/${advancementFolder(version)}/${rel}.json`;
+  const found = await jarOf(version);
+  if (found) {
+    try {
+      const b = await found.jar.read(file);
+      if (b) return { text: b.toString('utf8'), from: found.name };
+    } finally { void found.jar.close(); }
+    // The installed game does not have it: it is not an advancement of the game.
+    return undefined;
+  }
+  // The version is not installed: the data of the game as published by misode/mcmeta.
+  try {
+    const r = await fetch(`https://raw.githubusercontent.com/misode/mcmeta/${version}-data/${file}`);
+    if (r.ok) return { text: await r.text(), from: 'misode/mcmeta ' + version };
+  } catch { /* offline */ }
+  return undefined;
+}
+
+/**
+ * The IDs of the advancements of the game, as parents to offer: from the jar of the installed game, without
+ * the hundreds that unlock recipes. None when the version is not installed.
+ */
+export async function vanillaLists(version: string): Promise<{ advancement: string[]; background: string[] }> {
+  const found = await jarOf(version);
+  if (!found) return { advancement: [], background: [] };
+  try {
+    const prefix = `data/minecraft/${advancementFolder(version)}/`;
+    const advancement = found.jar.names(prefix).filter(n => n.endsWith('.json') && !n.startsWith(prefix + 'recipes/')).map(n => 'minecraft:' + n.slice(prefix.length, -5)).sort();
+    // Tab backgrounds: textures of blocks, items and the backgrounds of the game's tabs, written as the version
+    // reads them (a texture ID since 1.21.5, a path before).
+    const textures = 'assets/minecraft/textures/';
+    const id = atLeast(version, '1.21.5');
+    const background = ['gui/advancements/backgrounds/', 'block/', 'item/']
+      .flatMap(folder => found.jar.names(textures + folder).filter(n => n.endsWith('.png')).sort())
+      .map(n => (id ? 'minecraft:' + n.slice(textures.length, -4) : 'minecraft:' + n.slice('assets/minecraft/'.length)));
+    return { advancement, background };
+  } finally {
+    void found.jar.close();
+  }
+}

@@ -592,13 +592,17 @@ function renderFields(v: View) {
   // What is being written stays as it is.
   for (const f of list) {
     const target = ui.fields.querySelector<HTMLElement>(`[data-field="${f.name}"]`);
-    if (!target || target.contains(document.activeElement)) continue;
+    if (!target) continue;
+    const focused = target.contains(document.activeElement) ? document.activeElement : null;
     if (OBJECTS.has(f.kind)) {
+      // Only an input being written in stays; a choice of Number or Range, or a + chip, shows its fields at once.
+      if (focused instanceof HTMLInputElement) continue;
       const value = getPath(v.root, f.path);
       if (target.dataset.shown === json(value) && target.childElementCount) continue;
       target.dataset.shown = json(value);
       target.replaceChildren(...(f.kind === 'bounds' ? boundsEditor(f, value) : potionsEditor(f, value)));
-    } else (target as HTMLInputElement).value = fieldText(v.root, f);
+      if (focused instanceof HTMLSelectElement) target.querySelector('select')?.focus();
+    } else if (!focused) (target as HTMLInputElement).value = fieldText(v.root, f);
   }
 }
 function fieldInput(f: FieldDef): HTMLInputElement | HTMLSelectElement {
@@ -674,9 +678,23 @@ function boundsEditor(f: FieldDef, value: Json): HTMLElement[] {
   const out: HTMLElement[] = [el('div', { class: 'row' }, sel, ...(mode === 'number' ? [wholeNumber(f, value, (n) => editValue(f, n))] : []))];
   if (mode === 'range') {
     const obj = isObject(value) ? value : {};
-    for (const key of ['min', 'max'].filter((k) => k in obj)) {
-      out.push(row(key, wholeNumber(f, obj[key], (n) => editValue(f, { ...obj, [key]: n })), () => { const next = { ...obj }; delete next[key]; editValue(f, next); }));
+    const inputs: Partial<Record<'min' | 'max', HTMLInputElement>> = {};
+    for (const key of (['min', 'max'] as const).filter((k) => k in obj)) {
+      const input = wholeNumber(f, obj[key], (n) => editValue(f, { ...obj, [key]: n }));
+      inputs[key] = input;
+      out.push(row(key, input, () => { const next = { ...obj }; delete next[key]; editValue(f, next); }));
     }
+    // A range whose min is above its max takes no value at all; told while either is written.
+    const warning = el('p', { class: 'field-warning', role: 'alert' });
+    const check = () => {
+      const [min, max] = [inputs.min?.value.trim(), inputs.max?.value.trim()].map((x) => (x ? Number(x) : NaN));
+      const wrong = min > max;
+      for (const input of [inputs.min, inputs.max]) input?.classList.toggle('invalid', wrong);
+      warning.textContent = wrong ? tr('recipe.err.minAboveMax', fieldLabel(f.name), min, max) : '';
+    };
+    for (const input of [inputs.min, inputs.max]) input?.addEventListener('input', check);
+    check();
+    out.push(warning);
     const rest = ['min', 'max'].filter((k) => !(k in obj));
     if (rest.length) out.push(el('div', { class: 'chips' }, ...rest.map((key) => chip(key, () => editValue(f, { ...obj, [key]: key === 'max' ? obj.min ?? lo : lo })))));
   }

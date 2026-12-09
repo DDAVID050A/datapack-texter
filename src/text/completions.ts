@@ -23,7 +23,9 @@ export type Context =
   /** An ingredient or result of a recipe: an item ID, with `tags` also a #tag, and several joined by |. */
   | { type: 'ingredient'; tags: boolean }
   /** A field of a recipe, which the recipe editor completes itself: its group, a trim pattern, potions. */
-  | { type: 'recipeField'; field: 'group' | 'id' | 'potions'; registry?: string };
+  | { type: 'recipeField'; field: 'group' | 'id' | 'potions'; registry?: string }
+  /** IDs of a list the advancement editor gave, several joined by commas. */
+  | { type: 'advancementIds'; list: string };
 
 /** `input` tells apart the inputs of one page. */
 export interface Question { context: Context; input: number; text: string; cursor: number }

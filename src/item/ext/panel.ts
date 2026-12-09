@@ -388,6 +388,16 @@ export class EditorPanel {
 			case 'openSlot':
 				this.openSlot(m.slot);
 				break;
+			case 'editText': {
+				if (!this.doc || this.parent) break;
+				// What was changed last is in the file before TextER reads it.
+				await this.commit();
+				await EditorPanel.writing;
+				const t = this.target();
+				if (!t) { void vscode.window.showWarningMessage(tr('component.textNotFound')); break; }
+				await vscode.commands.executeCommand('datapackTexter.editTextComponentAt', this.doc.uri.toString(), t.start, t.end, m.path);
+				break;
+			}
 			case 'version':
 				this.versionOverride = m.version === 'auto' ? undefined : m.version;
 				this.state = { ...this.state, ...this.versionInfo() };

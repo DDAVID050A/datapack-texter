@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { detectIndent, formatRange, layOut, parseRange, plainText, problemsOf, removeCriterion, renameCriterion, requirementsOf, wouldCycle, type JsonObject } from '../../src/advancement/core/model.ts';
+import { fieldsFor, triggerFor, triggersFor } from '../../src/advancement/core/triggers.ts';
+import { advancementFolder, packVersion } from '../../src/advancement/core/versions.ts';
+import { setTexts, tr } from '../../src/advancement/core/texts.ts';
+import englishTexts from '../../lang/en_us.json';
+
+// Problems are written in English, as the tests read them.
+setTexts('en_us', englishTexts, englishTexts);
+
+test('ranges', () => {
+  assert.equal(parseRange('5', true), 5);
+  assert.deepEqual(parseRange('1..3', true), { min: 1, max: 3 });
+  assert.deepEqual(parseRange('2..', true), { min: 2 });
+  assert.deepEqual(parseRange('..4', true), { max: 4 });
+  assert.equal(parseRange('', true), undefined);
+  assert.equal(parseRange('1.5', true), null);
+  assert.deepEqual(parseRange('0.5..1.5', false), { min: 0.5, max: 1.5 });
+  assert.equal(formatRange({ min: 1, max: 3 }), '1..3');
+  assert.equal(formatRange({ min: 2, max: 2 }), '2');
+  assert.equal(formatRange({ min: 2 }), '2..');
+});
+
+test('text', () => {
+  assert.equal(plainText({ text: 'A', extra: ['B', { translate: 'x', fallback: 'C' }] }), 'ABC');
+  assert.equal(plainText(['x', 'y']), 'xy');
+  assert.equal(detectIndent('{\n\t"a": 1\n}', '    '), '\t');
+  assert.equal(detectIndent('{}', '  '), '  ');
+});
+
+test('cycles and layout', () => {
+  const ps = new Map<string, string | undefined>([['a:r', undefined], ['a:b', 'a:r'], ['a:c', 'a:b']]);
+  assert.equal(wouldCycle(ps, 'a:r', 'a:c'), true);
+  assert.equal(wouldCycle(ps, 'a:c', 'a:r'), false);
+  const laid = layOut(['a:r', 'a:b', 'a:c'], ps);
+  assert.equal(laid.get('a:r')!.x, 0);
+  assert.ok(laid.get('a:c')!.x > laid.get('a:b')!.x);
+  // A parent outside of the pack is placed too.
+  const outside = layOut(['a:x'], new Map([['a:x', 'minecraft:story/root']]));
+  assert.ok(outside.has('minecraft:story/root'));
+});
+
+test('criteria', () => {
+  const json: JsonObject = { criteria: { a: { trigger: 'minecraft:tick' }, b: { trigger: 'minecraft:tick' } }, requirements: [['a', 'b']] };
+  renameCriterion(json, 'a', 'z');
+  assert.deepEqual(Object.keys(json.criteria as JsonObject), ['z', 'b']);
+  assert.deepEqual(json.requirements, [['z', 'b']]);
+  removeCriterion(json, 'z');
+  assert.deepEqual(json.requirements, [['b']]);
+  removeCriterion(json, 'b');
+  assert.equal(json.requirements, undefined);
+  assert.deepEqual(requirementsOf({ criteria: { x: {}, y: {} } }), [['x'], ['y']]);
+});
+
+test('triggers by version', () => {
+  assert.ok(triggersFor('1.21.1').some(t => t.id === 'killed_by_crossbow'));
+  assert.ok(!triggersFor('1.21.4').some(t => t.id === 'killed_by_crossbow'));
+  assert.ok(triggersFor('1.21.4').some(t => t.id === 'killed_by_arrow'));
+  const unlocked = triggerFor('26.3', 'minecraft:recipe_unlocked')!;
+  assert.deepEqual(fieldsFor('26.3', unlocked).map(f => f.key), ['player', 'recipes']);
+  assert.deepEqual(fieldsFor('1.21', unlocked).map(f => f.key), ['player', 'recipe']);
+  assert.equal(advancementFolder('1.20.5'), 'advancements');
+  assert.equal(advancementFolder('26.3'), 'advancement');
+  assert.equal(packVersion({ pack: { min_format: 121, max_format: 121 } }), '26.3');
+});
+
+test('problems', () => {
+  const known = new Set(['a:r']);
+  const ok = problemsOf({ id: 'a:r', text: '', indent: '  ', json: { display: { icon: { id: 'minecraft:stone' }, title: 'T', description: '', background: 'minecraft:block/stone' }, criteria: { x: { trigger: 'minecraft:tick' } } } }, '26.3', known);
+  assert.deepEqual(ok, []);
+  const bad = problemsOf({ id: 'a:R', text: '', indent: '  ', json: { criteria: {}, requirements: [['nope']] } }, '26.3', known);
+  assert.ok(bad.length >= 3);
+  const required = problemsOf({ id: 'a:r', text: '', indent: '  ', json: { criteria: { x: { trigger: 'minecraft:recipe_unlocked' } } } }, '26.3', known);
+  assert.ok(required.some(p => tr(p.text) === 'criteria.x: Missing key "conditions"'));
+  const inside = problemsOf({ id: 'a:r', text: '', indent: '  ', json: { criteria: { x: { trigger: 'minecraft:recipe_unlocked', conditions: {} } } } }, '26.3', known);
+  assert.ok(inside.some(p => tr(p.text) === 'criteria.x.conditions: Missing key "recipes"'));
+  // As 0.7.1 wrote entity conditions in 26.4: refused, as Spyglass says.
+  const old = problemsOf({ id: 'a:r', text: '', indent: '  ', json: { criteria: { x: { trigger: 'minecraft:using_item', conditions: { player: { condition: 'minecraft:entity_properties', entity: 'this', predicate: {} } } } } } }, '26.4', known);
+  assert.ok(old.some(p => tr(p.text) === 'criteria.x.conditions.player: Missing key "type"'));
+});

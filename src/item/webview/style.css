@@ -196,3 +196,8 @@ body.vscode-light .look-name { text-shadow: none; filter: brightness(.75); }
 .mc-slot.selected, .mc-slot:focus-visible { box-shadow: inset 0 0 0 2px var(--vscode-focusBorder, #007fd4); }
 .mc-count { position: absolute; right: 1px; bottom: 0; color: #fff; font-weight: bold; font-size: 13px; line-height: 1; text-shadow: 2px 2px #3f3f3f; pointer-events: none; }
 .hint.warn { color: var(--vscode-editorWarning-foreground, #cca700); }
+
+/* The button that opens a text component in the text component editor, below the card. */
+.card-foot { padding: 0 12px 10px; }
+.card.collapsed .card-foot { padding-top: 0; }
+.card-foot > button.textER { padding: 2px 10px; border: 1px solid var(--vscode-button-border, var(--vscode-panel-border, transparent)); border-radius: 2px; }

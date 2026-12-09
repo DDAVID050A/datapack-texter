@@ -186,3 +186,7 @@ dialog .remove { margin-right: auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { padding: 0 8px; border: 1px dashed var(--vscode-panel-border, rgba(128, 128, 128, .5)); border-radius: 10px; background: none; color: var(--vscode-descriptionForeground); font: .88em var(--vscode-editor-font-family, monospace); line-height: 20px; }
 .chip:hover { color: var(--vscode-foreground); border-color: var(--vscode-focusBorder); background: var(--vscode-toolbar-hoverBackground); }
+/* A range whose min is above its max. */
+.object .row input.invalid { border-color: var(--vscode-inputValidation-warningBorder); }
+.field-warning { margin: 0; color: var(--vscode-editorWarning-foreground, var(--vscode-errorForeground)); }
+.field-warning:empty { display: none; }

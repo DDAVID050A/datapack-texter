@@ -7,7 +7,7 @@ import { outputs } from '../core/locate.ts';
 import { additionOps, fixAll, suitsItem, validateComponents, type Context } from '../core/rules.ts';
 import { clone, equal, get, set, type Obj, type Path, type Val } from '../core/value.ts';
 import { combo, h, rich } from './dom.ts';
-import { form, rawInput, type FormHost } from './form.ts';
+import { form, isTextComponent, rawInput, type FormHost } from './form.ts';
 import type { ItemState, ToExtension, ToWebview } from './protocol.ts';
 import { preview } from './look.ts';
 import { containerView } from './container.ts';
@@ -22,7 +22,7 @@ let raw: RawData;
 let workspace: WorkspaceIds = {};
 let engine: Engine;
 let state: ItemState;
-const ui = { search: '', onlySuitable: true, output: 'give', showOutput: false, collapsed: new Set<string>(), rawCards: new Set<string>(), treeCards: new Set<string>() };
+const ui = { search: '', onlySuitable: true, output: 'give', showOutput: false, collapsed: new Set<string>(), /** Cards of text components opened; they start folded, as TextER edits them. */ expanded: new Set<string>(), rawCards: new Set<string>(), treeCards: new Set<string>() };
 
 /** Answers of the extension about how items look, by the number of the question. */
 const asked = new Map<number, (a: { looks: (Look | null)[]; textures: Record<string, TextureData> }) => void>();
@@ -91,6 +91,8 @@ const host: FormHost = {
 		// Text typed into an id field only needs a new form when it changed which fields exist
 		if (rerender && (shape(key) !== before || !(typeof value === 'string' && document.activeElement?.getAttribute('data-path') === JSON.stringify(path)))) setTimeout(() => renderCard(key));
 	},
+	// Where the item is in a file (not in a slot of a container), TextER edits it there.
+	get editText() { return state.bound && !state.nested ? (path: Path) => post({ type: 'editText', path }) : undefined; },
 };
 /** Keys of the form below a component: changes when fields appear or disappear. */
 function shape(key: string): string {
@@ -246,7 +248,10 @@ function card(key: string): HTMLElement {
 	const isRaw = ui.rawCards.has(key) || (!ref && !removal);
 	const doc = engine.componentDoc(id);
 	const def = engine.data.defaults(state.itemId)?.[id];
-	const collapsed = ui.collapsed.has(key);
+	// A text component is edited in TextER: its card starts folded, with the button that opens it.
+	const textER = !removal && !!ref && !!host.editText && isTextComponent(ref);
+	const folded = textER ? ui.expanded : ui.collapsed;
+	const collapsed = textER ? !ui.expanded.has(key) : ui.collapsed.has(key);
 	// The items of a container are shown in the window of its block, as in the game.
 	const asWindow = id === 'container' && !removal && !isRaw && !ui.treeCards.has(key);
 	const body = removal
@@ -266,7 +271,7 @@ function card(key: string): HTMLElement {
 	const tool = (text: string, title: string, onclick: () => void, cls = '') => h('button', { type: 'button', class: `tool ${cls}`, title, onclick }, text);
 	return h('article', { class: `card${removal ? ' removal' : ''}${collapsed ? ' collapsed' : ''}`, 'data-card': key },
 		h('div', { class: 'card-head' },
-			h('button', { type: 'button', class: 'icon fold', title: collapsed ? tr('component.expand') : tr('component.collapse'), 'aria-expanded': String(!collapsed), onclick: () => { if (collapsed) ui.collapsed.delete(key); else ui.collapsed.add(key); renderCard(key); } }, collapsed ? '▸' : '▾'),
+			h('button', { type: 'button', class: 'icon fold', title: collapsed ? tr('component.expand') : tr('component.collapse'), 'aria-expanded': String(!collapsed), onclick: () => { if (collapsed === (folded === ui.collapsed)) folded.delete(key); else folded.add(key); renderCard(key); } }, collapsed ? '▸' : '▾'),
 			h('div', { class: 'card-title' }, h('strong', {}, (removal ? tr('component.removePrefix') : '') + (i?.name ?? id)), h('code', {}, key)),
 			id === 'container' && !removal && ref && !isRaw ? tool(asWindow ? tr('component.tree') : tr('component.window'), asWindow ? tr('component.editAsATree') : tr('component.showInTheWindowOf'), () => { if (asWindow) ui.treeCards.add(key); else ui.treeCards.delete(key); renderCard(key); }) : undefined,
 			!removal && ref ? tool(isRaw ? tr('component.form') : tr('component.raw'), isRaw ? tr('component.editAsAForm') : tr('component.editTheRawValue'), () => { if (isRaw) ui.rawCards.delete(key); else ui.rawCards.add(key); renderCard(key); }) : undefined,
@@ -274,7 +279,11 @@ function card(key: string): HTMLElement {
 			tool('✕', tr('component.removeComponent'), () => applyOps([{ path: [key] }]), 'danger')),
 		collapsed ? undefined : h('div', { class: 'card-body' },
 			i || doc ? h('div', { class: 'desc' }, ...(i ? [document.createTextNode(i.desc)] : []), ...(doc ? [h('details', { class: 'doc' }, h('summary', {}, tr('component.descriptionFromMcdoc')), h('div', {}, ...rich(doc)))] : [])) : undefined,
-			h('div', { class: 'card-issues' }), body));
+			h('div', { class: 'card-issues' }), body),
+		// Once for the whole component, at the bottom, and there when the card is folded too.
+		textER
+			? h('div', { class: 'card-foot' }, h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInTextERTip'), onclick: () => host.editText?.([key]) }, tr('component.editInTextER')))
+			: undefined);
 }
 
 // ---- issues ---------------------------------------------------------------------------------------
@@ -378,7 +387,7 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 		const pending = timer !== undefined && !m.reset;
 		// Keep edits that have not been sent yet
 		state = pending ? { ...m.state, components: state.components, itemId: state.itemId, count: state.count } : m.state;
-		if (m.reset) { clearTimeout(timer); timer = undefined; ui.collapsed.clear(); ui.rawCards.clear(); }
+		if (m.reset) { clearTimeout(timer); timer = undefined; ui.collapsed.clear(); ui.expanded.clear(); ui.rawCards.clear(); }
 		applyLanguage();
 		makeEngine();
 		renderAll();

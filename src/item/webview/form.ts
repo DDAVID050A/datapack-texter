@@ -14,10 +14,25 @@ export interface FormHost {
 	get(path: Path): Val | undefined;
 	/** `rerender`: the structure of the form may have changed */
 	set(path: Path, value: Val | undefined, rerender: boolean): void;
+	/** Opens a text component in the text component editor; only when the item is in a file. */
+	editText?(path: Path): void;
+}
+
+const TEXT = '::java::util::text::Text';
+/** A text component: the Text type, a string of JSON text (before 1.21.5), or a choice of those. */
+function isText(n: { k: string; p?: string; at?: Record<string, any>; m?: { k: string; p?: string; at?: Record<string, any> }[] }): boolean {
+	if (n.k === 'ref') return n.p === TEXT;
+	if (n.k === 'str') return !!n.at?.text_component;
+	return n.k === 'union' && !!n.m?.length && n.m.every((x) => (x.k === 'ref' && x.p === TEXT) || (x.k === 'str' && !!x.at?.text_component));
 }
 
 const id = (path: Path) => JSON.stringify(path);
 const btn = (text: string, title: string, onclick: () => void, cls = '') => h('button', { type: 'button', class: `icon ${cls}`, title, 'aria-label': title, onclick }, text);
+
+/** A component that is a text component, or a list of them (lore): TextER can edit it. */
+export function isTextComponent(ref: Ref): boolean {
+	return isText(ref.n) || (ref.n.k === 'list' && !!ref.n.i && isText(ref.n.i));
+}
 
 export function form(host: FormHost, ref: Ref, path: Path, depth = 0): HTMLElement {
 	const value = host.get(path);

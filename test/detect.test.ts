@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { detect, fileKind } from '../src/text/detect.ts';
+import { componentAt, detect, fileKind } from '../src/text/detect.ts';
 import { layOut } from '../src/text/format.ts';
 import { Schema } from '../src/text/schema.ts';
 import { compareVersions } from '../src/text/versions.ts';
@@ -178,4 +178,16 @@ test('older versions', () => {
   assert.deepEqual(found.map(f => [f.quoted, f.lines, f.runs?.map(r => r.text).join('|')]), [[true, false, 'x'], [true, true, 'a|\n|b'], [false, false, 'y']]);
   assert.equal(layOut('["",{"text":"a"}]', { inline: false, indent: '  ', base: '', eol: '\n', quote: { style: 'json', lines: false } }), JSON.stringify('["",{"text":"a"}]'));
   assert.equal(layOut('[[""],[""]]', { inline: false, indent: '  ', base: '', eol: '\n', quote: { style: 'json', lines: true } }), '[\n  "[\\"\\"]",\n  "[\\"\\"]"\n]');
+});
+
+test('the item component editor finds the text component of a field of its item', () => {
+  const s = 'give @s chest[custom_name="a",lore=["b","c"],container=[{slot:0,item:{id:"stick",components:{"minecraft:custom_name":"in"}}}]] 1\nsay x';
+  const found = detect(s, 'function', schema);
+  const at = (path: (string | number)[]) => { const f = componentAt(found, 0, s.indexOf('\n'), path); return f && s.slice(f.start, f.end); };
+  assert.equal(at(['minecraft:custom_name']), '"a"');
+  // A line of the lore opens the whole lore, as TextER edits its lines together.
+  assert.equal(at(['minecraft:lore', 1]), '["b","c"]');
+  assert.equal(at(['minecraft:item_name']), undefined);
+  // Outside of the item: nothing.
+  assert.equal(componentAt(found, s.indexOf('\n'), s.length, ['minecraft:custom_name']), undefined);
 });

@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import { registerAdvancements } from '../../src/advancement/ext/feature.ts';
+import { initLanguage } from '../../src/lang.ts';
+const maximizer = { warm() {}, windowOpening() {}, maximize() {}, dispose() {} };
+const activate = (context: never) => registerAdvancements(context, { maximizer: maximizer as never });
+
+const fake = vscode as unknown as typeof import('./fakeVscode.ts');
+
+test('the open command opens the editor of the sample pack', async () => {
+  const context = { subscriptions: [] as unknown[], extensionUri: fake.Uri.file(path.resolve('.')), extensionPath: path.resolve('.'), workspaceState: { get: () => undefined, update: async () => {} } };
+  initLanguage(context.extensionUri as never);
+  activate(context as never);
+  assert.ok(fake.registered.has('datapackTexter.advancements.open'));
+  await fake.commands.executeCommand('datapackTexter.advancements.open');
+  assert.deepEqual(fake.messages, []);
+  assert.equal(fake.panels.length, 1);
+  const panel = fake.panels[0];
+  assert.match(panel.webview.html, /advancement\.js/);
+  // Opened without a file: the first advancement chosen from the list.
+  assert.equal(panel.title, "example:hidden/first_join - 발전과제");
+  // The page says it is ready and gets the advancements.
+  await panel.webview.receive!({ type: 'ready' });
+  for (let i = 0; i < 50 && !panel.webview.posted.length; i++) await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(fake.messages, []);
+  const init = panel.webview.posted.find(m => m.type === 'init');
+  assert.ok(init, 'init was posted');
+  assert.equal(init.nodes.length, 6);
+  assert.equal(init.version.version, '26.3');
+  assert.ok(init.registries.item.length > 1000);
+
+  // ID fields complete from the lists the page gives, as the other editors complete theirs; several are joined by commas.
+  await panel.webview.receive!({ type: 'ids', name: 'item', ids: ['minecraft:diamond', 'minecraft:diamond_sword', 'minecraft:dirt'] });
+  await panel.webview.receive!({ type: 'complete', id: 7, question: { context: { type: 'advancementIds', list: 'item' }, input: 0, text: 'minecraft:dirt, dia', cursor: 19 } });
+  const answer = panel.webview.posted.find(m => m.type === 'completions' && m.id === 7);
+  assert.ok(answer, 'completions were posted');
+  const texts = answer.answer.items.map((i: { text: string }) => i.text);
+  assert.ok(texts.includes('minecraft:diamond') && texts.includes('minecraft:diamond_sword') && !texts.includes('minecraft:dirt'), texts.join());
+  assert.ok(answer.answer.items.every((i: { start: number }) => i.start === 16));
+
+  // Each advancement file gets a window of its own, moved out of the main window.
+  const file = path.resolve('test', 'advancement', 'pack', 'data', 'example', 'advancement', 'story', 'dragon.json');
+  await fake.commands.executeCommand('datapackTexter.advancements.edit', fake.Uri.file(file));
+  assert.equal(fake.panels.length, 2);
+  assert.equal(fake.panels[1].title, 'example:story/dragon - 발전과제');
+  assert.match(fake.panels[1].webview.html, /FOCUS_ID = "example:story\/dragon"/);
+  assert.ok(fake.commandsRun.some(c => c.id === 'workbench.action.moveEditorToNewWindow'));
+  // The same file again: the same window.
+  await fake.commands.executeCommand('datapackTexter.advancements.edit', fake.Uri.file(file));
+  assert.equal(fake.panels.length, 2);
+  // Another file: another window.
+  await fake.commands.executeCommand('datapackTexter.advancements.edit', fake.Uri.file(path.resolve('test', 'advancement', 'pack', 'data', 'example', 'advancement', 'story', 'eat.json')));
+  assert.equal(fake.panels.length, 3);
+
+  // The parent dialog opens the parent in a window of its own; one not in the pack only says so.
+  const before = fake.panels.length;
+  // The page says it is ready when it is drawn; the window knows the files of the pack from then on.
+  await fake.panels[1].webview.receive!({ type: 'ready' });
+  for (let i = 0; i < 50 && !fake.panels[1].webview.posted.some(m => m.type === 'init'); i++) await new Promise(r => setTimeout(r, 20));
+  await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'example:story/diamonds' });
+  for (let i = 0; i < 50 && fake.panels.length === before; i++) await new Promise(r => setTimeout(r, 20));
+  assert.equal(fake.panels.length, before + 1);
+  assert.equal(fake.panels.at(-1)!.title, 'example:story/diamonds - 발전과제');
+  // Not in the pack: the file is made first (with the folders of its namespace), then opened.
+  // A vanilla one is a copy of the game's own (from the installed jar, or misode/mcmeta).
+  const made = [path.resolve('test', 'advancement', 'pack', 'data', 'minecraft'), path.resolve('test', 'advancement', 'pack', 'data', 'other')];
+  try {
+    await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'minecraft:story/root' });
+    for (let i = 0; i < 100 && fake.panels.length === before + 1; i++) await new Promise(r => setTimeout(r, 30));
+    const vanilla = path.resolve('test', 'advancement', 'pack', 'data', 'minecraft', 'advancement', 'story', 'root.json');
+    assert.ok(fs.existsSync(vanilla), 'the vanilla advancement is copied');
+    const json = JSON.parse(fs.readFileSync(vanilla, 'utf8'));
+    assert.ok(json.criteria && json.display, 'with the content of the game');
+    assert.equal(fake.panels.at(-1)!.title, 'minecraft:story/root - 발전과제');
+    await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:quests/first' });
+    for (let i = 0; i < 100 && fake.panels.at(-1)!.title !== 'other:quests/first - 발전과제'; i++) await new Promise(r => setTimeout(r, 30));
+    const other = path.resolve('test', 'advancement', 'pack', 'data', 'other', 'advancement', 'quests', 'first.json');
+    assert.ok(fs.existsSync(other));
+    assert.ok(JSON.parse(fs.readFileSync(other, 'utf8')).criteria);
+    // Already there: opened as it is, nothing made again.
+    const count = fake.panels.length;
+    await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:quests/first' });
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(fake.panels.length, count);
+  } finally {
+    for (const d of made) fs.rmSync(d, { recursive: true, force: true });
+  }
+
+  // "발전과제 수정" above advancement files only.
+  const provider = fake.lenses[0];
+  const shown = provider.provideCodeLenses({ uri: fake.Uri.file(file) });
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].command.title, '발전과제 수정');
+  assert.equal(shown[0].command.command, 'datapackTexter.advancements.edit');
+  assert.deepEqual(provider.provideCodeLenses({ uri: fake.Uri.file(path.resolve('test', 'advancement', 'pack', 'pack.mcmeta')) }), []);
+  // While AdvancementER is installed it shows its own lens there: one is enough.
+  fake.installed.add('ddavid050a.advancementer');
+  assert.deepEqual(provider.provideCodeLenses({ uri: fake.Uri.file(file) }), []);
+  fake.installed.clear();
+});

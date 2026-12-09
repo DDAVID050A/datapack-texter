@@ -1,0 +1,64 @@
+/** Messages between the extension and the page. */
+import type { Completions, Question } from '../../text/completions.ts';
+import type { NodeData, Point } from './model.ts';
+
+export interface VersionInfo {
+  /** Auto or a version, as set. */
+  setting: string;
+  /** The version in use. */
+  version: string;
+  /** What Auto means here. */
+  auto: string;
+  versions: string[];
+}
+
+/** IDs the page offers as suggestions, by registry. */
+export type Registries = Record<string, string[]>;
+
+export interface Init {
+  type: 'init';
+  /** The folder of the data pack, for the header. */
+  packName: string;
+  packPath: string;
+  version: VersionInfo;
+  nodes: NodeData[];
+  positions: Record<string, Point>;
+  registries: Registries;
+  focus?: string;
+  /** The texts of the page (advancement.*) in the language set, and in English for what it does not have. */
+  texts: { lang: string; own: Record<string, string>; english: Record<string, string> };
+}
+
+/** One file to write: text null removes it. `from` is the ID it had, when renamed. */
+export interface Change { id: string; from?: string; text: string | null }
+
+export type ToPage =
+  | Init
+  /** Files that changed on disk; null json and text '' with `removed` for files that are gone. */
+  | { type: 'external'; nodes: NodeData[]; removed: string[] }
+  | { type: 'saved'; ok: boolean; message?: string }
+  | { type: 'icons'; icons: Record<string, string | null> }
+  | { type: 'focus'; id: string }
+  | { type: 'version'; version: VersionInfo; registries: Registries }
+  | { type: 'command'; name: 'save' | 'undo' | 'redo' }
+  | { type: 'completions'; id: number; answer: Completions }
+  | { type: 'texts'; texts: { lang: string; own: Record<string, string>; english: Record<string, string> } };
+
+export type FromPage =
+  | { type: 'ready' }
+  | { type: 'save'; changes: Change[] }
+  /** With what would be saved, for the question when the window is closed. */
+  | { type: 'dirty'; dirty: boolean; changes: Change[] }
+  | { type: 'positions'; positions: Record<string, Point> }
+  | { type: 'open'; id: string }
+  /** Opens another advancement of the pack in a window of its own. */
+  | { type: 'openAdvancement'; id: string }
+  | { type: 'icons'; ids: string[] }
+  | { type: 'setVersion'; version: string }
+  | { type: 'copy'; text: string }
+  | { type: 'error'; message: string }
+  /** A list of IDs that inputs complete from. */
+  | { type: 'ids'; name: string; ids: string[] }
+  | { type: 'complete'; id: number; question: Question }
+  /** Opens the icon of the advancement in the item component editor; after the save sent just before. */
+  | { type: 'editIcon'; id: string };

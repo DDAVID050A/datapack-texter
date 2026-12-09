@@ -1,0 +1,398 @@
+/** The editor window of one data pack: shows every advancement of the pack as a graph. */
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import * as vscode from 'vscode';
+import type { Change, FromPage, ToPage } from '../core/protocol.ts';
+import type { Point } from '../core/model.ts';
+import { advancementFolder } from '../core/versions.ts';
+import { FOLDERS, idOfFile, packIds, readNode, readText, samePath, scanAdvancements, setVersion, versionInfo } from './pack.ts';
+import { registriesFor } from './registries.ts';
+import { iconFor } from './icons.ts';
+import { vanillaAdvancement, vanillaLists } from './vanilla.ts';
+import { ID_PATTERN, defaultBackground, newAdvancement, serialize } from '../core/model.ts';
+import { atLeast } from '../core/versions.ts';
+import { maximizeDelay, type Maximizer } from '../../text/maximize.ts';
+import { editorColumn } from '../../editorTabs.ts';
+import { namespacedIds } from '../../namespacedIds.ts';
+import * as jsonc from 'jsonc-parser';
+import { listCompletions } from '../../text/complete.ts';
+import { htmlLang, language, onDidChangeLanguage, t, textsFor } from '../../lang.ts';
+import { attachTabIcon } from '../../tabIcons.ts';
+
+/** Only what someone set, not a default. */
+function ownSetting(section: string, name: string): unknown {
+  const s = vscode.workspace.getConfiguration(section).inspect<unknown>(name);
+  return s?.workspaceFolderValue ?? s?.workspaceValue ?? s?.globalValue;
+}
+/** datapackTexter.advancements.openIn, or AdvancementER's openInNewWindow until it is set. */
+function openIn(): 'window' | 'beside' {
+  const set = ownSetting('datapackTexter.advancements', 'openIn') ?? (ownSetting('advancementer', 'openInNewWindow') === false ? 'beside' : undefined);
+  return set === 'beside' ? 'beside' : 'window';
+}
+
+export const VIEW_TYPE = 'datapackTexter.advancements';
+
+
+
+/** As the other editors write JSON: datapackTexter.tabSize, or that of AdvancementER until it is set. */
+function indentSetting(): string {
+  const n = ownSetting('datapackTexter', 'tabSize') ?? ownSetting('advancementer', 'tabSize') ?? vscode.workspace.getConfiguration('datapackTexter').get<unknown>('tabSize');
+  return ' '.repeat(typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 16 ? n : 4);
+}
+
+export class GraphPanel {
+  private static readonly panels = new Map<string, GraphPanel>();
+  /** The panel that was active last, for the commands of the key bindings. */
+  static active: GraphPanel | undefined;
+
+  private readonly subscriptions: vscode.Disposable[] = [];
+  private files = new Map<string, string>();
+  private ready = false;
+  private dirty = false;
+  /** What is not saved, as the page last said. */
+  private unsaved: Change[] = [];
+  /** The save the page asked for last; what reads the file afterwards waits for it. */
+  private saving: Promise<void> = Promise.resolve();
+  /** The lists of IDs the page completes from. */
+  private readonly idLists = new Map<string, string[]>();
+  private closed = false;
+  /** One question at a time when several windows close. */
+  private static questions: Promise<void> = Promise.resolve();
+  private focus?: string;
+  /** Texts this panel wrote lately, so that the watcher does not report them back. */
+  private readonly written = new Map<string, string>();
+  private pending = new Set<string>();
+  private timer?: ReturnType<typeof setTimeout>;
+  private readonly refreshIcon: () => void;
+  /** The file of the advancement this window is for. */
+  private focusFile(): vscode.Uri | undefined { const f = this.focus && this.files.get(this.focus); return f ? vscode.Uri.file(f) : undefined; }
+
+  /** Maximizes the windows the editors open in; set by the extension. */
+  static maximizer?: Maximizer;
+
+  /** One editor per advancement file (or per pack when opened without one). */
+  private static keyOf(root: string, focus?: string) {
+    return path.resolve(root).toLowerCase() + (focus ? '|' + focus : '');
+  }
+
+  static async show(context: vscode.ExtensionContext, root: string, focus?: string): Promise<void> {
+    const key = GraphPanel.keyOf(root, focus);
+    const open = GraphPanel.panels.get(key);
+    if (open) {
+      open.panel.reveal();
+      if (focus) open.post({ type: 'focus', id: focus });
+      return;
+    }
+    // Where the other editors are, in their window; else a new maximized one, or beside the text editor.
+    const inWindow = openIn() === 'window';
+    const shared = inWindow ? editorColumn() : undefined;
+    const column = shared ?? (inWindow ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside);
+    const panel = vscode.window.createWebviewPanel(VIEW_TYPE, 'AdvancementER', { viewColumn: column, preserveFocus: false }, {
+      enableScripts: true,
+      retainContextWhenHidden: true,
+      localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist')],
+    });
+    const made = new GraphPanel(context, panel, root, key, focus);
+    GraphPanel.panels.set(key, made);
+    if (!inWindow) return;
+    if (shared !== undefined) { GraphPanel.maximizer?.maximize(panel.title); return; }
+    GraphPanel.maximizer?.windowOpening(maximizeDelay());
+    await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow').then(undefined, () => undefined);
+    // The window belongs to the editors, as that of the text component editor does.
+    await vscode.commands.executeCommand('workbench.action.lockEditorGroup').then(undefined, () => undefined);
+    GraphPanel.maximizer?.maximize(panel.title);
+  }
+
+  /** Called from a restored window: the folder and the file are saved in the state of the page. */
+  static restore(context: vscode.ExtensionContext, panel: vscode.WebviewPanel, root: string, focus?: string): void {
+    const key = GraphPanel.keyOf(root, focus);
+    panel.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist')] };
+    GraphPanel.panels.set(key, new GraphPanel(context, panel, root, key, focus));
+  }
+
+  private constructor(private readonly context: vscode.ExtensionContext, private readonly panel: vscode.WebviewPanel, private readonly root: string, private key: string, focus?: string) {
+    this.focus = focus;
+    this.refreshIcon = attachTabIcon(panel, 'advancements', () => this.focusFile());
+    panel.webview.html = this.html();
+    this.updateTitle();
+    GraphPanel.active = this;
+    this.subscriptions.push(
+      panel.webview.onDidReceiveMessage((m: FromPage) => void this.receive(m).catch(e => vscode.window.showErrorMessage(String(e)))),
+      panel.onDidChangeViewState(e => { if (e.webviewPanel.active) GraphPanel.active = this; }),
+      panel.onDidDispose(() => this.dispose()),
+      onDidChangeLanguage(() => { this.post({ type: 'texts', texts: textsFor('advancement.') }); this.updateTitle(); }),
+      vscode.workspace.onDidChangeConfiguration(e => {
+        if (e.affectsConfiguration('datapackTexter.minecraftVersion') || e.affectsConfiguration('advancementer.minecraftVersion')) this.sendVersion();
+      }),
+    );
+    const pattern = new vscode.RelativePattern(vscode.Uri.file(root), `data/*/{${FOLDERS.join(',')}}/**/*.json`);
+    const watcher = vscode.workspace.createFileSystemWatcher(pattern);
+    this.subscriptions.push(watcher, watcher.onDidChange(u => this.changed(u)), watcher.onDidCreate(u => this.changed(u)), watcher.onDidDelete(u => this.changed(u)));
+    const mcmeta = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(root), 'pack.mcmeta'));
+    this.subscriptions.push(mcmeta, mcmeta.onDidChange(() => this.sendVersion()));
+  }
+
+  /** Places of the nodes are kept per advancement file. */
+  /** Version 2: left to right; places of the earlier layout from top to bottom are not taken. */
+  private get positionsKey() { return 'parts2:' + this.key; }
+
+  private html(): string {
+    const nonce = randomBytes(16).toString('hex');
+    const webview = this.panel.webview;
+    const url = (file: string) => webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'dist', file));
+    const lang = htmlLang(language());
+    // The folder is kept in the state of the page, so that VS Code can bring the window back after a restart.
+    return `<!DOCTYPE html>
+<html lang="${lang}">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; style-src-attr 'unsafe-inline'; img-src data:; script-src 'nonce-${nonce}';">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="${url('advancement.css')}">
+</head>
+<body>
+<div id="app"></div>
+<script nonce="${nonce}">window.PACK_ROOT = ${JSON.stringify(this.root).replace(/</g, '\\u003c')}; window.FOCUS_ID = ${JSON.stringify(this.focus ?? null).replace(/</g, '\\u003c')};</script>
+<script nonce="${nonce}" src="${url('advancement.js')}"></script>
+</body>
+</html>`;
+  }
+
+  private post(m: ToPage) { if (!this.closed && (this.ready || m.type === 'init')) void this.panel.webview.postMessage(m); }
+
+  private updateTitle() {
+    this.panel.title = (this.dirty ? '● ' : '') + (this.focus ?? path.basename(this.root)) + ' - ' + t('advancement.tabTitle');
+  }
+
+  private async init() {
+    const info = versionInfo(this.root);
+    const scan = await scanAdvancements(this.root, indentSetting());
+    this.files = scan.files;
+    const ids = await packIds(this.root);
+    const registries = { ...mergeIds(registriesFor(this.context.extensionPath, info.version), ids), ...await vanillaLists(info.version) };
+    this.post({
+      type: 'init',
+      packName: path.basename(this.root),
+      packPath: vscode.workspace.asRelativePath(this.root),
+      version: info,
+      nodes: scan.nodes,
+      positions: this.context.workspaceState.get<Record<string, Point>>(this.positionsKey) ?? {},
+      registries,
+      focus: this.focus,
+      texts: textsFor('advancement.'),
+    });
+    this.ready = true;
+  }
+
+  private sendVersion() {
+    if (!this.ready) return;
+    const info = versionInfo(this.root);
+    void Promise.all([packIds(this.root), vanillaLists(info.version)]).then(([ids, vanilla]) => this.post({ type: 'version', version: info, registries: { ...mergeIds(registriesFor(this.context.extensionPath, info.version), ids), ...vanilla } }));
+  }
+
+  private async receive(m: FromPage) {
+    switch (m.type) {
+      case 'ready': return this.init();
+      case 'save': this.saving = this.save(m.changes); return this.saving;
+      case 'editIcon': {
+        await this.saving;
+        const file = this.files.get(m.id);
+        if (!file) return;
+        const uri = vscode.Uri.file(file);
+        const text = (await vscode.workspace.openTextDocument(uri)).getText();
+        const icon = jsonc.findNodeAtLocation(jsonc.parseTree(text) ?? ({} as jsonc.Node), ['display', 'icon']);
+        if (!icon) return;
+        await vscode.commands.executeCommand('datapackTexter.items.editAt', uri, icon.offset + 1);
+        return;
+      }
+      case 'ids': this.idLists.set(m.name, m.ids.map(String)); return;
+      case 'complete': {
+        const q = m.question;
+        const list = q.context.type === 'advancementIds' ? this.idLists.get(q.context.list) ?? [] : [];
+        this.post({ type: 'completions', id: m.id, answer: { items: listCompletions(list, String(q.text), Number(q.cursor), namespacedIds(), ',') } });
+        return;
+      }
+      case 'dirty': this.dirty = m.dirty; this.unsaved = m.changes ?? []; this.updateTitle(); return;
+      case 'positions': return this.context.workspaceState.update(this.positionsKey, m.positions);
+      case 'openAdvancement': {
+        if (!ID_PATTERN.test(m.id)) return;
+        // Not in the pack yet: made here (a copy of the game's own for minecraft:), then opened.
+        if (!this.files.has(m.id)) await this.make(m.id);
+        if (this.files.has(m.id)) await GraphPanel.show(this.context, this.root, m.id);
+        return;
+      }
+      case 'open': {
+        const file = this.files.get(m.id);
+        if (file) await vscode.window.showTextDocument(vscode.Uri.file(file), { viewColumn: vscode.ViewColumn.Beside });
+        return;
+      }
+      case 'icons': {
+        const version = versionInfo(this.root).version;
+        const out: Record<string, string | null> = {};
+        await Promise.all(m.ids.slice(0, 400).map(async id => { out[id] = await iconFor(version, id); }));
+        this.post({ type: 'icons', icons: out });
+        return;
+      }
+      case 'setVersion': return setVersion(this.root, m.version);
+      case 'copy': await vscode.env.clipboard.writeText(m.text); return;
+      case 'error': void vscode.window.showErrorMessage(m.message); return;
+    }
+  }
+
+  /** The file of this window was renamed. */
+  private refocus(id: string) {
+    GraphPanel.panels.delete(this.key);
+    const places = this.context.workspaceState.get(this.positionsKey);
+    this.focus = id;
+    this.key = GraphPanel.keyOf(this.root, id);
+    this.refreshIcon();
+    if (places) void this.context.workspaceState.update(this.positionsKey, places);
+    GraphPanel.panels.set(this.key, this);
+    this.updateTitle();
+  }
+
+  /** Makes the file of an advancement the pack does not have: the namespace and advancement folders with it. */
+  private async make(id: string): Promise<void> {
+    const version = versionInfo(this.root).version;
+    const vanilla = id.startsWith('minecraft:') ? await vanillaAdvancement(version, id) : undefined;
+    if (id.startsWith('minecraft:') && !vanilla) {
+      const go = t('advancement.makeEmpty');
+      const answer = await vscode.window.showWarningMessage(t('advancement.notVanilla', id, version), go);
+      if (answer !== go) return;
+    }
+    const file = this.fileFor(id);
+    const text = vanilla?.text ?? serialize(newAdvancement(undefined, t('advancement.newTitle'), defaultBackground(version, atLeast)), indentSetting());
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    try {
+      // Never over a file that is there after all.
+      await fs.writeFile(file, text, { encoding: 'utf8', flag: 'wx' });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+    }
+    this.files.set(id, file);
+    void vscode.window.showInformationMessage(vanilla ? t('advancement.madeFrom', vscode.workspace.asRelativePath(file), vanilla.from) : t('advancement.made', vscode.workspace.asRelativePath(file)));
+  }
+
+  command(name: 'save' | 'undo' | 'redo') { this.post({ type: 'command', name }); }
+
+  /** Where a new advancement goes: the folder of its namespace that is already used, or that of the version. */
+  private fileFor(id: string, like?: string): string {
+    const [ns, rel] = id.split(':', 2);
+    let folder = advancementFolder(versionInfo(this.root).version);
+    if (like) {
+      const parts = path.relative(path.join(this.root, 'data'), like).split(path.sep);
+      if (FOLDERS.includes(parts[1])) folder = parts[1];
+    } else {
+      for (const [other, file] of this.files) {
+        if (other.startsWith(ns + ':')) { folder = path.relative(path.join(this.root, 'data'), file).split(path.sep)[1]; break; }
+      }
+    }
+    return path.join(this.root, 'data', ns, folder, ...rel.split('/')) + '.json';
+  }
+
+  private async save(changes: Change[]) {
+    try {
+      const removals: string[] = [];
+      for (const c of changes) {
+        const old = this.files.get(c.from ?? c.id);
+        if (c.text === null) { if (old) removals.push(old); this.files.delete(c.id); continue; }
+        const target = c.from && c.from !== c.id ? this.fileFor(c.id, old) : this.files.get(c.id) ?? this.fileFor(c.id, old);
+        await this.write(target, c.text);
+        if (c.from && c.from !== c.id) {
+          if (c.from === this.focus) this.refocus(c.id);
+          if (old && !samePath(old, target)) removals.push(old);
+          this.files.delete(c.from);
+        }
+        this.files.set(c.id, target);
+      }
+      for (const file of removals) {
+        this.written.set(file.toLowerCase(), '');
+        await vscode.workspace.fs.delete(vscode.Uri.file(file), { useTrash: true }).then(undefined, () => fs.rm(file, { force: true }));
+        await removeEmptyFolders(path.dirname(file), this.root);
+      }
+      this.post({ type: 'saved', ok: true });
+    } catch (e) {
+      if (this.closed) void vscode.window.showErrorMessage(t('advancement.saveFailed') + ': ' + (e instanceof Error ? e.message : String(e)));
+      else this.post({ type: 'saved', ok: false, message: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  /** Through the document when it is open, so that it does not show the file as changed outside. */
+  private async write(file: string, text: string) {
+    this.written.set(file.toLowerCase(), text);
+    const doc = vscode.workspace.textDocuments.find(d => d.uri.scheme === 'file' && samePath(d.uri.fsPath, file));
+    if (doc) {
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(doc.uri, new vscode.Range(0, 0, doc.lineCount, 0), text);
+      await vscode.workspace.applyEdit(edit);
+      await doc.save();
+      return;
+    }
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, text, 'utf8');
+  }
+
+  private changed(uri: vscode.Uri) {
+    this.pending.add(uri.fsPath);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.flush(), 150);
+  }
+
+  private async flush() {
+    const list = [...this.pending];
+    this.pending.clear();
+    const nodes = [], removed: string[] = [];
+    for (const file of list) {
+      const id = idOfFile(this.root, file);
+      if (!id) continue;
+      let text: string | undefined;
+      try { text = await readText(file); } catch { text = undefined; }
+      const mine = this.written.get(file.toLowerCase());
+      if (mine !== undefined && (text ?? '') === mine) { this.written.delete(file.toLowerCase()); continue; }
+      if (text === undefined) {
+        if (this.files.has(id) && samePath(this.files.get(id)!, file)) { this.files.delete(id); removed.push(id); }
+        continue;
+      }
+      this.files.set(id, file);
+      nodes.push(readNode(id, text, indentSetting()));
+    }
+    if (nodes.length || removed.length) this.post({ type: 'external', nodes, removed });
+  }
+
+  private dispose() {
+    GraphPanel.panels.delete(this.key);
+    if (GraphPanel.active === this) GraphPanel.active = undefined;
+    clearTimeout(this.timer);
+    for (const s of this.subscriptions) s.dispose();
+    this.closed = true;
+    // As the other editors do: asked after the tab is gone, one question at a time.
+    if (this.dirty && this.unsaved.length) GraphPanel.questions = GraphPanel.questions.then(() => this.askToSave()).catch(console.error);
+  }
+
+  /** An advancement with unsaved changes was closed: Save or Don't Save. */
+  private async askToSave() {
+    const save: vscode.MessageItem = { title: t('advancement.save') };
+    const answer = await vscode.window.showWarningMessage(t('advancement.askSave', this.focus ?? this.unsaved[0].id), { modal: true, detail: t('advancement.lostDetail') },
+      save, { title: t('advancement.dontSave'), isCloseAffordance: true });
+    if (answer === save) await this.save(this.unsaved);
+  }
+}
+
+/** The IDs of the pack go with those of the game. */
+function mergeIds(game: Record<string, string[]>, pack: Record<string, string[]>): Record<string, string[]> {
+  const out = { ...game };
+  for (const [k, ids] of Object.entries(pack)) out[k] = [...new Set([...ids, ...(game[k] ?? [])])];
+  return out;
+}
+
+async function removeEmptyFolders(dir: string, root: string) {
+  const stop = path.join(root, 'data');
+  while (dir.length > stop.length && dir.startsWith(stop)) {
+    try {
+      if ((await fs.readdir(dir)).length) return;
+      await fs.rmdir(dir);
+    } catch { return; }
+    dir = path.dirname(dir);
+  }
+}

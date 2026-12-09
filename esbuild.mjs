@@ -17,6 +17,9 @@ const builds = [
   // The recipe editor, which came from RecipER.
   { ...common, entryPoints: ['src/recipe/webview/main.ts'], outfile: 'dist/recipe.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/recipe/webview/style.css'], outfile: 'dist/recipe.css' },
+  // The advancement editor, which came from AdvancementER.
+  { ...common, entryPoints: ['src/advancement/webview/main.ts'], outfile: 'dist/advancement.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/advancement/webview/page.css'], outfile: 'dist/advancement.css' },
 ];
 for (const b of builds) {
   if (watch) await (await esbuild.context(b)).watch();

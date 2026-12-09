@@ -154,3 +154,22 @@ function* logicalLines(source: string): Generator<Line> {
     offset += piece.length + 1;
   }
 }
+
+/**
+ * The text component of an item between start and end with the path of the item component editor
+ * (`['minecraft:lore', 2]`): the labels of TextER end with it (`give lore`, `components.minecraft:custom_name`).
+ * Lines of a lore are one component, so the index of a line may be left out; the outermost one is taken.
+ */
+export function componentAt(found: Found[], start: number, end: number, path: (string | number)[]): Found | undefined {
+  const parts = (label: string) => label.replace(/\[(\d+)\]/g, '.$1').split(/[ .]/).filter(Boolean).map(x => x.replace(/^!?minecraft:/, ''));
+  const want = path.map(x => String(x).replace(/^!?minecraft:/, ''));
+  const inside = found.filter(f => f.start >= start && f.end <= end);
+  for (let n = want.length; n > 0; n--) {
+    const tail = want.slice(0, n);
+    if (n < want.length && !want.slice(n).every(x => /^\d+$/.test(x))) break;
+    const match = inside.filter(f => { const l = parts(f.label); return l.length >= n && tail.every((k, i) => l[l.length - n + i] === k); })
+      .sort((a, b) => parts(a.label).length - parts(b.label).length)[0];
+    if (match) return match;
+  }
+  return undefined;
+}

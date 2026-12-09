@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { definitionsFor, onDidChangeVersion, setVersion, versionFor } from './definitions.ts';
-import { detect, fileKind, type Found } from './detect.ts';
+import { componentAt, detect, fileKind, type Found } from './detect.ts';
 import { maximizeDelay, type Maximizer } from './maximize.ts';
 import type { ProjectIndex } from './projectIndex.ts';
 import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
@@ -65,6 +65,8 @@ class TextFeature implements vscode.Disposable {
       this.completer,
       vscode.commands.registerTextEditorCommand('datapackTexter.editTextComponent', e => this.openAtCursor(e)),
       vscode.commands.registerCommand('datapackTexter.addTextComponent', () => this.pick()),
+      // From the item component editor: a component of the item between start and end.
+      vscode.commands.registerCommand('datapackTexter.editTextComponentAt', (uri: string, start: number, end: number, path: (string | number)[]) => this.openAt(uri, start, end, path)),
       // Pages are written in the language when they load.
       onDidChangeLanguage(() => { for (const panel of this.panels) panel.relocalize(); }),
       closeRestoredTabs(),
@@ -167,6 +169,13 @@ class TextFeature implements vscode.Disposable {
   }
 
   // ---------- other ways in ----------
+
+  private async openAt(uri: string, start: number, end: number, path: (string | number)[]) {
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(uri));
+    const found = componentAt(this.find(doc), start, end, path);
+    if (found) await this.open(doc, found, vscode.window.visibleTextEditors.find(e => e.document === doc));
+    else void vscode.window.showInformationMessage(t('text.thereIsNoTextComponent'));
+  }
 
   private async openAtCursor(editor: vscode.TextEditor) {
     const doc = editor.document;
@@ -327,3 +336,4 @@ function lineRanges(doc: vscode.TextDocument, found: Found): vscode.Range[] {
 function closeRestoredTabs(): vscode.Disposable {
   return vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { deserializeWebviewPanel: async panel => panel.dispose() });
 }
+

@@ -54,4 +54,6 @@ export type ToExtension =
 	| { type: 'reveal' }
 	| { type: 'looks'; id: number; items: { itemId?: string; components: Obj }[]; gui?: string }
 	/** Opens the item of a slot of the container in a tab of its own. */
-	| { type: 'openSlot'; slot: number };
+	| { type: 'openSlot'; slot: number }
+	/** Opens the text component at `path` of the components in the text component editor. */
+	| { type: 'editText'; path: (string | number)[] };

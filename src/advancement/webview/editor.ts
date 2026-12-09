@@ -101,17 +101,29 @@ function section(key: string, title: string, ...children: (Node | null | false)[
 function backgroundRow(unused: boolean, field: HTMLInputElement, set: (value: string) => void) {
   // Pictures of the game to choose from, as the Atlas of the text component editor offers sprites.
   const open = h('button', { type: 'button', class: 'secondary bgpick', title: t('advancement.pickBackgroundTip') }, t('advancement.pickBackground'));
-  const holder = h('div', { class: 'bgholder' });
-  let picker: ReturnType<typeof backgroundPicker> | undefined;
-  const toggle = () => {
-    if (picker) { picker.destroy(); picker = undefined; holder.replaceChildren(); open.setAttribute('aria-expanded', 'false'); return; }
-    picker = backgroundPicker(field.value.trim(), (value, done) => { field.value = value; set(value); if (done) toggle(); });
-    holder.append(picker.dom);
-    open.setAttribute('aria-expanded', 'true');
-  };
-  open.addEventListener('click', toggle);
+  // In a popup of its own above the form, in the middle: a click puts a picture in, OK or a double click
+  // keeps it, Cancel or Esc gives back what was there.
+  open.addEventListener('click', () => {
+    const before = field.value;
+    const put = (value: string) => { field.value = value; set(value.trim()); };
+    const close = (keep: boolean) => {
+      if (!keep && field.value !== before) put(before);
+      picker.destroy();
+      popup.close();
+      popup.remove();
+    };
+    const picker = backgroundPicker(field.value.trim(), (value, done) => { put(value); if (done) close(true); });
+    const popup = h('dialog', { class: 'bgdialog' },
+      h('h2', {}, t('advancement.background')), picker.dom,
+      h('div', { class: 'buttons' },
+        h('button', { type: 'button', class: 'secondary', onclick: () => close(false) }, t('advancement.cancel')),
+        h('button', { type: 'button', class: 'primary', onclick: () => close(true) }, t('advancement.ok'))));
+    popup.addEventListener('cancel', e => { e.preventDefault(); close(false); });
+    document.body.append(popup);
+    popup.showModal();
+  });
   const control = h('div', { class: 'iconrow' }, field, open);
-  if (!unused) return h('div', { class: 'bgrow' }, row(t('advancement.background'), control, t('advancement.backgroundTip')), holder);
+  if (!unused) return row(t('advancement.background'), control, t('advancement.backgroundTip'));
   field.disabled = true;
   open.disabled = true;
   const r = row(t('advancement.background'), control, t('advancement.backgroundUnused'));
@@ -136,9 +148,12 @@ function check(label: string, checked: boolean, onChange: (v: boolean) => void, 
 }
 
 /** A JSON field: applied whenever it parses; `accept` may take text that is not JSON (such as an ID). */
-function jsonArea(value: Json | undefined, onValid: (v: Json | undefined) => void, opts: { rows?: number; accept?: (s: string) => Json | undefined; placeholder?: string } = {}) {
-  const text = value === undefined ? '' : typeof value === 'string' && opts.accept ? value : JSON.stringify(value, null, 2);
-  const area = h('textarea', { rows: Math.min(12, Math.max(opts.rows ?? 2, text.split('\n').length)), spellcheck: 'false', class: 'mono', placeholder: opts.placeholder }, );
+function jsonArea(value: Json | undefined, onValid: (v: Json | undefined) => void, opts: { rows?: number; accept?: (s: string) => Json | undefined; placeholder?: string; oneLine?: boolean } = {}) {
+  const text = value === undefined ? '' : typeof value === 'string' && opts.accept ? value : JSON.stringify(value, null, opts.oneLine ? undefined : 2);
+  // One line where the value is edited elsewhere too (the components of the icon, in the item component editor).
+  const area: HTMLInputElement | HTMLTextAreaElement = opts.oneLine
+    ? h('input', { type: 'text', spellcheck: 'false', class: 'mono', placeholder: opts.placeholder })
+    : h('textarea', { rows: Math.min(12, Math.max(opts.rows ?? 2, text.split('\n').length)), spellcheck: 'false', class: 'mono', placeholder: opts.placeholder });
   area.value = text;
   const problem = h('div', { class: 'problem', hidden: true }, t('advancement.jsonBad'));
   area.addEventListener('input', () => {
@@ -307,7 +322,7 @@ function displayForm(json: JsonObject): Node[] {
         const c = Number(v);
         if (v.trim() === '' || !Number.isInteger(c)) delete d.icon.count; else d.icon.count = c;
       }, 'count'), { type: 'number' })),
-      row(t('advancement.components'), jsonArea(iconObj.components, v => setDisplay(d => { if (isObject(d.icon)) setOrDelete(d.icon, 'components', v); }, 'components'), { rows: 3, placeholder: '{"minecraft:enchantment_glint_override": true}' }))),
+      row(t('advancement.components'), jsonArea(iconObj.components, v => setDisplay(d => { if (isObject(d.icon)) setOrDelete(d.icon, 'components', v); }, 'components'), { oneLine: true, placeholder: '{"minecraft:enchantment_glint_override": true}' }))),
     row(t('advancement.title'), componentInput(display.title, v => setDisplay(d => { d.title = v; }, 'title'), 'title'), t('advancement.textTip')),
     row(t('advancement.description'), componentInput(display.description, v => setDisplay(d => { d.description = v; }, 'description'), 'description', true), t('advancement.textTip')),
     row(t('advancement.frame'), frameButtons(frameOf(json))),

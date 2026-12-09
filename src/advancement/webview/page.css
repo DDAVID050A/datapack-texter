@@ -18,7 +18,7 @@ h1 { flex: none; margin: 0; font-size: 1.25em; font-weight: 600; white-space: no
 .detail { min-width: 0; color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dot { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--vscode-foreground); }
 .versionlabel { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; color: var(--vscode-descriptionForeground); }
-select.version, .editor select {
+select.version, .editor select, dialog.bgdialog select {
   height: 26px; padding: 0 4px; font: inherit; border-radius: 2px; max-width: 260px;
   color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, transparent);
 }
@@ -410,8 +410,12 @@ dialog button:focus-visible { outline-offset: -1px; }
 .row.unused * { cursor: not-allowed; }
 
 /* The tab background from pictures of the game, as the Atlas of the text component editor. */
-.bgrow { display: contents; }
-.bgholder:empty { display: none; }
+/* The pictures in a popup of their own, in the middle, above the form. */
+dialog.bgdialog { width: min(680px, calc(100vw - 32px)); }
+dialog.bgdialog[open] { display: flex; flex-direction: column; gap: 10px; }
+dialog.bgdialog h2 { margin: 0; font-size: 1.1em; font-weight: 600; }
+dialog.bgdialog .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+dialog.bgdialog .bgpicker .sprites { height: min(420px, calc(100vh - 220px)); }
 .bgpicker { display: flex; flex-direction: column; gap: 6px; }
 .spritebar { display: flex; gap: 6px; }
 .spritebar input { flex: 1; min-width: 0; }

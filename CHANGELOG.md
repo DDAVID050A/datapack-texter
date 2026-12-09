@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.3
+
+- **Choose a picture** of the tab background opens the pictures in a popup of their own, in the middle above the display form: a click puts a picture in, **OK** or a double click keeps it, **Cancel** or Esc gives back what was there. Its folder list has the colors of VS Code, as the other lists.
+- The components of the icon are on one line, as they are edited in the item component editor (**Edit in Item ComponentER**).
+
 ## 1.5.2
 
 - **Choose a picture** next to the tab background of the advancement editor shows the textures of the installed game (the backgrounds of the game's tabs, blocks and items) as the Atlas of the text component editor shows sprites: with a search, a folder filter, and at most `datapackTexter.spriteLimit` pictures at once. A click puts it in, written as the version reads backgrounds; a double click also closes the list.

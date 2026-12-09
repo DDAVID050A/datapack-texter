@@ -292,19 +292,24 @@ export class RecipeEditorProvider {
 
   /** Ctrl+S or Save: writes the recipe of the page into the file. */
   private async save(doc: RecipeDocument): Promise<boolean> {
+    // What is written; the page may change the recipe again meanwhile.
+    const sent = doc.pending;
     try {
       if (doc.dirty) {
         if (doc.file.error === tr('recipe.removed')) throw new Error(tr('recipe.removedSave'));
-        await this.write(doc.uri, doc.pending);
+        await this.write(doc.uri, sent);
       } else {
         const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === doc.uri.toString());
         if (open?.isDirty && !(await open.save())) throw new Error(tr('recipe.err.save'));
       }
-      doc.dirty = false;
-      doc.pending = undefined;
+      // Changes made while it was written are not in the file: they stay unsaved, from the file as it is now.
+      const newer = doc.dirty && doc.pending !== sent;
+      doc.dirty = newer;
+      if (!newer) doc.pending = undefined;
       doc.conflict = false;
-      this.setTitle(doc);
       await this.load(doc);
+      if (newer) doc.base = doc.file.text;
+      this.setTitle(doc);
       this.post(doc, { type: 'saved', ...doc.file });
       return true;
     } catch (e) {

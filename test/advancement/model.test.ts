@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectIndent, formatRange, layOut, parseRange, plainText, problemsOf, removeCriterion, renameCriterion, requirementsOf, wouldCycle, type JsonObject } from '../../src/advancement/core/model.ts';
+import { detectIndent, ID_PATTERN, formatRange, layOut, parseRange, plainText, problemsOf, removeCriterion, renameCriterion, requirementsOf, wouldCycle, type JsonObject } from '../../src/advancement/core/model.ts';
 import { fieldsFor, triggerFor, triggersFor } from '../../src/advancement/core/triggers.ts';
 import { advancementFolder, packVersion } from '../../src/advancement/core/versions.ts';
 import { setTexts, tr } from '../../src/advancement/core/texts.ts';
@@ -78,4 +78,11 @@ test('problems', () => {
   // As 0.7.1 wrote entity conditions in 26.4: refused, as Spyglass says.
   const old = problemsOf({ id: 'a:r', text: '', indent: '  ', json: { criteria: { x: { trigger: 'minecraft:using_item', conditions: { player: { condition: 'minecraft:entity_properties', entity: 'this', predicate: {} } } } } } }, '26.4', known);
   assert.ok(old.some(p => tr(p.text) === 'criteria.x.conditions.player: Missing key "type"'));
+});
+
+test('an ID cannot lead out of the folder of the advancements', () => {
+  for (const ok of ['minecraft:story/root', 'my_pack:a/b.c/d-e', 'a.b:c', 'x:..y', 'x:y..'])
+    assert.ok(ID_PATTERN.test(ok), ok);
+  for (const bad of ['x:../y', 'x:a/../../y', 'x:..', 'x:.', 'x:a/./b', '..:y', '.:y', 'x:a//b', 'x:/a', 'x:a/', 'x:', 'X:y', 'x:a\b'])
+    assert.equal(ID_PATTERN.test(bad), false, bad);
 });

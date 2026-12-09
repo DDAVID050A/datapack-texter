@@ -29,7 +29,11 @@ export function fullId(id: string): string {
   return s.includes(':') ? s : 'minecraft:' + s;
 }
 
-export const ID_PATTERN = /^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
+/**
+ * namespace:path of a-z 0-9 _ - . (and / between the parts of the path). No part may be . or .., which would
+ * lead out of the folder of the advancements, nor empty.
+ */
+export const ID_PATTERN = /^(?!\.\.?:)[a-z0-9_.-]+:(?:(?!\.\.?\/)[a-z0-9_.-]+\/)*(?!\.\.?$)[a-z0-9_.-]+$/;
 
 export function parentOf(json: JsonObject | null): string | undefined {
   const p = json?.parent;

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { registerAdvancements } from '../../src/advancement/ext/feature.ts';
@@ -9,6 +10,17 @@ const maximizer = { warm() {}, windowOpening() {}, maximize() {}, dispose() {} }
 const activate = (context: never) => registerAdvancements(context, { maximizer: maximizer as never });
 
 const fake = vscode as unknown as typeof import('./fakeVscode.ts');
+
+// The test changes files: a copy of the pack, made new for each run, so that nothing is left in the repository.
+// The game's own advancements come from a fixed answer, not the installed game or the network.
+fake.pack.root = fs.mkdtempSync(path.join(os.tmpdir(), 'advancement-pack-'));
+fs.cpSync(path.resolve('test', 'advancement', 'pack'), fake.pack.root, { recursive: true });
+fake.settings['datapackTexter.minecraftFolder'] = fs.mkdtempSync(path.join(os.tmpdir(), 'no-game-'));
+const VANILLA_ROOT = { display: { icon: { id: 'minecraft:grass_block' }, title: { translate: 'advancements.story.root.title' }, description: '', background: 'minecraft:gui/advancements/backgrounds/stone', show_toast: false, announce_to_chat: false }, criteria: { crafting_table: { trigger: 'minecraft:inventory_changed' } } };
+globalThis.fetch = (async (url: string) => (String(url).endsWith('/story/root.json')
+  ? { ok: true, text: async () => JSON.stringify(VANILLA_ROOT) }
+  : { ok: false, text: async () => '' })) as unknown as typeof fetch;
+test.after(() => fs.rmSync(fake.pack.root, { recursive: true, force: true }));
 
 test('the open command opens the editor of the sample pack', async () => {
   const context = { subscriptions: [] as unknown[], extensionUri: fake.Uri.file(path.resolve('.')), extensionPath: path.resolve('.'), workspaceState: { get: () => undefined, update: async () => {} } };
@@ -42,7 +54,7 @@ test('the open command opens the editor of the sample pack', async () => {
   assert.ok(answer.answer.items.every((i: { start: number }) => i.start === 16));
 
   // Each advancement file gets a window of its own, moved out of the main window.
-  const file = path.resolve('test', 'advancement', 'pack', 'data', 'example', 'advancement', 'story', 'dragon.json');
+  const file = path.join(fake.pack.root, 'data', 'example', 'advancement', 'story', 'dragon.json');
   await fake.commands.executeCommand('datapackTexter.advancements.edit', fake.Uri.file(file));
   assert.equal(fake.panels.length, 2);
   assert.equal(fake.panels[1].title, 'example:story/dragon - 발전과제');
@@ -52,7 +64,7 @@ test('the open command opens the editor of the sample pack', async () => {
   await fake.commands.executeCommand('datapackTexter.advancements.edit', fake.Uri.file(file));
   assert.equal(fake.panels.length, 2);
   // Another file: another window.
-  await fake.commands.executeCommand('datapackTexter.advancements.edit', fake.Uri.file(path.resolve('test', 'advancement', 'pack', 'data', 'example', 'advancement', 'story', 'eat.json')));
+  await fake.commands.executeCommand('datapackTexter.advancements.edit', fake.Uri.file(path.join(fake.pack.root, 'data', 'example', 'advancement', 'story', 'eat.json')));
   assert.equal(fake.panels.length, 3);
 
   // The parent dialog opens the parent in a window of its own; one not in the pack only says so.
@@ -66,20 +78,25 @@ test('the open command opens the editor of the sample pack', async () => {
   assert.equal(fake.panels.at(-1)!.title, 'example:story/diamonds - 발전과제');
   // Not in the pack: the file is made first (with the folders of its namespace), then opened.
   // A vanilla one is a copy of the game's own (from the installed jar, or misode/mcmeta).
-  const made = [path.resolve('test', 'advancement', 'pack', 'data', 'minecraft'), path.resolve('test', 'advancement', 'pack', 'data', 'other')];
+  const made = [path.join(fake.pack.root, 'data', 'minecraft'), path.join(fake.pack.root, 'data', 'other')];
   try {
     await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'minecraft:story/root' });
     for (let i = 0; i < 100 && fake.panels.length === before + 1; i++) await new Promise(r => setTimeout(r, 30));
-    const vanilla = path.resolve('test', 'advancement', 'pack', 'data', 'minecraft', 'advancement', 'story', 'root.json');
+    const vanilla = path.join(fake.pack.root, 'data', 'minecraft', 'advancement', 'story', 'root.json');
     assert.ok(fs.existsSync(vanilla), 'the vanilla advancement is copied');
     const json = JSON.parse(fs.readFileSync(vanilla, 'utf8'));
     assert.ok(json.criteria && json.display, 'with the content of the game');
     assert.equal(fake.panels.at(-1)!.title, 'minecraft:story/root - 발전과제');
     await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:quests/first' });
     for (let i = 0; i < 100 && fake.panels.at(-1)!.title !== 'other:quests/first - 발전과제'; i++) await new Promise(r => setTimeout(r, 30));
-    const other = path.resolve('test', 'advancement', 'pack', 'data', 'other', 'advancement', 'quests', 'first.json');
+    const other = path.join(fake.pack.root, 'data', 'other', 'advancement', 'quests', 'first.json');
     assert.ok(fs.existsSync(other));
     assert.ok(JSON.parse(fs.readFileSync(other, 'utf8')).criteria);
+    // An ID that would lead out of the pack makes nothing, there or anywhere.
+    const outside = path.join(fake.pack.root, '..', 'escaped.json');
+    await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:../../../../escaped' });
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(fs.existsSync(outside), false);
     // Already there: opened as it is, nothing made again.
     const count = fake.panels.length;
     await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:quests/first' });
@@ -94,7 +111,7 @@ test('the open command opens the editor of the sample pack', async () => {
     assert.ok(JSON.parse(fs.readFileSync(other, 'utf8')).criteria);
     assert.ok(fake.panels[1].webview.posted.slice(posted).some(m => m.type === 'external' && m.removed.includes('other:quests/first')));
     // A parent deleted unseen: checked on the disk when the page asks, gone for the page, and told (in the window that has read the pack).
-    const diamonds = path.resolve('test', 'advancement', 'pack', 'data', 'example', 'advancement', 'story', 'diamonds.json');
+    const diamonds = path.join(fake.pack.root, 'data', 'example', 'advancement', 'story', 'diamonds.json');
     const kept = fs.readFileSync(diamonds);
     fs.rmSync(diamonds);
     try {
@@ -118,7 +135,7 @@ test('the open command opens the editor of the sample pack', async () => {
   assert.equal(shown.length, 1);
   assert.equal(shown[0].command.title, '발전과제 수정');
   assert.equal(shown[0].command.command, 'datapackTexter.advancements.edit');
-  assert.deepEqual(provider.provideCodeLenses({ uri: fake.Uri.file(path.resolve('test', 'advancement', 'pack', 'pack.mcmeta')) }), []);
+  assert.deepEqual(provider.provideCodeLenses({ uri: fake.Uri.file(path.join(fake.pack.root, 'pack.mcmeta')) }), []);
   // While AdvancementER is installed it shows its own lens there: one is enough.
   fake.installed.add('ddavid050a.advancementer');
   assert.deepEqual(provider.provideCodeLenses({ uri: fake.Uri.file(file) }), []);

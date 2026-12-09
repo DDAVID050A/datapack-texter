@@ -330,6 +330,8 @@ function redo() {
   report();
   render();
 }
+/** The recipe as it was when saving was asked: what was changed after it is not in the file. */
+let savedDraft = '';
 function save() {
   if (saving || ui.save.disabled) return;
   // A recipe being written is saved once it is one.
@@ -341,6 +343,7 @@ function save() {
     return;
   }
   saving = true;
+  savedDraft = json(draft);
   ui.save.disabled = true;
   send({ type: 'save' });
 }
@@ -989,7 +992,8 @@ window.addEventListener('message', ({ data }: MessageEvent<ToPage>) => {
       saving = false;
       setFile(data);
       conflict = false;
-      draft = data.saved === undefined ? draft : clone(data.saved);
+      // Changed while it was written: the changes stay, unsaved.
+      if (draft === undefined || json(draft) === savedDraft) draft = data.saved === undefined ? draft : clone(data.saved);
       report();
       render();
       showStatus(tr('recipe.saved'));

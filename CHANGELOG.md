@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.7
+
+- Advancement IDs cannot lead out of the folder of the advancements: a namespace or a part of the path that is `.` or `..` is refused, and no file is written outside of the `data` folder of the pack whatever the ID (it could be typed as a parent and made with **Make and edit**).
+- An advancement whose save did not happen (the open document could not be changed or saved) is told so instead of being shown as saved.
+- Changes made in the recipe editor while the file is being saved are kept as unsaved changes, instead of being replaced by what was saved.
+- On file systems that tell names apart by case (Linux), advancements of two packs whose folders differ only by case open in windows of their own.
+- The tests of the advancement editor work on a copy of the test pack, with a fixed advancement of the game instead of the installed game or the network, so that a slow run leaves nothing behind.
+
 ## 1.5.6
 
 - The parents of an advancement in the datapack are checked on the disk when they change and whenever the editor window becomes active, as a file can be deleted without the file watcher telling. A parent that is gone is told with a warning; its node says it is not in the datapack, the advancement shows the problem, and the tab is drawn as without it (the usual work space for a parent that is not `minecraft:`). It comes back when the file does.

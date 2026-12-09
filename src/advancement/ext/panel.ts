@@ -76,7 +76,7 @@ export class GraphPanel {
 
   /** One editor per advancement file (or per pack when opened without one). */
   private static keyOf(root: string, focus?: string) {
-    return path.resolve(root).toLowerCase() + (focus ? '|' + focus : '');
+    return pathKey(path.resolve(root)) + (focus ? '|' + focus : '');
   }
 
   static async show(context: vscode.ExtensionContext, root: string, focus?: string): Promise<void> {
@@ -314,7 +314,11 @@ export class GraphPanel {
         if (other.startsWith(ns + ':')) { folder = path.relative(path.join(this.root, 'data'), file).split(path.sep)[1]; break; }
       }
     }
-    return path.join(this.root, 'data', ns, folder, ...rel.split('/')) + '.json';
+    const file = path.join(this.root, 'data', ns, folder, ...rel.split('/')) + '.json';
+    // Whatever the ID: never a file outside of the data folder of the pack.
+    const data = path.join(this.root, 'data') + path.sep;
+    if (!ID_PATTERN.test(id) || !file.startsWith(data)) throw new Error(t('advancement.idAllowed'));
+    return file;
   }
 
   private async save(changes: Change[]) {
@@ -333,7 +337,7 @@ export class GraphPanel {
         this.files.set(c.id, target);
       }
       for (const file of removals) {
-        this.written.set(file.toLowerCase(), '');
+        this.written.set(pathKey(file), '');
         await vscode.workspace.fs.delete(vscode.Uri.file(file), { useTrash: true }).then(undefined, () => fs.rm(file, { force: true }));
         await removeEmptyFolders(path.dirname(file), this.root);
       }
@@ -346,13 +350,13 @@ export class GraphPanel {
 
   /** Through the document when it is open, so that it does not show the file as changed outside. */
   private async write(file: string, text: string) {
-    this.written.set(file.toLowerCase(), text);
+    this.written.set(pathKey(file), text);
     const doc = vscode.workspace.textDocuments.find(d => d.uri.scheme === 'file' && samePath(d.uri.fsPath, file));
     if (doc) {
       const edit = new vscode.WorkspaceEdit();
       edit.replace(doc.uri, new vscode.Range(0, 0, doc.lineCount, 0), text);
-      await vscode.workspace.applyEdit(edit);
-      await doc.save();
+      if (!(await vscode.workspace.applyEdit(edit))) throw new Error(t('advancement.saveFailed'));
+      if (!(await doc.save())) throw new Error(t('advancement.saveFailed'));
       return;
     }
     await fs.mkdir(path.dirname(file), { recursive: true });
@@ -374,8 +378,8 @@ export class GraphPanel {
       if (!id) continue;
       let text: string | undefined;
       try { text = await readText(file); } catch { text = undefined; }
-      const mine = this.written.get(file.toLowerCase());
-      if (mine !== undefined && (text ?? '') === mine) { this.written.delete(file.toLowerCase()); continue; }
+      const mine = this.written.get(pathKey(file));
+      if (mine !== undefined && (text ?? '') === mine) { this.written.delete(pathKey(file)); continue; }
       if (text === undefined) {
         if (this.files.has(id) && samePath(this.files.get(id)!, file)) { this.files.delete(id); removed.push(id); }
         continue;
@@ -446,3 +450,6 @@ async function removeEmptyFolders(dir: string, root: string) {
 async function exists(file: string): Promise<boolean> {
   try { await fs.access(file); return true; } catch { return false; }
 }
+
+/** A path as a key: the same file whatever its case on Windows, where names are so; as it is elsewhere. */
+const pathKey = (file: string) => (process.platform === 'win32' ? file.toLowerCase() : file);

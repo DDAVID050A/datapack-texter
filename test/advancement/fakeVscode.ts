@@ -1,6 +1,11 @@
 // Just enough of the vscode module to run the extension in the tests.
 import * as nodePath from 'node:path';
 
+/** Settings by their whole name (datapackTexter.minecraftFolder); the defaults otherwise. */
+export const settings: Record<string, unknown> = {};
+/** The pack the workspace has: the test pack, or a copy of it that a test may change. */
+export const pack = { root: nodePath.resolve('test', 'advancement', 'pack') };
+
 export class Uri {
   readonly scheme = 'file';
   private constructor(readonly fsPath: string) {}
@@ -64,8 +69,8 @@ export const window = {
 
 export const workspace = {
   textDocuments: [] as unknown[],
-  getConfiguration: () => ({ get: (_k: string, d?: unknown) => d, inspect: () => undefined, update: async () => {} }),
-  findFiles: async () => [Uri.file(nodePath.resolve('test', 'advancement', 'pack', 'pack.mcmeta'))],
+  getConfiguration: (section?: string) => ({ get: (k: string, d?: unknown) => settings[section ? section + '.' + k : k] ?? d, inspect: () => undefined, update: async () => {} }),
+  findFiles: async () => [Uri.file(nodePath.join(pack.root, 'pack.mcmeta'))],
   asRelativePath: (p: string) => p,
   onDidChangeConfiguration: event,
   onDidChangeWorkspaceFolders: event,

@@ -6,7 +6,7 @@ import type { Look, Span } from '../../item/core/look.ts';
 import { pressed, readShortcuts, type Shortcuts } from '../../text/shortcuts.ts';
 import type { FileState, ToExtension, ToPage } from '../protocol.ts';
 import type { Pictures } from '../pictures.ts';
-import { blankRoot, displayIngredient, formatFits, formatFor, formatLabel, incomplete, readRoot, updateSlot, type FormatName, type Recipe } from '../recipe.ts';
+import { blankRoot, convertFormat, displayIngredient, FORMATS, formatFits, formatFor, formatLabel, incomplete, readRoot, updateSlot, type FormatName, type Recipe } from '../recipe.ts';
 import {
   changeType, componentsAllowed, countAllowed, setPath, setFieldValue, potionsFrom, potionsText, fieldsOf, fieldText, getPath, missing, readResult, resultOf, setField, setIngredient, slotValues, typeDef, typeIn,
   typeLabel, typesOf, writeResult, slotLabel, fieldLabel, stationLabel, type FieldDef, type SlotDef, type Station, type TypeDef,
@@ -82,7 +82,8 @@ function build() {
     dot: el('span', { class: 'dot', role: 'img', title: tr('recipe.unsaved'), 'aria-label': tr('recipe.unsaved'), hidden: '' }),
     detail: el('button', { class: 'detail', type: 'button', title: tr('recipe.showSource') }),
     type: el('select', { class: 'typepick', 'aria-label': tr('recipe.typeLabel'), title: tr('recipe.typeLabel') }),
-    format: el('span', { class: 'versionlabel' }),
+    format: el('select', { class: 'typepick formatpick', 'aria-label': tr('recipe.formatLabel'), title: tr('recipe.formatLabel') }),
+    formatAsk: el('div', { class: 'banner formatask', role: 'note', hidden: '' }),
     version: el('select', { class: 'version', 'aria-label': tr('recipe.minecraftVersion') }),
     components: el('button', { class: 'tool', type: 'button', title: tr('recipe.editComponentsTip'), hidden: '' }, tr('recipe.editComponents')),
     dialogComponents: el('button', { class: 'secondary', type: 'button', title: tr('recipe.editComponentsTip') }, tr('recipe.editComponents')),
@@ -126,7 +127,7 @@ function build() {
     el('header', {}, ui.title, ui.dot, ui.detail, ui.type, ui.format, el('label', { class: 'versionpick' }, el('span', {}, 'Minecraft'), ui.version)),
     el('div', { class: 'toolbar', role: 'toolbar', 'aria-label': tr('recipe.title') },
       el('div', { class: 'group' }, ui.save), el('div', { class: 'group' }, ui.undo, ui.redo), el('div', { class: 'group' }, ui.components), el('div', { class: 'group' }, ui.hint), ui.status),
-    ui.banner, ui.note,
+    ui.banner, ui.formatAsk, ui.note,
     el('div', { class: 'pagebox' }, ui.bench, ui.fields),
     el('footer', {}, el('div', { class: 'label' }, 'JSON', ui.copied, ui.copy), ui.output),
     ui.dialog,
@@ -251,6 +252,58 @@ function restore(text: string) {
   draft = d ?? undefined;
   layout = l ?? undefined;
 }
+/** The recipe written in another form (see FORMATS): an unsaved change; what that form cannot say is refused. */
+function changeFormat(to: FormatName) {
+  const v = view();
+  if (typeof v !== 'object' || !v.grid) return;
+  const next = convertFormat(clone(v.root), to);
+  if (next === undefined) { problem(tr('recipe.err.cannotConvert', formatLabel(FORMATS[to]))); return; }
+  change(next, layout);
+}
+
+/** The forms a recipe can be written in, the one it has chosen. */
+let formatsShown = '';
+function renderFormat(r: Recipe | undefined) {
+  const pick = ui.format as HTMLSelectElement;
+  pick.hidden = !r;
+  if (!r) return;
+  const names: FormatName[] = r.bedrock ? ['bedrock'] : ['legacy', 'components', 'modern', ...(r.format.name === 'shorthand' ? ['shorthand' as const] : [])];
+  const key = JSON.stringify([names, document.documentElement.lang]);
+  if (key !== formatsShown) {
+    formatsShown = key;
+    pick.replaceChildren(...names.map((n) => el('option', { value: n }, formatLabel(FORMATS[n]))));
+  }
+  pick.value = r.format.name;
+  pick.disabled = r.bedrock;
+}
+
+/**
+ * A form the version does not read: asks to write the recipe as the version reads recipes, or the other way
+ * round, to set a version that reads this form.
+ */
+function renderFormatAsk(r: Recipe | undefined) {
+  const ask = ui.formatAsk;
+  if (!r || r.bedrock || r.blank || formatFits(r.format, file.version)) { ask.hidden = true; ask.replaceChildren(); return; }
+  const to = formatFor(file.version);
+  const canConvert = convertFormat(clone(r.root), to) !== undefined;
+  // The newest version that reads this form.
+  const version = VERSIONS.find((v) => formatFits(r.format, v));
+  const button = (text: string, run: () => void) => {
+    const b = el('button', { class: 'secondary', type: 'button' }, text);
+    b.addEventListener('click', run);
+    return b;
+  };
+  const buttons = [
+    canConvert ? button(tr('recipe.changeFormat', formatLabel(FORMATS[to])), () => changeFormat(to)) : undefined,
+    version ? button(tr('recipe.changeVersion', version), () => send({ type: 'version', version })) : undefined,
+  ].filter((x): x is HTMLButtonElement => !!x);
+  ask.replaceChildren(
+    el('span', {}, tr('recipe.formatNotRead', file.version, formatLabel(r.format)) + (canConvert ? ' ' + tr('recipe.changeFormatQuestion') : '')),
+    ...(buttons.length ? [el('span', { class: 'actions' }, ...buttons)] : []));
+  ask.className = 'banner formatask';
+  ask.hidden = false;
+}
+
 function change(next: unknown, nextLayout?: number[]) {
   saveProblem = undefined;
   undoStack.push(snapshot());
@@ -322,7 +375,8 @@ function render() {
   renderTypes(shown);
   if (!shown) {
     ui.title.textContent = tr('recipe.title');
-    ui.format.textContent = '';
+    renderFormat(undefined);
+    renderFormatAsk(undefined);
     ui.fields.hidden = true;
     banner(ui.note, undefined);
     if (ui.dialog.open) ui.dialog.close();
@@ -330,12 +384,12 @@ function render() {
   }
   const r = shown.grid;
   ui.title.textContent = r ? (r.shaped ? tr('recipe.shaped') : tr('recipe.shapeless')) : stationLabel(shown.station);
-  ui.format.textContent = r ? formatLabel(r.format) : '';
+  renderFormat(r);
+  renderFormatAsk(r);
   const multi = r && Array.isArray(r.recipe.result) && r.recipe.result.length > 1;
   const def = shown.def;
   const notes = [
     ...(blank && draft === undefined ? [tr('recipe.emptyNote')] : []),
-    ...(r && !formatFits(r.format, file.version) ? [tr('recipe.formatNotRead', file.version, formatLabel(r.format))] : []),
     ...(def && !typeIn(def, file.version) ? [tr('recipe.typeNotIn', file.version, typeLabel(def.type))] : []),
     ...(def?.special && !shown.places.size ? [tr('recipe.specialNote')] : []),
     ...(multi ? [tr('recipe.multiResult')] : []),
@@ -876,6 +930,7 @@ function wire() {
   ui.redo.addEventListener('click', redo);
   ui.type.addEventListener('change', () => chooseType(ui.type.value));
   ui.version.addEventListener('change', () => send({ type: 'version', version: ui.version.value }));
+  ui.format.addEventListener('change', () => changeFormat((ui.format as HTMLSelectElement).value as FormatName));
   ui.components.addEventListener('click', editComponents);
   // What is written in the dialog goes in first.
   ui.dialogComponents.addEventListener('click', () => { apply(ui.item.value); if (!ui.dialog.open) editComponents(); });

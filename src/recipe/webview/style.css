@@ -190,3 +190,12 @@ dialog .remove { margin-right: auto; }
 .object .row input.invalid { border-color: var(--vscode-inputValidation-warningBorder); }
 .field-warning { margin: 0; color: var(--vscode-editorWarning-foreground, var(--vscode-errorForeground)); }
 .field-warning:empty { display: none; }
+
+/* A form the version does not read, with what can be done about it. */
+.banner.formatask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.banner.formatask[hidden] { display: none; }
+.banner.formatask .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.banner.formatask button { height: 24px; padding: 0 10px; font: inherit; border-radius: 2px; cursor: pointer;
+  color: var(--vscode-button-secondaryForeground, inherit); background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, .2));
+  border: 1px solid var(--vscode-button-border, transparent); }
+.banner.formatask button:hover { background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, .3)); }

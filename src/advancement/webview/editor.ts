@@ -43,8 +43,16 @@ export function openEditor(part: string, made = false) {
   const ok = h('button', { type: 'submit', class: 'primary' }, t('advancement.ok'));
   const cancel = h('button', { type: 'button', class: 'secondary', onclick: () => close(false) }, t('advancement.cancel'));
   const form = h('form', { method: 'dialog' }, titleEl, body, h('div', { class: 'buttons' }, removeButton, cancel, ok));
-  // Enter in a field confirms it (change), not the dialog: only the button does.
-  form.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') e.preventDefault(); });
+  // Enter in a field confirms the dialog, as in the text component editor (a completion it picks stops it
+  // first); not the Enter that finishes a Hangul syllable.
+  // The field is applied first (its change can draw the form again), then the dialog is confirmed as OK does.
+  form.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || (e.target as HTMLElement).tagName !== 'INPUT') return;
+    e.preventDefault();
+    if (e.isComposing) return;
+    (e.target as HTMLElement).blur();
+    close(true);
+  });
   form.addEventListener('submit', e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); close(true); });
   dialog = h('dialog', { class: 'editor' }, form);
   dialog.addEventListener('cancel', e => { e.preventDefault(); close(false); });

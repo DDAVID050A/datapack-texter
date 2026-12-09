@@ -1,12 +1,14 @@
 /** The page: a header and toolbars as in Datapack TextER, the work space with the form beside it, and the output below. */
 import { receiveCompletions } from '../../../webview/suggest.ts';
 import { forgetBackgroundImages, receiveBackgroundImages } from './backgroundPicker.ts';
+import { forgetVanillaRoots, receiveVanillaRoot } from './tabBackground.ts';
 import { L } from '../core/texts.ts';
 import type { Change, ToPage } from '../core/protocol.ts';
-import { displayOf, frameOf, iconOf, isObject, parentOf, type Frame } from '../core/model.ts';
+import { defaultBackground, displayOf, frameOf, iconOf, isObject, newAdvancement, parentOf, type Frame } from '../core/model.ts';
+import { atLeast } from '../core/versions.ts';
 import { canRedo, canUndo, changes, current, external, load, mutate, redo, saved, store, textOf, undo, onChange, type WNode } from './store.ts';
 import { loadedPositions, place, relayout } from './parts.ts';
-import { buildGraph, fit, onFocusField, onSelection, renderGraph, restoreView, resetIcons, savePositions, zoom } from './graph.ts';
+import { buildGraph, fit, onFocusField, onSelection, refreshTabBackground, renderGraph, restoreView, resetIcons, savePositions, zoom } from './graph.ts';
 import { editorOpen, openEditor, renderEditor } from './editor.ts';
 import { addCriterion, addDisplay, addParent, addRewards, duplicate, remove, setFrame } from './ops.ts';
 import { pickTrigger } from './picker.ts';
@@ -154,6 +156,17 @@ function renderVersion() {
   versionSelect.value = v.setting;
 }
 
+/**
+ * An empty file starts as a new advancement, the root of a tab, as the command for a new one makes it: an
+ * unsaved change, which Ctrl+S writes and Ctrl+Z takes back. A file with something that is not JSON is left
+ * to the text editor.
+ */
+function startEmpty() {
+  const n = current();
+  if (!n || n.json || n.text.trim()) return;
+  mutate(() => { n.json = newAdvancement(undefined, t('advancement.newTitle'), defaultBackground(store.version.version, atLeast)); });
+}
+
 /** Unsaved changes from before VS Code was restarted come back, once. */
 let pendingTaken = false;
 function restorePending(): 'no' | 'same' | 'changed' {
@@ -247,6 +260,7 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       load(m.nodes);
       store.current = m.focus ?? FOCUS_ID ?? m.nodes[0]?.id ?? '';
       const restored = restorePending();
+      startEmpty();
       store.positions = loadedPositions(m.positions, store.nodes.get(store.current)?.json ?? undefined);
       const hadPositions = store.positions.size > 0;
       renderVersion();
@@ -259,6 +273,10 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
     }
     case 'backgroundImages':
       receiveBackgroundImages(m.images);
+      break;
+    case 'vanillaRoot':
+      receiveVanillaRoot(m.id, m.background);
+      refreshTabBackground();
       break;
     case 'spriteLimit':
       store.spriteLimit = m.limit;
@@ -303,6 +321,7 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       store.icons.clear();
       resetIcons();
       forgetBackgroundImages();
+      forgetVanillaRoots();
       renderVersion();
       renderAll();
       break;

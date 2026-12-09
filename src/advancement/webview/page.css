@@ -431,3 +431,6 @@ dialog.bgdialog .bgpicker .sprites { height: min(420px, calc(100vh - 220px)); }
 .bgpicker .sprite .picture.animated { background-position: top; background-size: 100% auto; }
 .bgpicker .sprite.missing .picture { display: none; }
 .bgpicker .sprite .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85em; }
+
+/* The background of the tab of the advancement, tiled as in the game. */
+.canvas.tab { image-rendering: pixelated; }

@@ -5,6 +5,8 @@ import { triggerFor } from '../core/triggers.ts';
 import { validateConditions } from '../core/validate.ts';
 import { current, mutate, store } from './store.ts';
 import { kindOf, linksOf, partsOf, savedPositions, type Part } from './parts.ts';
+import { tabBackgroundPicture } from './tabBackground.ts';
+import { onBackgroundImages } from './backgroundPicker.ts';
 import { addCriterion, addDisplay, addParent, addRewards, connect, duplicate, remove, removeLink } from './ops.ts';
 import { h, menu, svg, t, tr, vscode } from './ui.ts';
 import { pickTrigger } from './picker.ts';
@@ -42,6 +44,7 @@ export function buildGraph(): HTMLElement {
   world = h('div', { class: 'world' }, edges);
   marquee = h('div', { class: 'marquee', hidden: true });
   empty = h('div', { class: 'empty', hidden: true });
+  onBackgroundImages(refreshTabBackground);
   canvas = h('div', { class: 'canvas', tabindex: 0, 'aria-label': 'graph' }, world, marquee, empty, h('div', { class: 'hint' }, t('advancement.hint')));
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
@@ -63,11 +66,33 @@ function toWorld(e: { clientX: number; clientY: number }): Point {
   return { x: (e.clientX - r.left - view.x) / view.k, y: (e.clientY - r.top - view.y) / view.k };
 }
 
+/** The work space shows the background of the tab of the advancement, as the game does, under the grid. */
+let tabPicture: string | undefined;
+export function refreshTabBackground() {
+  const next = tabBackgroundPicture();
+  if (next === tabPicture) return;
+  tabPicture = next;
+  applyView();
+}
+
 function applyView() {
   world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`;
   const minor = 20 * view.k, major = minor * 5;
-  canvas.style.backgroundSize = `${major}px ${major}px, ${major}px ${major}px, ${minor}px ${minor}px, ${minor}px ${minor}px`;
-  canvas.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  const gridSize = `${major}px ${major}px, ${major}px ${major}px, ${minor}px ${minor}px, ${minor}px ${minor}px`;
+  if (tabPicture) {
+    // Tiles of the texture at four times their size, darkened so that the graph stays readable; the tab is the
+    // background then, without the grid.
+    const tile = 64 * view.k;
+    canvas.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, .5), rgba(0, 0, 0, .5)), url("${tabPicture}")`;
+    canvas.style.backgroundSize = `100% 100%, ${tile}px ${tile}px`;
+    canvas.style.backgroundPosition = `0 0, ${view.x}px ${view.y}px`;
+    canvas.classList.add('tab');
+  } else {
+    canvas.style.backgroundImage = '';
+    canvas.style.backgroundSize = gridSize;
+    canvas.style.backgroundPosition = `${view.x}px ${view.y}px`;
+    canvas.classList.remove('tab');
+  }
   vscode.setState({ ...((vscode.getState() as object | undefined) ?? {}), view });
 }
 
@@ -197,6 +222,7 @@ function content(part: Part, json: JsonObject): HTMLElement[] {
 }
 
 export function renderGraph() {
+  refreshTabBackground();
   const n = current();
   const json = n?.json ?? null;
   parts = json ? partsOf(json) : [];

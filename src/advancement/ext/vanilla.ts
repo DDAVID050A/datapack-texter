@@ -87,3 +87,27 @@ export async function backgroundImages(version: string, values: string[]): Promi
   }
   return out;
 }
+
+/**
+ * The tab background of a minecraft: advancement of the game: that of its root, its parents followed in the
+ * game. Null when an advancement is not there, a parent is not minecraft:, or the root has no background.
+ */
+export async function vanillaRootBackground(version: string, id: string): Promise<string | null> {
+  const seen = new Set<string>();
+  for (let at = id; !seen.has(at) && seen.size < 32; ) {
+    seen.add(at);
+    const found = await vanillaAdvancement(version, at);
+    if (!found) return null;
+    let json: { parent?: unknown; display?: { background?: unknown } };
+    try { json = JSON.parse(found.text); } catch { return null; }
+    if (typeof json.parent === 'string' && json.parent.trim()) {
+      const parent = json.parent.includes(':') ? json.parent.trim() : 'minecraft:' + json.parent.trim();
+      if (!parent.startsWith('minecraft:')) return null;
+      at = parent;
+      continue;
+    }
+    const background = json.display?.background;
+    return typeof background === 'string' && background.trim() ? background.trim() : null;
+  }
+  return null;
+}

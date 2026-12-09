@@ -30,6 +30,14 @@ export function receiveBackgroundImages(found: Record<string, BackgroundImage | 
   for (const [k, v] of Object.entries(found)) images.set(k, v);
   for (const p of painters) p();
 }
+/** The picture of a background, asked for if it is not there yet; null where the game has none. */
+export function backgroundImage(value: string): BackgroundImage | null | undefined {
+  if (!images.has(value)) ask(value);
+  return images.get(value);
+}
+/** Called whenever pictures come. */
+export function onBackgroundImages(listener: () => void) { painters.add(listener); }
+
 /** Another version: other pictures. */
 export function forgetBackgroundImages() { images.clear(); asked.clear(); }
 

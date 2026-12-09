@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { blankRoot, displayIngredient, FORMATS, formatFits, formatFor, incomplete, readRecipe, readRoot, RECIPE_PATH, updateSlot } from '../src/recipe/recipe.ts';
+import { blankRoot, convertFormat, displayIngredient, FORMATS, formatFits, formatFor, incomplete, readRecipe, readRoot, RECIPE_PATH, updateSlot } from '../src/recipe/recipe.ts';
 import { setTexts } from '../src/recipe/texts.ts';
 
 // The recipe editor came from RecipER; its texts are in lang/ under recipe.
@@ -223,4 +223,28 @@ test('fields of recipes are completed: groups, IDs of a registry and potions, as
   assert.deepEqual(labels(['minecraft:coast', 'minecraft:dune'], 'co', false), ['coast']);
   assert.deepEqual(labels(['minecraft:water', 'minecraft:awkward', '#minecraft:x'], 'minecraft:water | awk'), ['minecraft:awkward']);
   assert.deepEqual(labels(['planks', 'wool'], 'pl'), ['planks']);
+});
+
+test('a recipe is rewritten as another version reads recipes, when it can be', () => {
+  const modern = { type: 'minecraft:crafting_shaped', pattern: ['A#', 'B#'], key: { '#': 'minecraft:stick', A: '#minecraft:planks', B: ['minecraft:coal', 'minecraft:charcoal'] }, result: { id: 'minecraft:torch', count: 4 } };
+  // To 1.20.4: objects, and the result under item.
+  const legacy = convertFormat(modern, 'legacy');
+  assert.deepEqual(legacy.key, { '#': { item: 'minecraft:stick' }, A: { tag: 'minecraft:planks' }, B: [{ item: 'minecraft:coal' }, { item: 'minecraft:charcoal' }] });
+  assert.deepEqual(legacy.result, { item: 'minecraft:torch', count: 4 });
+  assert.equal(readRoot(legacy).format.name, 'legacy');
+  assert.deepEqual(legacy.pattern, modern.pattern);
+  // And back, through the form of 1.20.5.
+  const components = convertFormat(legacy, 'components');
+  assert.deepEqual(components.result, { id: 'minecraft:torch', count: 4 });
+  assert.equal(readRoot(components).format.name, 'components');
+  assert.deepEqual(convertFormat(components, 'modern'), modern);
+  // A result written as a string (26.1) becomes an object.
+  const shapeless = { type: 'minecraft:crafting_shapeless', ingredients: ['minecraft:sand'], result: 'minecraft:glass' };
+  assert.deepEqual(convertFormat(shapeless, 'modern').result, { id: 'minecraft:glass' });
+  assert.deepEqual(convertFormat(shapeless, 'components').ingredients, [{ item: 'minecraft:sand' }]);
+  // What the other version cannot say stays as it is.
+  assert.equal(convertFormat({ ...modern, result: { id: 'minecraft:torch', components: { 'minecraft:rarity': 'epic' } } }, 'legacy'), undefined);
+  assert.equal(convertFormat({ ...modern, key: { '#': [{ item: 'minecraft:coal' }, { tag: 'minecraft:logs' }] }, pattern: ['#'] }, 'modern'), undefined);
+  assert.equal(convertFormat({ ...legacy, result: { item: 'minecraft:torch', count: 200 } }, 'modern'), undefined);
+  assert.equal(convertFormat({ 'minecraft:recipe_shapeless': { ingredients: [{ item: 'stick' }], result: { item: 'torch' } } }, 'modern'), undefined);
 });

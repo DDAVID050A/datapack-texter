@@ -226,3 +226,48 @@ export function incomplete(model: Recipe): string | undefined {
 
 /** Recipe files: JSON in a recipe or recipes folder. */
 export const RECIPE_PATH = /\/(?:recipe|recipes)\/(?:[^/]+\/)*[^/]+\.json$/i;
+
+/**
+ * A recipe of the crafting table written as another version reads recipes (see FORMATS): ingredients as
+ * objects or strings, the result under `item` or `id`. Undefined when that version cannot say the same
+ * thing: components or NBT of the result before 1.20.5, a #tag among alternatives from 1.21.2, a count
+ * above 99, or a recipe of Bedrock Edition.
+ */
+export function convertFormat(root: Json, to: FormatName): Json | undefined {
+  if (to === 'bedrock' || root?.['minecraft:recipe_shaped'] || root?.['minecraft:recipe_shapeless']) return undefined;
+  const target = FORMATS[to];
+  const out = JSON.parse(JSON.stringify(root));
+  const ingredient = (v: Json, inList = false): Json | undefined => {
+    if (Array.isArray(v)) {
+      if (inList) return undefined;
+      const list = v.map((x) => ingredient(x, true));
+      if (list.some((x) => x === undefined)) return undefined;
+      // A list of strings holds items only.
+      if (target.ingredient === 'string' && list.some((x) => x.startsWith('#'))) return undefined;
+      return list;
+    }
+    const id = typeof v === 'string' ? v : isObject(v) ? (typeof v.tag === 'string' ? '#' + v.tag : v.item) : undefined;
+    if (typeof id !== 'string' || Object.keys(isObject(v) ? v : {}).some((k) => k !== 'item' && k !== 'tag')) return undefined;
+    if (target.ingredient === 'string') return id;
+    return id.startsWith('#') ? { tag: id.slice(1) } : { item: id };
+  };
+  if (isObject(out.key)) {
+    for (const k of Object.keys(out.key)) {
+      const v = ingredient(out.key[k]);
+      if (v === undefined) return undefined;
+      out.key[k] = v;
+    }
+  } else if (Array.isArray(out.ingredients)) {
+    const list = out.ingredients.map((v: Json) => ingredient(v));
+    if (list.some((v: Json) => v === undefined)) return undefined;
+    out.ingredients = list;
+  } else return undefined;
+  const result = out.result;
+  const id = typeof result === 'string' ? result : isObject(result) ? result.id ?? result.item : undefined;
+  if (typeof id !== 'string') return undefined;
+  const rest: Record<string, Json> = isObject(result) ? Object.fromEntries(Object.entries(result).filter(([k]) => k !== 'id' && k !== 'item')) : {};
+  if (Object.keys(rest).some((k) => k !== 'count' && (to === 'legacy' || k !== 'components'))) return undefined;
+  if (rest.count !== undefined && !validCount(rest.count, target)) return undefined;
+  out.result = { [target.resultKey]: id, ...rest };
+  return out;
+}

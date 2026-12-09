@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.4
+
+- An empty advancement file opens as a new advancement, the root of a tab (icon, title, tab background and a criterion), instead of saying it cannot be read: an unsaved change, which Ctrl+S writes and Ctrl+Z takes back. A file with something that is not JSON is still left to the text editor.
+- Enter in a field of a form of the advancement editor confirms the form, as OK does and as in the text component editor; with a completion chosen in the list, Enter puts that in first.
+- The work space of the advancement editor shows the background of the tab the advancement is in, tiled and darkened as in the game, without the grid: that of its root, found through its parents in the datapack, and for `minecraft:` parents that are not in it, through the advancements of the installed game. A parent that is neither, or a root without a background, leaves the usual work space.
+- The form of a crafting recipe is chosen in the header of the recipe editor (Java · 1.20.4 and earlier, 1.20.5–1.21.1, 1.21.2 and later), and the JSON is written again in it: ingredients as `{item}`/`{tag}` objects or as strings, the result under `item` or `id`. It is an unsaved change, which Ctrl+S saves and Ctrl+Z takes back. What a form cannot say (components of the result before 1.20.5, a #tag among alternatives from 1.21.2, a count above 99) is refused with the reason.
+- When the Minecraft version does not read the form of the recipe, the warning asks whether to change the form instead, with a button that writes it as the version reads recipes, and one that sets the newest version that reads this form.
+
 ## 1.5.3
 
 - **Choose a picture** of the tab background opens the pictures in a popup of their own, in the middle above the display form: a click puts a picture in, **OK** or a double click keeps it, **Cancel** or Esc gives back what was there. Its folder list has the colors of VS Code, as the other lists.

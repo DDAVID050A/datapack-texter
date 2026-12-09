@@ -47,6 +47,8 @@ export type ToPage =
   /** Pictures of tab backgrounds from the installed game, by value; null where there is none. */
   | { type: 'backgroundImages'; images: Record<string, { uri: string; animated: boolean } | null> }
   | { type: 'spriteLimit'; limit: number }
+  /** The background of the root of a minecraft: advancement of the game; null when there is none. */
+  | { type: 'vanillaRoot'; id: string; background: string | null }
   | { type: 'texts'; texts: { lang: string; own: Record<string, string>; english: Record<string, string> } };
 
 export type FromPage =
@@ -68,4 +70,6 @@ export type FromPage =
   /** Opens the icon of the advancement in the item component editor; after the save sent just before. */
   | { type: 'editIcon'; id: string }
   /** Pictures of these tab backgrounds. */
-  | { type: 'backgroundImages'; values: string[] };
+  | { type: 'backgroundImages'; values: string[] }
+  /** The tab background of a minecraft: advancement that is not in the datapack: that of its root in the game. */
+  | { type: 'vanillaRoot'; id: string };

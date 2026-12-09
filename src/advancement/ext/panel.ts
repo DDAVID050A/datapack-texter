@@ -9,7 +9,7 @@ import { advancementFolder } from '../core/versions.ts';
 import { FOLDERS, idOfFile, packIds, readNode, readText, samePath, scanAdvancements, setVersion, versionInfo } from './pack.ts';
 import { registriesFor } from './registries.ts';
 import { iconFor } from './icons.ts';
-import { backgroundImages, vanillaAdvancement, vanillaLists } from './vanilla.ts';
+import { backgroundImages, vanillaAdvancement, vanillaLists, vanillaRootBackground } from './vanilla.ts';
 import { spriteLimit } from '../../text/sprites.ts';
 import { ID_PATTERN, defaultBackground, newAdvancement, serialize } from '../core/model.ts';
 import { atLeast } from '../core/versions.ts';
@@ -198,6 +198,10 @@ export class GraphPanel {
     switch (m.type) {
       case 'ready': return this.init();
       case 'save': this.saving = this.save(m.changes); return this.saving;
+      case 'vanillaRoot':
+        if (!/^minecraft:[a-z0-9_./-]+$/.test(m.id)) return;
+        this.post({ type: 'vanillaRoot', id: m.id, background: await vanillaRootBackground(versionInfo(this.root).version, m.id) });
+        return;
       case 'backgroundImages':
         this.post({ type: 'backgroundImages', images: await backgroundImages(versionInfo(this.root).version, m.values.map(String)) });
         return;

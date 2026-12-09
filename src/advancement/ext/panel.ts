@@ -9,7 +9,8 @@ import { advancementFolder } from '../core/versions.ts';
 import { FOLDERS, idOfFile, packIds, readNode, readText, samePath, scanAdvancements, setVersion, versionInfo } from './pack.ts';
 import { registriesFor } from './registries.ts';
 import { iconFor } from './icons.ts';
-import { vanillaAdvancement, vanillaLists } from './vanilla.ts';
+import { backgroundImages, vanillaAdvancement, vanillaLists } from './vanilla.ts';
+import { spriteLimit } from '../../text/sprites.ts';
 import { ID_PATTERN, defaultBackground, newAdvancement, serialize } from '../core/model.ts';
 import { atLeast } from '../core/versions.ts';
 import { maximizeDelay, type Maximizer } from '../../text/maximize.ts';
@@ -123,6 +124,7 @@ export class GraphPanel {
       panel.onDidDispose(() => this.dispose()),
       onDidChangeLanguage(() => { this.post({ type: 'texts', texts: textsFor('advancement.') }); this.updateTitle(); }),
       vscode.workspace.onDidChangeConfiguration(e => {
+        if (e.affectsConfiguration('datapackTexter.spriteLimit')) this.post({ type: 'spriteLimit', limit: spriteLimit() });
         if (e.affectsConfiguration('datapackTexter.minecraftVersion') || e.affectsConfiguration('advancementer.minecraftVersion')) this.sendVersion();
       }),
     );
@@ -181,6 +183,7 @@ export class GraphPanel {
       registries,
       focus: this.focus,
       texts: textsFor('advancement.'),
+      spriteLimit: spriteLimit(),
     });
     this.ready = true;
   }
@@ -195,6 +198,9 @@ export class GraphPanel {
     switch (m.type) {
       case 'ready': return this.init();
       case 'save': this.saving = this.save(m.changes); return this.saving;
+      case 'backgroundImages':
+        this.post({ type: 'backgroundImages', images: await backgroundImages(versionInfo(this.root).version, m.values.map(String)) });
+        return;
       case 'editIcon': {
         await this.saving;
         const file = this.files.get(m.id);

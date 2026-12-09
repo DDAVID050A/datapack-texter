@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.2
+
+- **Choose a picture** next to the tab background of the advancement editor shows the textures of the installed game (the backgrounds of the game's tabs, blocks and items) as the Atlas of the text component editor shows sprites: with a search, a folder filter, and at most `datapackTexter.spriteLimit` pictures at once. A click puts it in, written as the version reads backgrounds; a double click also closes the list.
+- The advancement editor shows **Tab background** in the display form of every advancement again. With a parent it is faded with a disabled cursor, as the slots a recipe does not use, and its tooltip says that the game does not use it, as such an advancement does not start a tab; before, the field disappeared without a word as soon as there was a parent.
+
 ## 1.5.1
 
 - AdvancementER is now part of Datapack TextER: advancements (JSON in an `advancement` or `advancements` folder) are edited as a graph from left to right, parent and display → advancement → criteria → requirements → rewards, with forms made per trigger and per Minecraft version from vanilla-mcdoc and problems pointed out as Spyglass does. The **Edit Advancement** CodeLens (`datapackTexter.advancements.codeLens`), the explorer's context menu, the button above the text editor and **Open Advancement Editor** open it. When AdvancementER is installed, Datapack TextER offers to uninstall it, and until then leaves the CodeLens above advancement files to it, so that there is one. The same goes for RecipER and the **Edit Recipe** CodeLens.

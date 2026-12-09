@@ -10,6 +10,7 @@ import { begin, current, edit, end, store, undo, type Transaction } from './stor
 import { idProblem, removePart, rename, renameCriterionNode, setFrame, setParent } from './ops.ts';
 import { kindOf, partsOf, setGroups } from './parts.ts';
 import { datalist, h, t, tr, vscode } from './ui.ts';
+import { backgroundPicker } from './backgroundPicker.ts';
 import { render, type FormContext } from './schemaForm.ts';
 import { getAt, resolve, setAt, type S } from '../core/schema.ts';
 import { newCriterion, triggerConditions } from '../core/mcdoc.ts';
@@ -94,6 +95,28 @@ export function renderEditor(force = false) {
 
 function section(key: string, title: string, ...children: (Node | null | false)[]) {
   return h('div', { class: 'section', 'data-section': key }, h('h3', {}, title), h('div', { class: 'fields' }, ...children));
+}
+
+/** The tab background: faded, with a disabled cursor, where the game does not use it. */
+function backgroundRow(unused: boolean, field: HTMLInputElement, set: (value: string) => void) {
+  // Pictures of the game to choose from, as the Atlas of the text component editor offers sprites.
+  const open = h('button', { type: 'button', class: 'secondary bgpick', title: t('advancement.pickBackgroundTip') }, t('advancement.pickBackground'));
+  const holder = h('div', { class: 'bgholder' });
+  let picker: ReturnType<typeof backgroundPicker> | undefined;
+  const toggle = () => {
+    if (picker) { picker.destroy(); picker = undefined; holder.replaceChildren(); open.setAttribute('aria-expanded', 'false'); return; }
+    picker = backgroundPicker(field.value.trim(), (value, done) => { field.value = value; set(value); if (done) toggle(); });
+    holder.append(picker.dom);
+    open.setAttribute('aria-expanded', 'true');
+  };
+  open.addEventListener('click', toggle);
+  const control = h('div', { class: 'iconrow' }, field, open);
+  if (!unused) return h('div', { class: 'bgrow' }, row(t('advancement.background'), control, t('advancement.backgroundTip')), holder);
+  field.disabled = true;
+  open.disabled = true;
+  const r = row(t('advancement.background'), control, t('advancement.backgroundUnused'));
+  r.classList.add('unused');
+  return r;
 }
 
 function row(label: string, control: Node, tip?: string, problem?: HTMLElement) {
@@ -288,7 +311,10 @@ function displayForm(json: JsonObject): Node[] {
     row(t('advancement.title'), componentInput(display.title, v => setDisplay(d => { d.title = v; }, 'title'), 'title'), t('advancement.textTip')),
     row(t('advancement.description'), componentInput(display.description, v => setDisplay(d => { d.description = v; }, 'description'), 'description', true), t('advancement.textTip')),
     row(t('advancement.frame'), frameButtons(frameOf(json))),
-    !parentOf(json) ? row(t('advancement.background'), input(typeof display.background === 'string' ? display.background : '', v => setDisplay(d => setOrDelete(d, 'background', v.trim()), 'background'), { list: datalist('background', store.registries.background ?? []), mono: true, placeholder: defaultBackground(version, atLeast) }), t('advancement.backgroundTip')) : null,
+    // Always there: with a parent the advancement does not start a tab, and the game does not use it, so it is
+    // faded and cannot be written in, as the slots a recipe does not use.
+    backgroundRow(!!parentOf(json), input(typeof display.background === 'string' ? display.background : '', v => setDisplay(d => setOrDelete(d, 'background', v.trim()), 'background'), { list: datalist('background', store.registries.background ?? []), mono: true, placeholder: defaultBackground(version, atLeast) }),
+      v => setDisplay(d => setOrDelete(d, 'background', v), 'background')),
     h('div', { class: 'checks' },
       check(t('advancement.showToast'), display.show_toast !== false, v => setDisplay(d => setOrDelete(d, 'show_toast', v ? undefined : false), 'toast')),
       check(t('advancement.announce'), display.announce_to_chat !== false, v => setDisplay(d => setOrDelete(d, 'announce_to_chat', v ? undefined : false), 'chat')),

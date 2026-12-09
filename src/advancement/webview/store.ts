@@ -30,6 +30,8 @@ export const store = {
   edge: undefined as string | undefined,
   icons: new Map<string, string | null>(),
   saving: false,
+  /** How many pictures a list shows at once (datapackTexter.spriteLimit); -1 for all. */
+  spriteLimit: 800,
   /**
    * The criteria of each requirement when its place was last set (place in parts.ts). Requirements are
    * keyed by their index, which shifts when one before them goes: their places follow their criteria.

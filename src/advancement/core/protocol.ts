@@ -27,6 +27,8 @@ export interface Init {
   focus?: string;
   /** The texts of the page (advancement.*) in the language set, and in English for what it does not have. */
   texts: { lang: string; own: Record<string, string>; english: Record<string, string> };
+  /** How many pictures a list shows at once (datapackTexter.spriteLimit); -1 for all. */
+  spriteLimit: number;
 }
 
 /** One file to write: text null removes it. `from` is the ID it had, when renamed. */
@@ -42,6 +44,9 @@ export type ToPage =
   | { type: 'version'; version: VersionInfo; registries: Registries }
   | { type: 'command'; name: 'save' | 'undo' | 'redo' }
   | { type: 'completions'; id: number; answer: Completions }
+  /** Pictures of tab backgrounds from the installed game, by value; null where there is none. */
+  | { type: 'backgroundImages'; images: Record<string, { uri: string; animated: boolean } | null> }
+  | { type: 'spriteLimit'; limit: number }
   | { type: 'texts'; texts: { lang: string; own: Record<string, string>; english: Record<string, string> } };
 
 export type FromPage =
@@ -61,4 +66,6 @@ export type FromPage =
   | { type: 'ids'; name: string; ids: string[] }
   | { type: 'complete'; id: number; question: Question }
   /** Opens the icon of the advancement in the item component editor; after the save sent just before. */
-  | { type: 'editIcon'; id: string };
+  | { type: 'editIcon'; id: string }
+  /** Pictures of these tab backgrounds. */
+  | { type: 'backgroundImages'; values: string[] };

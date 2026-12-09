@@ -25,7 +25,7 @@ export class Sprites {
         sprites: groups.flatMap(([, start, names]) => names.map(n => 'minecraft:' + start + n)),
       })),
       images: (await this.open(version)) !== undefined,
-      limit: limit(),
+      limit: spriteLimit(),
     };
   }
 
@@ -91,7 +91,8 @@ export class Sprites {
   }
 }
 
-function limit(): number {
+/** How many sprites a list shows at once (datapackTexter.spriteLimit); -1 for all. */
+export function spriteLimit(): number {
   const value = vscode.workspace.getConfiguration('datapackTexter').get<unknown>('spriteLimit');
   // settings.json is written by hand, so it may hold anything.
   return typeof value === 'number' && Number.isInteger(value) && (value === -1 || value >= 1) ? value : 800;

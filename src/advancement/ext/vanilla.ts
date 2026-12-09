@@ -62,3 +62,28 @@ export async function vanillaLists(version: string): Promise<{ advancement: stri
     void found.jar.close();
   }
 }
+
+/**
+ * Pictures of tab backgrounds (minecraft:block/stone or minecraft:textures/block/stone.png) from the jar of the
+ * installed game; null where there is none. Only textures of the game can be asked for.
+ */
+export async function backgroundImages(version: string, values: string[]): Promise<Record<string, { uri: string; animated: boolean } | null>> {
+  const out: Record<string, { uri: string; animated: boolean } | null> = {};
+  const found = await jarOf(version);
+  try {
+    for (const value of values.slice(0, 400)) {
+      const rest = value.replace(/^minecraft:/, '').replace(/^textures\//, '').replace(/\.png$/, '');
+      if (!/^[a-z0-9_./-]+$/.test(rest) || rest.split('/').includes('..') || !found) { out[value] = null; continue; }
+      const file = `assets/minecraft/textures/${rest}.png`;
+      const png = await found.jar.read(file).catch(() => undefined);
+      if (!png) { out[value] = null; continue; }
+      const meta = await found.jar.read(file + '.mcmeta').catch(() => undefined);
+      let animated = false;
+      try { animated = !!meta && 'animation' in JSON.parse(meta.toString('utf8')); } catch { /* not an animation */ }
+      out[value] = { uri: 'data:image/png;base64,' + png.toString('base64'), animated };
+    }
+  } finally {
+    if (found) void found.jar.close();
+  }
+  return out;
+}

@@ -1,5 +1,6 @@
 /** The page: a header and toolbars as in Datapack TextER, the work space with the form beside it, and the output below. */
 import { receiveCompletions } from '../../../webview/suggest.ts';
+import { forgetBackgroundImages, receiveBackgroundImages } from './backgroundPicker.ts';
 import { L } from '../core/texts.ts';
 import type { Change, ToPage } from '../core/protocol.ts';
 import { displayOf, frameOf, iconOf, isObject, parentOf, type Frame } from '../core/model.ts';
@@ -242,6 +243,7 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       store.packPath = m.packPath;
       store.version = m.version;
       store.registries = m.registries;
+      store.spriteLimit = m.spriteLimit;
       load(m.nodes);
       store.current = m.focus ?? FOCUS_ID ?? m.nodes[0]?.id ?? '';
       const restored = restorePending();
@@ -255,6 +257,12 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       else requestAnimationFrame(() => fit());
       break;
     }
+    case 'backgroundImages':
+      receiveBackgroundImages(m.images);
+      break;
+    case 'spriteLimit':
+      store.spriteLimit = m.limit;
+      break;
     case 'completions':
       receiveCompletions(m.id, m.answer);
       break;
@@ -294,6 +302,7 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       store.registries = m.registries;
       store.icons.clear();
       resetIcons();
+      forgetBackgroundImages();
       renderVersion();
       renderAll();
       break;

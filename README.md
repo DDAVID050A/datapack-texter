@@ -125,6 +125,7 @@ Advancements (JSON in an `advancement` or `advancements` folder) are edited as a
 
 - The conditions of a criterion are a form made per trigger and per Minecraft version from the definitions of [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc): conditions that are set are rows, those that are not yet are `+ name` chips, and entities, items, blocks and their components have forms of their own. What the game would refuse (missing or unknown keys, wrong values) is pointed out as Spyglass does; **Raw** edits the JSON as it is.
 - IDs are completed as in the other editors: items, triggers, parents, functions, recipes, loot tables and the other registries of the version, with what the datapack has. Several IDs are joined by commas; `datapackTexter.namespacedIds` says whether `minecraft:` is written.
+- The tab background can be chosen from the pictures of the installed game with **Choose a picture**, as the Atlas of the text component editor (`datapackTexter.spriteLimit` pictures at once).
 - **Edit** next to a parent opens it in its own window; a parent that is not in the datapack is made first, from the game's own for `minecraft:` advancements.
 - It opens and saves as the other editors do: in the window it shares with them (`datapackTexter.advancements.openIn`), changes stay in the editor until Ctrl+S, ● marks unsaved changes, closing it with unsaved changes asks whether to save them, and after a restart the tab comes back with them. Where the parts are drawn is kept per file, not in the file.
 
@@ -153,7 +154,7 @@ The advancement editor was AdvancementER, which is now part of Datapack TextER; 
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
 | `datapackTexter.minecraftFolder` | The `.minecraft` folder, for the pictures of sprites (the usual place by default) |
-| `datapackTexter.spriteLimit` | How many sprites the list for Atlas shows at once: 1 or more, or -1 for no limit (800 by default) |
+| `datapackTexter.spriteLimit` | How many pictures the lists for Atlas and the tab background of the advancement editor show at once: 1 or more, or -1 for no limit (800 by default) |
 | `datapackTexter.showLists` | Whether forms show lists below their fields, as for Score, Keybind and fonts (false by default). Completion while writing works either way |
 
 ### Shortcuts
@@ -322,6 +323,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 - 기준의 조건은 [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc)의 정의로 트리거·마인크래프트 버전마다 만든 폼입니다: 정한 조건은 줄로, 아직 없는 조건은 `+ 이름` 칩으로 나오고, 엔티티·아이템·블록과 그 구성 요소도 각자의 폼이 있습니다. 게임이 거부할 내용(빠진 키, 모르는 키, 잘못된 값)은 Spyglass처럼 알려 주고, **원본**으로 JSON을 그대로 고칠 수 있습니다.
 - ID는 다른 편집 창처럼 자동 완성됩니다: 그 버전의 아이템, 트리거, 부모, 함수, 제작법, 전리품 테이블과 그 밖의 레지스트리, 그리고 데이터팩에 있는 것. 여러 ID는 쉼표로 잇고, `minecraft:`를 쓸지는 `datapackTexter.namespacedIds`를 따릅니다.
+- 탭 배경은 **그림에서 고르기**로 설치된 게임의 그림에서 고를 수 있습니다. 텍스트 구성 요소 편집 창의 Atlas와 같습니다(한 번에 `datapackTexter.spriteLimit`개).
 - 부모 옆의 **수정**은 부모를 따로 창에 엽니다. 데이터팩에 없는 부모는 먼저 만들며, `minecraft:` 발전과제는 게임의 원본 내용으로 만듭니다.
 - 다른 편집 창처럼 열고 저장합니다: 함께 쓰는 창에 열리고(`datapackTexter.advancements.openIn`), 바꾼 내용은 Ctrl+S를 누를 때까지 편집 창에만 있으며, 저장하지 않은 변경은 ●로 표시됩니다. 저장하지 않고 닫으면 저장할지 묻고, 다시 시작해도 그 변경과 함께 탭이 돌아옵니다. 부분을 그린 위치는 파일마다 따로 기억하며 파일에는 쓰지 않습니다.
 
@@ -350,7 +352,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |
 | `datapackTexter.minecraftFolder` | 스프라이트 그림을 읽을 `.minecraft` 폴더 (비워 두면 기본 위치) |
-| `datapackTexter.spriteLimit` | Atlas 목록에 한 번에 표시할 스프라이트 수: 1 이상, -1이면 제한 없음 (기본값 800) |
+| `datapackTexter.spriteLimit` | Atlas 목록과 발전과제 탭 배경 목록에 한 번에 표시할 그림 수: 1 이상, -1이면 제한 없음 (기본값 800) |
 | `datapackTexter.showLists` | Score, Keybind, 글꼴의 입력 칸 아래에 목록을 표시할지 여부 (기본값 false). 꺼도 입력 중 자동 완성은 작동 |
 
 #### 단축키

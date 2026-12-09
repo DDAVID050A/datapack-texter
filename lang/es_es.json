@@ -1242,7 +1242,7 @@
   "advancement.cycle": "Eso crearía un bucle",
   "advancement.general": "General",
   "advancement.id": "ID",
-  "advancement.idTip": "namespace:path. Cambia el nombre del archivo y actualiza el padre de sus hijos.",
+  "advancement.idLocked": "El ID es dónde está el archivo (espacio de nombres:ruta). Para cambiarlo, renombra o mueve el archivo.",
   "advancement.idTaken": "Ese ID ya está en uso",
   "advancement.idBad": "Un ID es namespace:path, solo con a-z 0-9 _ - . /",
   "advancement.parent": "Padre",

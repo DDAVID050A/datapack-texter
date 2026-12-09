@@ -247,6 +247,14 @@ function build(part: string): Node[] {
 
 // ---------- the advancement ----------
 
+/** The ID is where the file is: shown, faded and with a disabled cursor, but not edited here. */
+function idRow(field: HTMLInputElement, problem: HTMLElement) {
+  field.disabled = true;
+  const r = row(t('advancement.id'), field, t('advancement.idLocked'), problem);
+  r.classList.add('locked');
+  return r;
+}
+
 function advancementForm(json: JsonObject): Node[] {
   const id = store.current;
   const problems = problemsOf(current()!, store.version.version, new Set(store.nodes.keys()));
@@ -262,10 +270,10 @@ function advancementForm(json: JsonObject): Node[] {
   idInput.addEventListener('keydown', e => { if (e.key === 'Enter') commitId(); });
   const groups = requirementsOf(json);
   return [
-    heading(plainText(displayOf(json)?.title) || id, id),
+    heading(t('advancement.tabTitle'), id),
     problems.length ? h('ul', { class: 'problems' }, problems.map(p => h('li', { class: p.level }, tr(p.text)))) : null,
     section('general', t('advancement.general'),
-      row(t('advancement.id'), idInput, t('advancement.idTip'), idProblemEl),
+      idRow(idInput, idProblemEl),
       h('div', { class: 'note' }, t('advancement.doneWhenAll', groups.length)),
       check(t('advancement.telemetry'), json.sends_telemetry_event === true, v => edit(j => setOrDelete(j, 'sends_telemetry_event', v ? true : undefined), 'inspector'))),
   ].filter((x): x is NonNullable<typeof x> => !!x);

@@ -4,8 +4,7 @@ import { forgetBackgroundImages, receiveBackgroundImages } from './backgroundPic
 import { forgetVanillaRoots, receiveVanillaRoot } from './tabBackground.ts';
 import { L } from '../core/texts.ts';
 import type { Change, ToPage } from '../core/protocol.ts';
-import { defaultBackground, displayOf, frameOf, iconOf, isObject, newAdvancement, parentOf, type Frame } from '../core/model.ts';
-import { atLeast } from '../core/versions.ts';
+import { displayOf, frameOf, iconOf, isObject, parentOf, type Frame } from '../core/model.ts';
 import { canRedo, canUndo, changes, current, external, load, mutate, redo, saved, store, textOf, undo, onChange, type WNode } from './store.ts';
 import { loadedPositions, place, relayout } from './parts.ts';
 import { buildGraph, fit, onFocusField, onSelection, refreshTabBackground, renderGraph, restoreView, resetIcons, savePositions, zoom } from './graph.ts';
@@ -157,14 +156,16 @@ function renderVersion() {
 }
 
 /**
- * An empty file starts as a new advancement, the root of a tab, as the command for a new one makes it: an
- * unsaved change, which Ctrl+S writes and Ctrl+Z takes back. A file with something that is not JSON is left
- * to the text editor.
+ * An empty file is an advancement with nothing in it yet: only its own node is shown. It is taken as what the
+ * file has, so nothing is written until something is added. A file with something that is not JSON is left to
+ * the text editor.
  */
-function startEmpty() {
+function startEmpty(): boolean {
   const n = current();
-  if (!n || n.json || n.text.trim()) return;
-  mutate(() => { n.json = newAdvancement(undefined, t('advancement.newTitle'), defaultBackground(store.version.version, atLeast)); });
+  if (!n || n.json || n.text.trim()) return false;
+  n.json = {};
+  if (n.origin !== undefined) store.base.set(n.origin, textOf(n));
+  return true;
 }
 
 /** Unsaved changes from before VS Code was restarted come back, once. */
@@ -260,8 +261,10 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       load(m.nodes);
       store.current = m.focus ?? FOCUS_ID ?? m.nodes[0]?.id ?? '';
       const restored = restorePending();
-      startEmpty();
-      store.positions = loadedPositions(m.positions, store.nodes.get(store.current)?.json ?? undefined);
+      // A new advancement in an empty file is laid out anew: places kept for the file are of what it had before
+      // (or of changes that were not saved).
+      const made = startEmpty();
+      store.positions = made ? new Map() : loadedPositions(m.positions, store.nodes.get(store.current)?.json ?? undefined);
       const hadPositions = store.positions.size > 0;
       renderVersion();
       renderAll();

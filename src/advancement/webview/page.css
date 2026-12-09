@@ -434,3 +434,7 @@ dialog.bgdialog .bgpicker .sprites { height: min(420px, calc(100vh - 220px)); }
 
 /* The background of the tab of the advancement, tiled as in the game. */
 .canvas.tab { image-rendering: pixelated; }
+
+/* A field that is shown but not edited here (the ID of the advancement): a white veil and a disabled cursor. */
+.row.locked, .row.locked * { cursor: not-allowed; }
+.row.locked input { background-image: linear-gradient(rgba(255, 255, 255, .16), rgba(255, 255, 255, .16)); opacity: .75; }

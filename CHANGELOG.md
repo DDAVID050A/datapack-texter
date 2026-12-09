@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.5
+
+- The form of the advancement node is titled **Advancement** (with its ID beside it) instead of the title of its display. Its ID is shown faded with a disabled cursor and is no longer edited there: it is where the file is, so the file is renamed or moved to change it.
+- An empty advancement file opens with only the node of the advancement itself, as an advancement with nothing in it yet, instead of a display and a criterion that were not in the file. Nothing is written until something is added and saved.
+
 ## 1.5.4
 
 - An empty advancement file opens as a new advancement, the root of a tab (icon, title, tab background and a criterion), instead of saying it cannot be read: an unsaved change, which Ctrl+S writes and Ctrl+Z takes back. A file with something that is not JSON is still left to the text editor.

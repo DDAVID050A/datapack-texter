@@ -1242,7 +1242,7 @@
   "advancement.cycle": "ループになります",
   "advancement.general": "全般",
   "advancement.id": "ID",
-  "advancement.idTip": "namespace:path。ファイル名を変え、子の親も更新します。",
+  "advancement.idLocked": "ID はファイルの場所(名前空間:パス)です。変えるにはファイルの名前を変えるか移動してください。",
   "advancement.idTaken": "その ID は使われています",
   "advancement.idBad": "ID は namespace:path で、a-z 0-9 _ - . / のみ使えます",
   "advancement.parent": "親",

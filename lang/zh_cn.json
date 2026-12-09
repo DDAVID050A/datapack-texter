@@ -1242,7 +1242,7 @@
   "advancement.cycle": "这会形成循环",
   "advancement.general": "常规",
   "advancement.id": "ID",
-  "advancement.idTip": "namespace:path。会重命名文件并更新其子进度的父进度。",
+  "advancement.idLocked": "ID 是文件的位置(命名空间:路径)。要更改,请重命名或移动文件。",
   "advancement.idTaken": "该 ID 已被使用",
   "advancement.idBad": "ID 为 namespace:path,只能使用 a-z 0-9 _ - . /",
   "advancement.parent": "父进度",

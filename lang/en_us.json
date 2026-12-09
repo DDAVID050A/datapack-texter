@@ -1242,7 +1242,7 @@
   "advancement.cycle": "That would make a loop",
   "advancement.general": "General",
   "advancement.id": "ID",
-  "advancement.idTip": "namespace:path. Renames the file and updates the parent of its children.",
+  "advancement.idLocked": "The ID is where the file is (namespace:path). Rename or move the file to change it.",
   "advancement.idTaken": "That ID is taken",
   "advancement.idBad": "An ID is namespace:path, of a-z 0-9 _ - . / only",
   "advancement.parent": "Parent",

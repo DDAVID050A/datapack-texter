@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+
+- Opening the calculator of a `compute` line opens the command on that line, even when a calculator opened earlier on the same line number has followed its command to another line since (lines added above it).
+
 ## 1.6.0
 
 - EnchantER, the enchantment editor: enchantments of a datapack (JSON in an `enchantment` folder, 1.21 and later) are edited with the forms of the item component editor, made from vanilla-mcdoc for the version of the datapack. The **General** tab has the name, the items, the weight, the level, the anvil cost and the slots; the **Costs** tab the experience costs; the **Effects** tab a card for each effect component (with names in every language of the extension), and beside them the list of effects as the item component editor lists components: a click adds an effect, or one more of it, as an enchantment may have an effect more than once. New effects start with a simple type of the version (such as `run_function` or `add`). What the game would refuse is pointed out. The **Edit Enchantment** CodeLens (`datapackTexter.enchantments.codeLens`), the explorer's context menu and the button above the text editor open it.

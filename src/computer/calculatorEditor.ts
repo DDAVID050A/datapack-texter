@@ -107,6 +107,8 @@ class CalcDocument {
 export class CalculatorEditorProvider {
   private readonly docs = new Map<string, CalcDocument>();
   private readonly focusFor = new Map<string, Path>();
+  /** How many command calculators were opened, so that each has its own key. */
+  private opened = 0;
   private questions: Promise<void> = Promise.resolve();
   facts: { get(): Promise<Facts> } | undefined;
   /** Called right before the calculator opens/moves itself (lets the window-close watcher ignore it). */
@@ -137,15 +139,18 @@ export class CalculatorEditorProvider {
    * mode 'default' follows the `openIn` setting (new window unless changed).
    */
   async open(target: vscode.Uri, opts: { focusPath?: Path; mode?: 'default' | 'beside' | 'window'; column?: vscode.ViewColumn; restored?: vscode.WebviewPanel; pending?: Value; lineText?: string } = {}) {
-    const key = target.toString();
-    const existing = this.docs.get(key) ?? (opts.restored ? undefined : this.showing(target));
+    const isCommand = target.scheme === CMD_SCHEME;
+    // A command is found by the line it is on now: one opened on line 5 may be on line 8 since, and
+    // its address still says line 5 (keeps one calculator per command, whichever line it moved to).
+    const key = isCommand ? `${target.toString()}#${++this.opened}` : target.toString();
+    const existing = isCommand ? (opts.restored ? undefined : this.showing(target)) : this.docs.get(key);
     if (existing && !existing.closed) {
       opts.restored?.dispose();
       existing.panel.reveal(undefined, false);
       if (opts.focusPath) existing.panel.webview.postMessage({ type: 'focus', path: opts.focusPath });
       return;
     }
-    if (opts.focusPath) this.focusFor.set(key, opts.focusPath);
+    if (opts.focusPath) this.focusFor.set(target.toString(), opts.focusPath);
     this.beforeOpen?.();
     const mode = opts.mode ?? 'default';
     // A tab brought back after a restart stays where VS Code put it.

@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { lockActiveGroup } from '../groupLock.ts';
 import path from 'node:path';
 import { attachTabIcon } from '../tabIcons.ts';
 import { namespacedIds } from '../namespacedIds.ts';
@@ -198,7 +199,7 @@ export class CalculatorEditorProvider {
       this.maximizer.windowOpening(maximizeDelay());
       await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow').then(undefined, () => undefined);
       // lock the new window's group, as the text editor does, so it belongs to the calculator alone
-      await vscode.commands.executeCommand('workbench.action.lockEditorGroup').then(undefined, () => undefined);
+      await lockActiveGroup();
       this.maximizer.maximize(doc.title);
     }
   }

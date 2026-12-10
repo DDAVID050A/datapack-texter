@@ -1,5 +1,8 @@
 // Loads data, detects versions and analyses documents.
 import { setTexts, tr } from '../core/i18n.ts';
+import { joinNames, projectNames } from '../../projectLists.ts';
+import { withExtraRegistries } from '../../extraRegistries.ts';
+import type { ProjectIndex } from '../../text/projectIndex.ts';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -30,11 +33,13 @@ export class Workbench {
 	readonly onDidChange: vscode.Event<void>;
 	private changed = new vscode.EventEmitter<void>();
 
-	constructor(readonly ctx: vscode.ExtensionContext) {
+	constructor(readonly ctx: vscode.ExtensionContext, private readonly project?: ProjectIndex) {
 		// The language of Datapack TextER (`datapackTexter.language`), with its texts from lang/.
 		useLanguage();
 		const load = (n: string) => JSON.parse(fs.readFileSync(path.join(ctx.extensionPath, 'data', 'item', `${n}.json`), 'utf8'));
 		this.raw = { schema: load('schema'), registries: load('registries'), items: load('items'), blocks: load('blocks') };
+		// Biomes, structures, types of conditions, … that the item data has not.
+		try { this.raw.registries.reg = withExtraRegistries(this.raw.registries.reg, JSON.parse(fs.readFileSync(path.join(ctx.extensionPath, 'data', 'enchantment', 'registries.json'), 'utf8')).reg); } catch { /* without them */ }
 		this.onDidChange = this.changed.event;
 		ctx.subscriptions.push(this.changed);
 
@@ -47,6 +52,8 @@ export class Workbench {
 		files.onDidCreate(rescan); files.onDidDelete(rescan);
 		ctx.subscriptions.push(meta, files, { dispose: () => clearTimeout(timer) }, vscode.workspace.onDidChangeConfiguration((e) => { if (affectsItems(e)) this.refresh(); }),
 			onDidChangeLanguage(() => { useLanguage(); this.refresh(); }));
+		// Names in the functions (scoreboards, storages, …) are suggested too.
+		if (project) ctx.subscriptions.push(project.onDidChange(rescan));
 		void this.scan();
 	}
 
@@ -172,7 +179,8 @@ export class Workbench {
 				else add(prefix + (LEGACY_FOLDERS[folder] ?? folder), ns, rest);
 			}
 		} catch { /* no workspace */ }
-		this.workspaceIds = Object.fromEntries(Object.entries(ids).map(([k, v]) => [k, [...v].sort()]));
+		const names = this.project ? await projectNames(this.project).catch(() => ({})) : {};
+		this.workspaceIds = joinNames(Object.fromEntries(Object.entries(ids).map(([k, v]) => [k, [...v].sort()])), names);
 		for (const e of this.engines.values()) e.data.workspace = this.workspaceIds;
 		this.refresh();
 	}

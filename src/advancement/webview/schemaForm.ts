@@ -119,7 +119,10 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
       const rows = keys.map(k => fieldRow(ctx, [...path, k], bare(k), valueFor(k), docOf(k), true));
       const add = (k: string) => { if (k && !has(k)) ctx.set([...path, k], defaultOf(valueFor(k), ctx.version), true); };
       // The usual keys as chips, as the fields of a struct are.
-      const chips = addChips((r.chips ?? []).filter(k => !has(k)).map(k => ({ key: bare(k), add: () => add(k), doc: docOf(k) })));
+      // Names of the project (scoreboard objectives, …) are not IDs: no minecraft: before them, and a few are chips.
+      const names = r.keyRegistry?.startsWith('%') ?? false;
+      const projectChips = names ? (ctx.registries[r.keyRegistry!] ?? []).slice(0, 40) : [];
+      const chips = addChips([...(r.chips ?? []), ...projectChips].filter(k => !has(k)).map(k => ({ key: names ? k : bare(k), add: () => add(k), doc: docOf(k) })));
       // Others by name; with chips for all of them, nothing else is needed.
       const all = r.keyOptions ?? (r.keyRegistry ? ctx.registries[r.keyRegistry] ?? [] : []);
       const more = r.chips && r.keyOptions && r.keyOptions.every(k => r.chips!.includes(k)) ? null : (() => {
@@ -128,7 +131,7 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
         const go = () => {
           const k = input.value.trim();
           if (!k) return;
-          add(r.keyRegistry && !k.includes(':') ? 'minecraft:' + k : k);
+          add(r.keyRegistry && !names && !k.includes(':') ? 'minecraft:' + k : k);
         };
         input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
         // Picking from the list adds at once.
@@ -201,7 +204,7 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
         return select;
       }
       const input = h('input', { type: 'text', class: 'sf-input mono', value: typeof value === 'string' ? value : value === undefined ? '' : JSON.stringify(value), spellcheck: 'false',
-        list: r.registry ? datalist(r.registry, ctx.registries[r.registry] ?? []) : undefined, placeholder: r.placeholder ?? (r.registry ? 'minecraft:…' : '') });
+        list: r.registry ? datalist(r.registry, ctx.registries[r.registry] ?? []) : undefined, placeholder: r.placeholder ?? (r.registry && !r.registry.startsWith('%') ? 'minecraft:…' : '') });
       input.addEventListener('input', () => ctx.set(path, input.value.trim(), false));
       return input;
     }

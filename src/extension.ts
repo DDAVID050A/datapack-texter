@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { initLanguage } from './lang.ts';
 import { initTabIcons } from './tabIcons.ts';
+import { initGroupLocks } from './groupLock.ts';
 import { registerCalculator } from './computer/feature.ts';
 import { registerItemComponents } from './item/ext/feature.ts';
 import { registerRecipes } from './recipe/feature.ts';
@@ -13,6 +14,7 @@ import { ProjectIndex } from './text/projectIndex.ts';
 export function activate(context: vscode.ExtensionContext) {
   initLanguage(context.extensionUri);
   initTabIcons(context);
+  initGroupLocks(context);
   // One of each for the text editor, the calculator, the item component editor and the recipe editor.
   const shared = { maximizer: new Maximizer(), project: new ProjectIndex() };
   context.subscriptions.push(shared.maximizer, shared.project);

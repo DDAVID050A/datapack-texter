@@ -32,6 +32,9 @@ const active = (version: string, x: { s?: string; u?: string }) => inVersion(ver
 
 /** The registry an `id` attribute names, as data/registries.json calls it. */
 function registryOf(at?: Record<string, any>): string | undefined {
+  // Names the project uses (scoreboard objectives, teams, …), listed under %attribute.
+  const name = ['objective', 'team', 'tag', 'score_holder', 'nbt_path', 'translation_key', 'item_slots', 'entity'].find(a => at?.[a] !== undefined);
+  if (name) return '%' + name;
   const id = at?.id;
   if (typeof id === 'string') return id;
   if (id && typeof id === 'object' && typeof id.registry === 'string') return id.registry;
@@ -146,7 +149,7 @@ function structOf(node: MNode, params: Params, depth: number, ctx: Context, vers
       const own = target?.node.k === 'struct' ? fieldsOf(target.node, target.params, depth + 1, ctx, version).fields : [];
       return { id, fields: [...common, ...own] };
     });
-    return { k: 'dispatch', key: by.key, cases, prefer: ctx.prefer };
+    return { k: 'dispatch', key: by.key, registry: by.registry, cases, prefer: ctx.prefer };
   }
   // Only keys of a kind, such as the levels of enchantments: a map.
   if (!fields.length && dyn) {
@@ -234,7 +237,8 @@ function labelOf(kind: string, s: S, version: string): Text {
   let r = s;
   for (let i = 0; i < 8 && r.k === 'lazy'; i++) r = r.get(version);
   if (kind === 'string' && r.k === 'string' && r.registry === 'predicate') return L('advancement.predicateID');
-  if (kind === 'object' && r.k === 'dispatch' && (r.key === 'type' || r.key === 'condition')) return L('advancement.condition');
+  // Only loot conditions are conditions; providers of numbers and the like are objects told apart by their type.
+  if (kind === 'object' && r.k === 'dispatch' && (r.key === 'condition' || r.registry === 'minecraft:loot_condition')) return L('advancement.condition');
   if (kind === 'object' && r.k === 'map' && r.keyOptions?.length) return L('advancement.entityConditions');
   if (kind === 'object' && r.k === 'struct' && r.fields.some(f => f.key === 'type_specific')) return L('advancement.entityConditions');
   if (kind === 'array' && r.k === 'list') {

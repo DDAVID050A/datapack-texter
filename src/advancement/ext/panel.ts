@@ -3,6 +3,9 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
+import { lockActiveGroup } from '../../groupLock.ts';
+import { joinNames, packFileIds, projectNames } from '../../projectLists.ts';
+import type { ProjectIndex } from '../../text/projectIndex.ts';
 import type { Change, FromPage, ToPage } from '../core/protocol.ts';
 import type { Point } from '../core/model.ts';
 import { advancementFolder } from '../core/versions.ts';
@@ -73,6 +76,8 @@ export class GraphPanel {
 
   /** Maximizes the windows the editors open in; set by the extension. */
   static maximizer?: Maximizer;
+  /** What the datapacks name (scoreboards, storages, …), as TextER suggests it. */
+  static project?: ProjectIndex;
 
   /** One editor per advancement file (or per pack when opened without one). */
   private static keyOf(root: string, focus?: string) {
@@ -103,7 +108,7 @@ export class GraphPanel {
     GraphPanel.maximizer?.windowOpening(maximizeDelay());
     await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow').then(undefined, () => undefined);
     // The window belongs to the editors, as that of the text component editor does.
-    await vscode.commands.executeCommand('workbench.action.lockEditorGroup').then(undefined, () => undefined);
+    await lockActiveGroup();
     GraphPanel.maximizer?.maximize(panel.title);
   }
 
@@ -129,6 +134,8 @@ export class GraphPanel {
         void this.verify([...this.files.keys()]);
       }),
       panel.onDidDispose(() => this.dispose()),
+      // New names in the functions: the forms suggest them.
+      ...(GraphPanel.project ? [GraphPanel.project.onDidChange(() => { if (this.ready) void this.names().then(names => this.post({ type: 'names', names })); })] : []),
       onDidChangeLanguage(() => { this.post({ type: 'texts', texts: textsFor('advancement.') }); this.updateTitle(); }),
       vscode.workspace.onDidChangeConfiguration(e => {
         if (e.affectsConfiguration('datapackTexter.spriteLimit')) this.post({ type: 'spriteLimit', limit: spriteLimit() });
@@ -174,12 +181,20 @@ export class GraphPanel {
     this.panel.title = (this.dirty ? '● ' : '') + (this.focus ?? path.basename(this.root)) + ' - ' + t('advancement.tabTitle');
   }
 
+  /** The names of the project, none when they cannot be read. */
+  private async names(): Promise<Record<string, string[]>> {
+    const [names, files] = await Promise.all([GraphPanel.project ? projectNames(GraphPanel.project).catch(() => ({})) : {}, packFileIds()]);
+    // Tags of the pack are written with # here, as the game's are.
+    const own = Object.fromEntries(Object.entries(files).map(([k, ids]) => [k, k.startsWith('tag/') ? ids.map(id => '#' + id) : ids]));
+    return joinNames(own, names);
+  }
+
   private async init() {
     const info = versionInfo(this.root);
     const scan = await scanAdvancements(this.root, indentSetting());
     this.files = scan.files;
     const ids = await packIds(this.root);
-    const registries = { ...mergeIds(registriesFor(this.context.extensionPath, info.version), ids), ...await vanillaLists(info.version) };
+    const registries = joinNames({ ...mergeIds(registriesFor(this.context.extensionPath, info.version), ids), ...await vanillaLists(info.version) }, await this.names());
     this.post({
       type: 'init',
       packName: path.basename(this.root),
@@ -198,7 +213,7 @@ export class GraphPanel {
   private sendVersion() {
     if (!this.ready) return;
     const info = versionInfo(this.root);
-    void Promise.all([packIds(this.root), vanillaLists(info.version)]).then(([ids, vanilla]) => this.post({ type: 'version', version: info, registries: { ...mergeIds(registriesFor(this.context.extensionPath, info.version), ids), ...vanilla } }));
+    void Promise.all([packIds(this.root), vanillaLists(info.version), this.names()]).then(([ids, vanilla, names]) => this.post({ type: 'version', version: info, registries: joinNames({ ...mergeIds(registriesFor(this.context.extensionPath, info.version), ids), ...vanilla }, names) }));
   }
 
   private async receive(m: FromPage) {

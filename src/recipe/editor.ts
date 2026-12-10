@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { lockActiveGroup } from '../groupLock.ts';
 import { randomBytes } from 'node:crypto';
 import { editorColumn } from '../editorTabs.ts';
 import { htmlLang, language, t, textsFor } from '../lang.ts';
@@ -129,7 +130,7 @@ export class RecipeEditorProvider {
       this.maximizer.windowOpening(maximizeDelay());
       await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow').then(undefined, () => undefined);
       // The window belongs to the editors, as that of the text component editor does.
-      await vscode.commands.executeCommand('workbench.action.lockEditorGroup').then(undefined, () => undefined);
+      await lockActiveGroup();
       this.maximizer.maximize(doc.title);
     }
   }

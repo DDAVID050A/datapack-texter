@@ -118,3 +118,13 @@ test('conditions and other types of the enchantment have their entries, and a ne
   for (const k of ['equipment', 'flags', 'location', 'effects']) assert.ok(keys.includes('minecraft:' + k), k);
   assert.ok(keys.length <= 40, 'shown as chips: ' + keys.length);
 });
+
+test('names of the project are suggested where the game takes them, and an empty one is said', () => {
+  engine.data.workspace = { '%objective': ['kills'], storage: ['dda:data'] };
+  assert.deepEqual(engine.suggestIds({ objective: {} }), ['kills']);
+  assert.ok(engine.suggestIds({ id: { registry: 'storage' } }).includes('dda:data'));
+  const objective = { n: { k: 'str', at: { objective: {} } }, e: {} };
+  assert.deepEqual(engine.validate(objective as never, '' as never).map((i) => i.code), ['empty']);
+  assert.deepEqual(engine.validate(objective as never, 'kills' as never), []);
+  engine.data.workspace = {};
+});

@@ -5,6 +5,10 @@
  * closed with unsaved changes, and those changes back after a restart.
  */
 import * as vscode from 'vscode';
+import { lockActiveGroup } from '../groupLock.ts';
+import { withExtraRegistries } from '../extraRegistries.ts';
+import { joinNames, packFileIds, projectNames } from '../projectLists.ts';
+import type { ProjectIndex } from '../text/projectIndex.ts';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -36,10 +40,7 @@ export function enchantmentId(file: string): string {
  * mcmeta), under the names the schema uses too, and those of types that are only known as dispatches.
  */
 export function addEnchantmentRegistries(raw: RawData, extra: RawData['registries']['reg']) {
-  raw.registries.reg = { ...extra, ...raw.registries.reg };
-  // Older names of the same registries.
-  const alias: Record<string, string> = { biome: 'worldgen/biome', weighed_sound_event: 'sound_event' };
-  for (const [name, same] of Object.entries(alias)) if (!raw.registries.reg[name] && raw.registries.reg[same]) raw.registries.reg[name] = raw.registries.reg[same];
+  raw.registries.reg = withExtraRegistries(raw.registries.reg, extra);
   // mcmeta lists number providers in old versions only: the schema knows them in all.
   delete raw.registries.reg.loot_number_provider_type;
   addDispatchRegistries(raw);
@@ -108,10 +109,12 @@ export class EnchantmentEditor {
   private questions: Promise<void> = Promise.resolve();
   private raw?: RawData;
 
-  constructor(private readonly ctx: vscode.ExtensionContext, private readonly maximizer: Maximizer) {
+  constructor(private readonly ctx: vscode.ExtensionContext, private readonly maximizer: Maximizer, private readonly project: ProjectIndex) {
     const watcher = vscode.workspace.createFileSystemWatcher('**/enchantment/**/*.json');
     ctx.subscriptions.push(
       watcher,
+      // New names in the functions, new files: the forms suggest them.
+      project.onDidChange(() => { this.names = undefined; for (const d of this.docs.values()) if (!d.closed) void this.sendNames(d); }),
       watcher.onDidChange((u) => void this.fileChanged(u)),
       watcher.onDidCreate((u) => void this.fileChanged(u)),
       watcher.onDidDelete((u) => void this.fileChanged(u)),
@@ -172,7 +175,7 @@ export class EnchantmentEditor {
     } else if (newWindow) {
       this.maximizer.windowOpening(maximizeDelay());
       await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow').then(undefined, () => undefined);
-      await vscode.commands.executeCommand('workbench.action.lockEditorGroup').then(undefined, () => undefined);
+      await lockActiveGroup();
       this.maximizer.maximize(doc.title);
     }
   }
@@ -202,6 +205,7 @@ export class EnchantmentEditor {
     switch (m.type) {
       case 'ready':
         this.post(doc, { type: 'init', uri: doc.uri.toString(), texts: { ...textsFor('enchant.'), own: { ...textsFor('component.').own, ...textsFor('enchant.').own }, english: { ...textsFor('component.').english, ...textsFor('enchant.').english } }, raw: this.data(), namespacedIds: namespacedIds(), pending: doc.dirty ? doc.pending : undefined, conflict: doc.conflict, ...doc.file });
+        void this.sendNames(doc);
         break;
       case 'dirty':
         if (m.dirty && !doc.dirty) doc.base = doc.file.text;
@@ -227,6 +231,14 @@ export class EnchantmentEditor {
         break;
       }
     }
+  }
+
+  private names?: Promise<Record<string, string[]>>;
+  /** What the project names, for the forms to suggest: once for every page, until it changes. */
+  private async sendNames(doc: EnchantmentDocument) {
+    this.names ??= Promise.all([projectNames(this.project), packFileIds()]).then(([a, b]) => joinNames(b, a));
+    const names = await this.names.catch(() => ({}));
+    if (!doc.closed) this.post(doc, { type: 'names', names });
   }
 
   /** The file changed on disk or in a text editor: the page follows it, unless it has unsaved changes. */

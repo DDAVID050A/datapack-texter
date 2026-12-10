@@ -98,9 +98,23 @@ const used = new Set();
 	if (!n || typeof n !== 'object') return;
 	if (Array.isArray(n)) return n.forEach(collect);
 	const r = n.at?.id && n.at.id !== true ? n.at.id.registry : undefined;
-	if (r) used.add(r.replace(/^tag\//, ''));
+	if (r) { const b = r.replace(/^tag\//, ''); used.add(b); used.add('tag/' + b); }
 	for (const v of Object.values(n)) collect(v);
 })([keepDefs, keepDisp]);
+// The advancement and item component editors take these lists too: what their definitions use counts as well.
+for (const other of ['advancement', 'item']) {
+  const f = path.join(root, 'data', other, 'schema.json');
+  if (fs.existsSync(f)) {
+    const sch = JSON.parse(fs.readFileSync(f, 'utf8'));
+    (function collect(n) {
+      if (!n || typeof n !== 'object') return;
+      if (Array.isArray(n)) return n.forEach(collect);
+      const r = n.at?.id && n.at.id !== true ? (typeof n.at.id === 'string' ? n.at.id : n.at.id.registry) : undefined;
+      if (r) { const b = r.replace(/^tag\//, ''); used.add(b); used.add('tag/' + b); }
+      for (const v of Object.values(n)) collect(v);
+    })(sch);
+  }
+}
 const versions = itemRegistries.versions;
 const metas = versions.map((v) => {
 	const f = path.join(metaDir, v.tag, 'registries.json');
@@ -138,4 +152,4 @@ for (const name of [...used].sort()) {
 }
 const r2 = JSON.stringify({ reg });
 fs.writeFileSync(path.join(out, 'registries.json'), r2);
-console.log('registries.json', (r2.length / 1024).toFixed(0) + ' KiB', Object.keys(reg).length, 'registries; not in mcmeta:', absent.join(' '));
+console.log('registries.json', (r2.length / 1024).toFixed(0) + ' KiB', Object.keys(reg).length, 'registries; not in mcmeta:', absent.filter((a) => !a.startsWith('tag/')).join(' '));

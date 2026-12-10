@@ -22,7 +22,7 @@ const applyOps = (c: Obj, ops: FixOp[]) => ops.reduce((o, op) => set(o, op.path,
 
 /** The item component editor, which came from Item ComponentER. */
 export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Shared) {
-	const wb = new Workbench(ctx);
+	const wb = new Workbench(ctx, shared.project);
 	EditorPanel.maximizer = shared.maximizer;
 	setNamespacedIds(namespacedIds());
 	// Resource packs, the game folder or the language may have changed.

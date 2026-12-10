@@ -54,9 +54,12 @@ function engineVersion(): string {
   const want = compareVersions(file.version, FIRST) < 0 ? FIRST : file.version;
   return known.filter((v) => compareVersions(v, want) <= 0).at(-1) ?? known.at(-1)!;
 }
+/** What the project names (scoreboards, storages, functions, its files), for the forms to suggest. */
+let names: Record<string, string[]> = {};
 function getEngine(): Engine {
   const v = engineVersion();
   if (engine?.data.version !== v) engine = new Engine(new GameData(raw, v));
+  engine.data.workspace = names;
   return engine;
 }
 /** The enchantment as the version reads it. */
@@ -391,8 +394,26 @@ function fromFile(next: FileState): Obj {
 }
 
 window.addEventListener('message', ({ data }: MessageEvent<ToPage>) => {
+  try {
+    receive(data);
+  } catch (e) {
+    // Said on the page, not a blank page: the tab can be closed and opened again.
+    console.error(e);
+    body.replaceChildren(h('div', { class: 'empty' }, tr('enchant.drawError', e instanceof Error ? e.message : String(e))));
+  }
+});
+
+/** Whether the enchantment came: until then the page asks for it again (a message may be lost while the tab moves to its window). */
+let started = false;
+
+function receive(data: ToPage) {
   switch (data.type) {
+    case 'names':
+      names = data.names;
+      if (engine) engine.data.workspace = names;
+      break;
     case 'init': {
+      started = true;
       setTexts(data.texts.lang as never, data.texts.own, data.texts.english);
       document.documentElement.lang = data.texts.lang.split('_')[0];
       setNamespacedIds(data.namespacedIds);
@@ -436,7 +457,7 @@ window.addEventListener('message', ({ data }: MessageEvent<ToPage>) => {
       renderTop();
       break;
   }
-});
+}
 
 document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
@@ -448,3 +469,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 send({ type: 'ready' });
+{
+  let tries = 0;
+  const again = setInterval(() => { if (started || ++tries > 20) clearInterval(again); else send({ type: 'ready' }); }, 1500);
+}

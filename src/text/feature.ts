@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { lockActiveGroup } from '../groupLock.ts';
 import { definitionsFor, onDidChangeVersion, setVersion, versionFor } from './definitions.ts';
 import { componentAt, detect, fileKind, type Found } from './detect.ts';
 import { maximizeDelay, type Maximizer } from './maximize.ts';
@@ -234,7 +235,7 @@ class TextFeature implements vscode.Disposable {
       this.maximizer.windowOpening(maximizeDelay());
       await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
       // Keeps files opened meanwhile in the main window.
-      await vscode.commands.executeCommand('workbench.action.lockEditorGroup');
+      await lockActiveGroup();
       this.maximizer.maximize(panel.title);
     } else {
       await vscode.commands.executeCommand('workbench.action.moveEditorToRightGroup');

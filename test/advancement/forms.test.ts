@@ -12,7 +12,7 @@ import { newCriterion, triggerConditions, triggerIds } from '../../src/advanceme
 import { validateAdvancement, validateConditions } from '../../src/advancement/core/validate.ts';
 import { TRIGGERS, fieldsFor, triggerFor, triggersFor } from '../../src/advancement/core/triggers.ts';
 import { VERSIONS } from '../../src/advancement/core/versions.ts';
-import { setTexts, tr } from '../../src/advancement/core/texts.ts';
+import { L, setTexts, tr } from '../../src/advancement/core/texts.ts';
 import englishTexts from '../../lang/en_us.json';
 
 // Problems are written in English, as the tests read them.
@@ -63,6 +63,9 @@ function variants(s: S, version: string, depth: number): Json[] {
 
 const VERSIONS_TO_CHECK = VERSIONS;
 
+/** Every issue but the empty values that a new form leaves to fill in. */
+const notEmpty = (i: { message: unknown }) => !(typeof i.message === 'object' && i.message !== null && (i.message as { key?: string }).key === 'advancement.issue.empty');
+
 test('every form of every trigger makes what the game takes', () => {
   const failures: string[] = [];
   let checked = 0;
@@ -72,7 +75,8 @@ test('every form of every trigger makes what the game takes', () => {
       assert.ok(s, `${version} ${id}: no conditions form`);
       for (const v of variants(s!, version, 3)) {
         checked++;
-        const issues = validateConditions(id, v, version);
+        // A new form has its IDs and names still to fill in: said, but nothing else may be wrong.
+        const issues = validateConditions(id, v, version).filter(notEmpty);
         if (issues.length) failures.push(`${version} ${id} ${JSON.stringify(v).slice(0, 160)} → ${issues.slice(0, 2).map(i => `${i.path}: ${tr(i.message)}`).join('; ')}`);
       }
     }
@@ -115,7 +119,7 @@ test('the list of triggers and their required conditions match the definitions',
 test('a new criterion of every trigger is valid as it is', () => {
   for (const version of VERSIONS) for (const id of triggerIds(version)) {
     const c = newCriterion(id, version);
-    assert.deepEqual(validateConditions(id, c.conditions, version), [], `${version} ${id} ${JSON.stringify(c)}`);
+    assert.deepEqual(validateConditions(id, c.conditions, version).filter(notEmpty), [], `${version} ${id} ${JSON.stringify(c)}`);
   }
   assert.deepEqual(newCriterion('minecraft:recipe_unlocked', '26.3'), { trigger: 'minecraft:recipe_unlocked', conditions: { recipes: '' } });
   assert.deepEqual(newCriterion('minecraft:tick', '26.3'), { trigger: 'minecraft:tick' });
@@ -149,4 +153,9 @@ test('terms of all_of and any_of start as a list and take several conditions', (
     const two = { player: version === '1.21.4' ? [{ condition: 'minecraft:all_of', terms: [terms[0], terms[0]] }] : { type: 'minecraft:all_of', terms: [terms[0], { [key]: 'minecraft:random_chance', chance: 0.5 }, 'example:my_predicate'] } };
     assert.deepEqual(validateConditions('using_item', two, version), [], version);
   }
+});
+
+test('an empty ID is said', () => {
+  const issues = validateConditions('allay_drop_item_on_block', { player: { type: 'minecraft:random_chance_with_enchanted_bonus', unenchanted_chance: 0, enchanted_chance: 0, enchantment: '' } } as never, '26.4');
+  assert.ok(issues.some((i) => tr(i.message) === tr(L('advancement.issue.empty'))), issues.map((i) => i.path + ': ' + tr(i.message)).join('; '));
 });

@@ -47,6 +47,8 @@ export type ToPage =
   /** Pictures of tab backgrounds from the installed game, by value; null where there is none. */
   | { type: 'backgroundImages'; images: Record<string, { uri: string; animated: boolean } | null> }
   | { type: 'spriteLimit'; limit: number }
+  /** What the datapacks name (scoreboards, storages, …), joined to the registries. */
+  | { type: 'names'; names: Registries }
   /** The background of the root of a minecraft: advancement of the game; null when there is none. */
   | { type: 'vanillaRoot'; id: string; background: string | null }
   | { type: 'texts'; texts: { lang: string; own: Record<string, string>; english: Record<string, string> } };

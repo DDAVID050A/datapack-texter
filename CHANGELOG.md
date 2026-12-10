@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.2
+
+- The enchantment editor no longer stays blank when the enchantment does not reach its page (as when it opens in a window of its own): the page asks for it again; and an error while drawing it is said on the page.
+- The editor group that an editor of Datapack TextER locks in its own window is unlocked again when none of its editors is left there (only files), instead of staying locked.
+- The advancement editor suggests the IDs of every registry of the game its forms use, not only a chosen few: biomes, structures, fluids, the types of conditions and providers, … and the tags of the game (biome and structure tags, …); all three editors take the same lists.
+- Inventory slots (`container.0`, `weapon.mainhand`, …), translation keys of the pack and entity selectors are suggested where those are written.
+- The advancement, enchantment and item component editors suggest what the datapacks of the workspace name, as the text component editor does: scoreboard objectives (the keys of `scores` are chips), teams, tags, score holders, storages and their paths, functions; the enchantment editor also the IDs of the pack's files (predicates, loot tables, …).
+- An ID or a name left empty (the `storage` and `path` of a storage provider, the objective of a score) is warned as empty, in all three editors.
+- In the advancement editor, a provider of numbers told apart by its `type` (abs, score, storage, …) is an **Object** (객체), not a condition; only loot conditions are called conditions. The NBT path of a storage has no `minecraft:` placeholder.
+
 ## 1.6.1
 
 - Opening the calculator of a `compute` line opens the command on that line, even when a calculator opened earlier on the same line number has followed its command to another line since (lines added above it).

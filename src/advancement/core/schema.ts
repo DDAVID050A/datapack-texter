@@ -31,7 +31,7 @@ export type S =
   /** One of several forms; the one in use is told by `test`. */
   | { k: 'choice'; options: Choice[] }
   /** A struct whose fields depend on its `type`. */
-  | { k: 'dispatch'; key: string; cases: { id: string; fields: F[] }[]; /** The case a new value takes. */ prefer?: string }
+  | { k: 'dispatch'; key: string; /** The dispatcher, as minecraft:loot_condition. */ registry?: string; cases: { id: string; fields: F[] }[]; /** The case a new value takes. */ prefer?: string }
   | { k: 'json'; placeholder?: string }
   /** Made when needed: for recursion and for what differs by version. */
   | { k: 'lazy'; get: (version: string) => S };

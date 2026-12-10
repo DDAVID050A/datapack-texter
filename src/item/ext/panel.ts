@@ -1,6 +1,7 @@
 // The visual editor: a webview bound to an item in a document, or to a new item.
 import { language, tr } from '../core/i18n.ts';
 import * as vscode from 'vscode';
+import { lockActiveGroup } from '../../groupLock.ts';
 import type { ToExtension, ToWebview, ItemState } from '../webview/protocol.ts';
 import { targetAt, writeComponents, writeItem, type Target } from '../core/locate.ts';
 import { equal, get, isObj, items as listOf, num, type Obj } from '../core/value.ts';
@@ -74,7 +75,7 @@ export class EditorPanel {
 			EditorPanel.maximizer?.windowOpening(maximizeDelay());
 			await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
 			// The window belongs to the editors, as that of the text component editor does.
-			await vscode.commands.executeCommand('workbench.action.lockEditorGroup').then(undefined, () => undefined);
+			await lockActiveGroup();
 			EditorPanel.maximizer?.maximize(panel.panel.title);
 		} finally {
 			panel.load();

@@ -6,25 +6,29 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { compareVersions } from '../core/versions.ts';
 import type { Registries } from '../core/protocol.ts';
+import { withExtraRegistries } from '../../extraRegistries.ts';
 
 interface File {
   versions: { id: string }[];
   reg: Record<string, { v: string; g: Record<string, string> }>;
 }
 
-const WANTED = ['data_component_type', 'trim_material', 'trim_pattern', 'banner_pattern', 'instrument', 'jukebox_song', 'attribute', 'sound_event', 'item', 'block', 'dimension', 'entity_type', 'loot_table', 'potion', 'mob_effect', 'enchantment', 'damage_type', 'tag/item', 'tag/block', 'tag/entity_type'];
 let file: File | undefined;
 const cache = new Map<string, Registries>();
 
 export function registriesFor(extensionPath: string, version: string): Registries {
   const known = cache.get(version);
   if (known) return known;
-  file ??= JSON.parse(fs.readFileSync(path.join(extensionPath, 'data', 'item', 'registries.json'), 'utf8')) as File;
+  if (!file) {
+    file = JSON.parse(fs.readFileSync(path.join(extensionPath, 'data', 'item', 'registries.json'), 'utf8')) as File;
+    // Every registry the forms may ask for: biomes, structures, types of conditions, … as well.
+    try { file.reg = withExtraRegistries(file.reg, JSON.parse(fs.readFileSync(path.join(extensionPath, 'data', 'enchantment', 'registries.json'), 'utf8')).reg); } catch { /* without them */ }
+  }
   // The newest listed version that is not newer than the one asked for.
   let index = 0;
   file.versions.forEach((v, i) => { if (compareVersions(v.id, version) <= 0) index = i; });
   const out: Registries = {};
-  for (const name of WANTED) {
+  for (const name of Object.keys(file.reg)) {
     const reg = file.reg[name];
     if (!reg) continue;
     const ids: string[] = [];

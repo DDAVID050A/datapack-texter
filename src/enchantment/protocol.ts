@@ -23,7 +23,9 @@ export type ToPage =
   | ({ type: 'init'; uri: string; texts: { lang: string; own: Record<string, string>; english: Record<string, string> }; raw: RawData; namespacedIds: boolean; pending?: unknown; conflict: boolean } & FileState)
   | ({ type: 'update'; conflict: boolean } & FileState)
   | ({ type: 'saved' } & FileState)
-  | { type: 'saveFailed' };
+  | { type: 'saveFailed' }
+  /** What the datapacks of the workspace name (see projectLists.ts), for the forms to suggest. */
+  | { type: 'names'; names: Record<string, string[]> };
 
 export type ToExtension =
   | { type: 'ready' }

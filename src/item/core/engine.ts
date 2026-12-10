@@ -418,6 +418,8 @@ export class Engine {
 		else if (!inRange(n, range)) bad('range', tr('component.allowedRangeCurrently', rangeText(range!), n), [{ title: tr('component.changeToValue', clampTo(n, range!, isIntType(t))), ops: [{ path, value: clampTo(n, range!, isIntType(t)) }] }]);
 	}
 	private checkString(at: Record<string, any>, s: string, path: Path, bad: (code: string, m: string, f?: Fix[], sev?: Severity) => void) {
+		// An ID or a name the game looks up, left empty.
+		if (s === '' && ((at.id && (at.id === true || at.id.empty !== 'allowed')) || nameAttribute(at) || at.entity)) return bad('empty', tr('component.emptyValue'), undefined, 'warning');
 		if (at.id) {
 			const o = at.id === true ? {} : at.id;
 			if (s === '' && o.empty === 'allowed') return;
@@ -521,6 +523,9 @@ export class Engine {
 	}
 	/** Suggested ids for an `id` attribute. */
 	suggestIds(at: Record<string, any>): string[] {
+		// Names the project uses (scoreboard objectives, teams, …), as the text component editor suggests them.
+		const name = nameAttribute(at);
+		if (name) return this.data.workspace['%' + name] ?? [];
 		if (!at.id) return [];
 		const o = at.id === true ? {} : at.id;
 		if (!o.registry) return [];
@@ -530,6 +535,12 @@ export class Engine {
 		const tags = o.tags ? this.data.ids(`tag/${o.registry}`).map((t) => '#' + t) : [];
 		return [...plainIds, ...tags].map((x) => (o.prefix ?? '') + x);
 	}
+}
+
+/** The attribute of a string that names something of the project (`#[objective] string`), if any. */
+export function nameAttribute(at: Record<string, any> | undefined): string | undefined {
+	if (!at) return undefined;
+	return ['objective', 'team', 'tag', 'score_holder', 'nbt_path', 'translation_key', 'item_slots', 'entity'].find((a) => at[a] !== undefined);
 }
 
 const PREFERRED: Record<string, string> = {

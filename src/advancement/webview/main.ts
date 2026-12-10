@@ -324,6 +324,10 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
     }
     case 'focus':
       break;
+    case 'names':
+      // Suggested from the next drawing of a field on; nothing typed is lost.
+      for (const [k, v] of Object.entries(m.names)) store.registries[k] = [...new Set([...(store.registries[k] ?? []), ...v])].sort();
+      break;
     case 'version':
       store.version = m.version;
       store.registries = m.registries;

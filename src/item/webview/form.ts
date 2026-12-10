@@ -2,7 +2,7 @@
 import { tr } from '../core/i18n.ts';
 import { typeText } from '../core/assist.ts';
 import { full, short, written } from '../core/data.ts';
-import { rangeText, type Engine, type Ref, type Resolved } from '../core/engine.ts';
+import { nameAttribute, rangeText, type Engine, type Ref, type Resolved } from '../core/engine.ts';
 import { info } from '../core/info.ts';
 import { isObj, isOpaque, items, num, parse, suffix, toJson, toSnbt, type Obj, type Path, type Val } from '../core/value.ts';
 import { combo, h, rich } from './dom.ts';
@@ -154,6 +154,12 @@ function stringInput(host: FormHost, ref: Ref, path: Path, value: Val | undefine
 		const isComponent = r.attrs.id.registry === 'data_component_type';
 		return combo(v, () => host.engine.suggestIds(r.attrs).map((x) => ({ value: x, hint: isComponent ? info(short(x))?.name : undefined })), {
 			'data-path': id(path), placeholder: r.attrs.id.tags === 'required' ? tr('component.namespaceTag') : tr('component.namespaceName'), onvalue: (x: string) => host.set(path, x, true),
+		});
+	}
+	// A name the project uses: what it has, to choose from or to type.
+	if (nameAttribute(r.attrs)) {
+		return combo(v, () => host.engine.suggestIds(r.attrs).map((x) => ({ value: x })), {
+			'data-path': id(path), onvalue: (x: string) => host.set(path, x, false),
 		});
 	}
 	const c = r.attrs.color;

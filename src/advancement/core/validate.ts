@@ -71,7 +71,11 @@ class Checker {
         this.issues.push(...best!);
         return;
       }
-      case 'str': if (typeof value !== 'string') this.add(path, L('advancement.issue.string')); return;
+      case 'str':
+        if (typeof value !== 'string') this.add(path, L('advancement.issue.string'));
+        // An ID or a name the game looks up, left empty.
+        else if (value === '' && node.at && (node.at.id !== undefined || ['objective', 'team', 'tag', 'score_holder', 'nbt_path', 'entity'].some(a => node.at![a] !== undefined))) this.add(path, L('advancement.issue.empty'));
+        return;
       case 'bool': if (typeof value !== 'boolean') this.add(path, L('advancement.issue.boolean')); return;
       case 'num': {
         const int = node.t !== 'float' && node.t !== 'double';

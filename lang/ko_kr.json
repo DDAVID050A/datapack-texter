@@ -1256,6 +1256,8 @@
   "advancement.title": "제목",
   "advancement.description": "설명",
   "advancement.textTip": "글자 그대로, 또는 JSON 텍스트 컴포넌트 ({\"text\": ..., \"color\": ...})",
+  "advancement.editInTextER": "TextER에서 수정",
+  "advancement.editInTextERTip": "이 텍스트 구성 요소를 텍스트 구성 요소 편집 창에서 열기",
   "advancement.background": "탭 배경",
   "advancement.backgroundTip": "루트에만 쓰입니다. 1.21.5부터 텍스처 ID (minecraft:block/stone), 이전에는 경로 (minecraft:textures/block/stone.png)",
   "advancement.backgroundUnused": "쓰이지 않음: 부모가 있으면 이 발전과제는 자기 탭을 시작하지 않습니다.",

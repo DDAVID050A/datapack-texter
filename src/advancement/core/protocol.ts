@@ -74,4 +74,6 @@ export type FromPage =
   /** The tab background of a minecraft: advancement that is not in the datapack: that of its root in the game. */
   | { type: 'vanillaRoot'; id: string }
   /** These advancements, the parents of this one, are checked to be in the datapack still. */
-  | { type: 'verify'; ids: string[] };
+  | { type: 'verify'; ids: string[] }
+  /** Opens the title or the description of the display in the text component editor; after the save sent just before. */
+  | { type: 'editText'; id: string; key: 'title' | 'description' };

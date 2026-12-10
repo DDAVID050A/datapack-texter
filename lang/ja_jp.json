@@ -1256,6 +1256,8 @@
   "advancement.title": "タイトル",
   "advancement.description": "説明",
   "advancement.textTip": "プレーンテキスト、または JSON テキストコンポーネント ({\"text\": ..., \"color\": ...})",
+  "advancement.editInTextER": "TextER で編集",
+  "advancement.editInTextERTip": "このテキストコンポーネントをテキストコンポーネントエディターで開く",
   "advancement.background": "タブの背景",
   "advancement.backgroundTip": "ルートのみ。1.21.5 以降はテクスチャ ID (minecraft:block/stone)、それより前はパス (minecraft:textures/block/stone.png)",
   "advancement.backgroundUnused": "使われません: 親があると、この進捗は自分のタブを始めません。",

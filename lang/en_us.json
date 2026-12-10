@@ -1256,6 +1256,8 @@
   "advancement.title": "Title",
   "advancement.description": "Description",
   "advancement.textTip": "Plain text, or a JSON text component ({\"text\": ..., \"color\": ...})",
+  "advancement.editInTextER": "Edit in TextER",
+  "advancement.editInTextERTip": "Open this text component in the text component editor",
   "advancement.background": "Tab background",
   "advancement.backgroundTip": "Root only. A texture ID since 1.21.5 (minecraft:block/stone), a path before (minecraft:textures/block/stone.png)",
   "advancement.backgroundUnused": "Not used: with a parent, this advancement does not start a tab of its own.",

@@ -1256,6 +1256,8 @@
   "advancement.title": "Título",
   "advancement.description": "Descripción",
   "advancement.textTip": "Texto sin formato o un componente de texto JSON ({\"text\": ..., \"color\": ...})",
+  "advancement.editInTextER": "Editar en TextER",
+  "advancement.editInTextERTip": "Abrir este componente de texto en el editor de componentes de texto",
   "advancement.background": "Fondo de la pestaña",
   "advancement.backgroundTip": "Solo la raíz. Un ID de textura desde 1.21.5 (minecraft:block/stone), una ruta antes (minecraft:textures/block/stone.png)",
   "advancement.backgroundUnused": "No se usa: con un padre, este progreso no inicia una pestaña propia.",

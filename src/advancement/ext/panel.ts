@@ -215,6 +215,14 @@ export class GraphPanel {
       case 'backgroundImages':
         this.post({ type: 'backgroundImages', images: await backgroundImages(versionInfo(this.root).version, m.values.map(String)) });
         return;
+      case 'editText': {
+        await this.saving;
+        const file = this.files.get(m.id);
+        if (!file || (m.key !== 'title' && m.key !== 'description')) return;
+        // TextER finds the component anywhere in the file (as it is open), under display.title or display.description.
+        await vscode.commands.executeCommand('datapackTexter.editTextComponentAt', vscode.Uri.file(file).toString(), 0, Number.MAX_SAFE_INTEGER, ['display', m.key]);
+        return;
+      }
       case 'editIcon': {
         await this.saving;
         const file = this.files.get(m.id);

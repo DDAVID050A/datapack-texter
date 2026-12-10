@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.8
+
+- The title and the description of the display of an advancement have **Edit in TextER**, as the text components of the item component editor do: the form is confirmed and the advancement saved, then the text component editor opens on that component in the file.
+
 ## 1.5.7
 
 - Advancement IDs cannot lead out of the folder of the advancements: a namespace or a part of the path that is `.` or `..` is refused, and no file is written outside of the `data` folder of the pack whatever the ID (it could be typed as a parent and made with **Make and edit**).

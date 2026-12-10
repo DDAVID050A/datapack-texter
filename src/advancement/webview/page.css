@@ -438,3 +438,7 @@ dialog.bgdialog .bgpicker .sprites { height: min(420px, calc(100vh - 220px)); }
 /* A field that is shown but not edited here (the ID of the advancement): a white veil and a disabled cursor. */
 .row.locked, .row.locked * { cursor: not-allowed; }
 .row.locked input { background-image: linear-gradient(rgba(255, 255, 255, .16), rgba(255, 255, 255, .16)); opacity: .75; }
+
+/* A text component of the display, with the button that opens it in the text component editor. */
+.textfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.textfield > button.textER { align-self: flex-start; }

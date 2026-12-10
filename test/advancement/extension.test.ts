@@ -110,6 +110,13 @@ test('the open command opens the editor of the sample pack', async () => {
     assert.ok(fs.existsSync(other), 'made again');
     assert.ok(JSON.parse(fs.readFileSync(other, 'utf8')).criteria);
     assert.ok(fake.panels[1].webview.posted.slice(posted).some(m => m.type === 'external' && m.removed.includes('other:quests/first')));
+    // The title of the display opens in the text component editor, in the file of the advancement.
+    await fake.panels[0].webview.receive!({ type: 'editText', id: 'example:story/dragon', key: 'title' });
+    for (let i = 0; i < 100 && !fake.commandsRun.some(c => c.id === 'datapackTexter.editTextComponentAt'); i++) await new Promise(r => setTimeout(r, 20));
+    const textER = fake.commandsRun.find(c => c.id === 'datapackTexter.editTextComponentAt');
+    assert.ok(textER, 'TextER was asked');
+    assert.ok(String(textER.args[0]).endsWith('/story/dragon.json'), String(textER.args[0]));
+    assert.deepEqual(textER.args[3], ['display', 'title']);
     // A parent deleted unseen: checked on the disk when the page asks, gone for the page, and told (in the window that has read the pack).
     const diamonds = path.join(fake.pack.root, 'data', 'example', 'advancement', 'story', 'diamonds.json');
     const kept = fs.readFileSync(diamonds);

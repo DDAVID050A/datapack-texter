@@ -211,6 +211,12 @@ function doLayout() {
 
 let saving: Change[] = [];
 /** The icon in the item component editor, once the file has what is here. */
+/** A text component of the display in the text component editor, once the file has what is here. */
+document.addEventListener('edittext', e => {
+  save();
+  vscode.postMessage({ type: 'editText', id: store.current, key: (e as CustomEvent<string>).detail });
+});
+
 document.addEventListener('editicon', () => {
   save();
   vscode.postMessage({ type: 'editIcon', id: store.current });

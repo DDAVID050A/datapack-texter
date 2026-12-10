@@ -1256,6 +1256,8 @@
   "advancement.title": "标题",
   "advancement.description": "描述",
   "advancement.textTip": "纯文本,或 JSON 文本组件 ({\"text\": ..., \"color\": ...})",
+  "advancement.editInTextER": "在 TextER 中编辑",
+  "advancement.editInTextERTip": "在文本组件编辑器中打开此文本组件",
   "advancement.background": "标签页背景",
   "advancement.backgroundTip": "仅限根进度。1.21.5 起为纹理 ID (minecraft:block/stone),之前为路径 (minecraft:textures/block/stone.png)",
   "advancement.backgroundUnused": "不会使用:有父进度时,此进度不会开始自己的标签页。",

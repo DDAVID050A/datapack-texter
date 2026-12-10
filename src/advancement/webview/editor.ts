@@ -202,6 +202,15 @@ function componentInput(value: Json | undefined, onValid: (v: Json) => void, fie
   return h('div', { class: 'component' }, el, preview);
 }
 
+/**
+ * A text component of the display with a link to the text component editor, as the item component editor has:
+ * what is here is kept and saved first, then TextER opens it in the file.
+ */
+function withTextER(field: HTMLElement, key: 'title' | 'description') {
+  const open = h('button', { type: 'button', class: 'secondary textER', title: t('advancement.editInTextERTip'), onclick: () => { close(true); document.dispatchEvent(new CustomEvent('edittext', { detail: key })); } }, t('advancement.editInTextER'));
+  return h('div', { class: 'textfield' }, field, open);
+}
+
 /** A list of IDs, one input each. */
 function idList(values: string[], registry: string, onChange: (v: string[]) => void) {
   const list = datalist(registry, store.registries[registry] ?? []);
@@ -339,8 +348,8 @@ function displayForm(json: JsonObject): Node[] {
         if (v.trim() === '' || !Number.isInteger(c)) delete d.icon.count; else d.icon.count = c;
       }, 'count'), { type: 'number' })),
       row(t('advancement.components'), jsonArea(iconObj.components, v => setDisplay(d => { if (isObject(d.icon)) setOrDelete(d.icon, 'components', v); }, 'components'), { oneLine: true, placeholder: '{"minecraft:enchantment_glint_override": true}' }))),
-    row(t('advancement.title'), componentInput(display.title, v => setDisplay(d => { d.title = v; }, 'title'), 'title'), t('advancement.textTip')),
-    row(t('advancement.description'), componentInput(display.description, v => setDisplay(d => { d.description = v; }, 'description'), 'description', true), t('advancement.textTip')),
+    row(t('advancement.title'), withTextER(componentInput(display.title, v => setDisplay(d => { d.title = v; }, 'title'), 'title'), 'title'), t('advancement.textTip')),
+    row(t('advancement.description'), withTextER(componentInput(display.description, v => setDisplay(d => { d.description = v; }, 'description'), 'description', true), 'description'), t('advancement.textTip')),
     row(t('advancement.frame'), frameButtons(frameOf(json))),
     // Always there: with a parent the advancement does not start a tab, and the game does not use it, so it is
     // faded and cannot be written in, as the slots a recipe does not use.

@@ -191,3 +191,13 @@ test('the item component editor finds the text component of a field of its item'
   // Outside of the item: nothing.
   assert.equal(componentAt(found, s.indexOf('\n'), s.length, ['minecraft:custom_name']), undefined);
 });
+
+test('the advancement editor finds the title and the description of the display', () => {
+  const source = JSON.stringify({ display: { icon: { id: 'minecraft:grass_block' }, title: '새 발전과제', description: '' }, criteria: { requirement: { trigger: 'minecraft:impossible' } } }, null, 4);
+  const kind = fileKind('/pack/data/example/advancement/hello.json', schema);
+  assert.ok(kind);
+  const found = detect(source, kind, schema);
+  const at = (key: string) => { const f = componentAt(found, 0, source.length, ['display', key]); return f && [source.slice(f.start, f.end), !!f.runs]; };
+  assert.deepEqual(at('title'), ['"새 발전과제"', true]);
+  assert.deepEqual(at('description'), ['""', true]);
+});

@@ -20,6 +20,9 @@ const builds = [
   // The advancement editor, which came from AdvancementER.
   { ...common, entryPoints: ['src/advancement/webview/main.ts'], outfile: 'dist/advancement.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/advancement/webview/page.css'], outfile: 'dist/advancement.css' },
+  // EnchantER, the enchantment editor, with the forms of the item component editor.
+  { ...common, entryPoints: ['src/enchantment/webview/main.ts'], outfile: 'dist/enchantment.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/enchantment/webview/page.css'], outfile: 'dist/enchantment.css' },
 ];
 for (const b of builds) {
   if (watch) await (await esbuild.context(b)).watch();

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0
+
+- EnchantER, the enchantment editor: enchantments of a datapack (JSON in an `enchantment` folder, 1.21 and later) are edited with the forms of the item component editor, made from vanilla-mcdoc for the version of the datapack. The **General** tab has the name, the items, the weight, the level, the anvil cost and the slots; the **Costs** tab the experience costs; the **Effects** tab a card for each effect component (with names in every language of the extension), and beside them the list of effects as the item component editor lists components: a click adds an effect, or one more of it, as an enchantment may have an effect more than once. New effects start with a simple type of the version (such as `run_function` or `add`). What the game would refuse is pointed out. The **Edit Enchantment** CodeLens (`datapackTexter.enchantments.codeLens`), the explorer's context menu and the button above the text editor open it.
+- It works as the other editors do: it shares their window (`datapackTexter.enchantments.openIn`), keeps changes until Ctrl+S with undo and redo, asks whether to save them when closed, brings them back after a restart, follows the file when it is changed elsewhere, takes the Minecraft version from `datapackTexter.minecraftVersion` and `pack.mcmeta`, and its tab has an icon as set in `datapackTexter.tabIcons` (an enchanted book with Minecraft items). The name opens in the text component editor with **Edit in TextER**; its card starts folded, as the text components of the item component editor do, and every card can be folded.
+- **Edit in TextER** of the item component editor and of the enchantment editor is a button as those of the advancement editor, lighter under the mouse.
+- Conditions (such as the `requirements` of an effect), number providers, block predicates and the other types the enchantment uses now have their full lists of types (from the game's registries), and a new condition starts as an entity check. Map keys that can be added, such as the sub predicates of an entity, show as `+ key` chips, as in the advancement editor.
+- Changing a `type` in the enchantment editor removes the fields the old type had and the new one has not, and adds what the new one needs, instead of leaving them as unknown.
+- Every value with something inside (such as `requirements` or `effect`) and every item of a list can be folded with ▾/▸, in the enchantment editor and the item component editor; a folded one shows its type or its keys, and stays folded while the page is open.
+- The enchantment editor does not save while a value it could not take (an empty or wrong number) is on the page, and says so in red at the top. The warnings of the advancement editor (a link that cannot be made, the last requirement, a file changed on disk) show in a bar at the top too, as those of the recipe editor, until the next click or key.
+
 ## 1.5.8
 
 - The title and the description of the display of an advancement have **Edit in TextER**, as the text components of the item component editor do: the form is confirmed and the advancement saved, then the text component editor opens on that component in the file.

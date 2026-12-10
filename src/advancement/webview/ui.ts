@@ -112,6 +112,34 @@ addEventListener('pointerdown', e => { if (openMenu && !openMenu.contains(e.targ
 addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 addEventListener('blur', closeMenu);
 
+/**
+ * A warning in a bar at the top, as the recipe editor shows its problems: red for what cannot be done, yellow
+ * for what was done otherwise. It goes at the next click or key outside it.
+ */
+export function warn(text: string, kind: 'error' | 'warning' = 'error') {
+  let el = document.querySelector<HTMLElement>('.warnbar');
+  if (!el) {
+    el = h('div', { class: 'warnbar', role: 'alert' });
+    const at = document.querySelector('.toolbar');
+    if (at) at.after(el); else document.body.prepend(el);
+  }
+  el.textContent = text;
+  el.className = 'warnbar ' + kind;
+  el.hidden = false;
+  const bar = el;
+  // From the next action on (not the one that showed it).
+  setTimeout(() => {
+    const away = (e: Event) => {
+      if (bar.contains(e.target as Node)) return;
+      bar.hidden = true;
+      removeEventListener('pointerdown', away, true);
+      removeEventListener('keydown', away, true);
+    };
+    addEventListener('pointerdown', away, true);
+    addEventListener('keydown', away, true);
+  }, 0);
+}
+
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export function toast(text: string) {
   let el = document.querySelector<HTMLElement>('.toast');

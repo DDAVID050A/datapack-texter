@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
  * and the other opens its tabs beside.
  */
 
-const VIEW_TYPES = ['datapackTexter.text', 'datapackTexter.calculator', 'datapackTexter.items', 'datapackTexter.recipes', 'datapackTexter.advancements'];
+const VIEW_TYPES = ['datapackTexter.text', 'datapackTexter.calculator', 'datapackTexter.items', 'datapackTexter.recipes', 'datapackTexter.advancements', 'datapackTexter.enchantments'];
 
 export function isEditorTab(tab: vscode.Tab): boolean {
   // VS Code puts a prefix of its own before the type.

@@ -11,7 +11,7 @@ import { buildGraph, fit, onFocusField, onSelection, refreshTabBackground, rende
 import { editorOpen, openEditor, renderEditor } from './editor.ts';
 import { addCriterion, addDisplay, addParent, addRewards, duplicate, remove, setFrame } from './ops.ts';
 import { pickTrigger } from './picker.ts';
-import { h, setTexts, t, toast, tr, typing, vscode } from './ui.ts';
+import { h, setTexts, t, toast, tr, typing, vscode, warn } from './ui.ts';
 
 declare const PACK_ROOT: string;
 declare const FOCUS_ID: string | null;
@@ -274,7 +274,7 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       const hadPositions = store.positions.size > 0;
       renderVersion();
       renderAll();
-      if (restored === 'changed') toast(tr(L('advancement.theFileChangedOn')));
+      if (restored === 'changed') warn(tr(L('advancement.theFileChangedOn')), 'warning');
       const state = vscode.getState() as { view?: unknown } | undefined;
       if (state?.view && hadPositions) restoreView(state.view);
       else requestAnimationFrame(() => fit());
@@ -304,7 +304,7 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       break;
     case 'external': {
       const kept = external(m.nodes, m.removed);
-      if (kept.includes(store.current)) toast(tr(L('advancement.theFileChangedOn')));
+      if (kept.includes(store.current)) warn(tr(L('advancement.theFileChangedOn')), 'warning');
       renderAll(false);
       break;
     }

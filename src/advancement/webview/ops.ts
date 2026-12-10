@@ -8,7 +8,7 @@ import { atLeast } from '../core/versions.ts';
 import { newCriterion } from '../core/mcdoc.ts';
 import { current, edit, mutate, store, type Source } from './store.ts';
 import { criterionKey, groupKey, joinGroup, kindOf, leaveGroup, ownGroup, removeGroup } from './parts.ts';
-import { t, toast, tr } from './ui.ts';
+import { t, tr, warn } from './ui.ts';
 
 export function idProblem(id: string, except?: string): string | undefined {
   if (!ID_PATTERN.test(id)) return t('advancement.idBad');
@@ -38,7 +38,7 @@ export function setParentOf(json: JsonObject, parent: string | undefined) {
 
 export function setParent(parent: string | undefined, source: Source = 'other') {
   const id = store.current;
-  if (parent === id) { toast(t('advancement.cycle')); return; }
+  if (parent === id) { warn(t('advancement.cycle')); return; }
   edit(json => setParentOf(json, parent), source, 'parent');
 }
 
@@ -170,7 +170,7 @@ export function remove() {
       }
     }
     for (const g of groups) {
-      if (requirementsOf(json).length <= 1) { toast(tr(L('advancement.atLeastOneRequirement'))); break; }
+      if (requirementsOf(json).length <= 1) { warn(tr(L('advancement.atLeastOneRequirement'))); break; }
       removeGroup(json, g);
     }
     store.selected.clear();
@@ -184,8 +184,8 @@ export function removeLink(link: string) {
   if (kindOf(from) === 'criterion' && kindOf(to) === 'group') edit(json => leaveGroup(json, from.slice(2), Number(to.slice(2))), 'graph');
   else if (from === 'parent') edit(json => setParentOf(json, undefined), 'graph');
   else if (from === 'display') edit(json => { delete json.display; }, 'graph');
-  else if (from === 'adv') toast(tr(L('advancement.everyCriterionHangsFrom')));
-  else if (to === 'rewards') toast(tr(L('advancement.rewardsFollowAllRequirements')));
+  else if (from === 'adv') warn(tr(L('advancement.everyCriterionHangsFrom')));
+  else if (to === 'rewards') warn(tr(L('advancement.rewardsFollowAllRequirements')));
 }
 
 /**
@@ -195,9 +195,9 @@ export function removeLink(link: string) {
 export function connect(from: string, to: string | undefined, at: Point) {
   const kind = kindOf(from);
   // Into the root come only the parent and the display, which are linked as long as they exist.
-  if (to === 'adv' && kind !== 'parent' && kind !== 'display') { toast(tr(L('advancement.onlyTheParentAnd'))); return; }
+  if (to === 'adv' && kind !== 'parent' && kind !== 'display') { warn(tr(L('advancement.onlyTheParentAnd'))); return; }
   if (kind === 'parent' || kind === 'display') {
-    if (to && to !== 'adv') toast(tr(L('advancement.theParentAndThe')));
+    if (to && to !== 'adv') warn(tr(L('advancement.theParentAndThe')));
     return;
   }
   // The new part starts where the link was dropped.
@@ -218,7 +218,7 @@ export function connect(from: string, to: string | undefined, at: Point) {
     if (!isObject(current()?.json?.rewards)) addRewards(place(60));
     return;
   }
-  if (to) toast(tr(L('advancement.linksGoRootCriterion')));
+  if (to) warn(tr(L('advancement.linksGoRootCriterion')));
 }
 
 /** Renames a criterion; its node keeps its place. */

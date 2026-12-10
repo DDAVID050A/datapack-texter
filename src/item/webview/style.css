@@ -200,4 +200,17 @@ body.vscode-light .look-name { text-shadow: none; filter: brightness(.75); }
 /* The button that opens a text component in the text component editor, below the card. */
 .card-foot { padding: 0 12px 10px; }
 .card.collapsed .card-foot { padding-top: 0; }
-.card-foot > button.textER { padding: 2px 10px; border: 1px solid var(--vscode-button-border, var(--vscode-panel-border, transparent)); border-radius: 2px; }
+
+/* Edit in TextER: a button as those of the advancement editor, lighter under the mouse. */
+button.textER { height: 26px; padding: 0 10px; border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, #5a5a5a)); border-radius: 2px; white-space: nowrap;
+	color: var(--vscode-button-secondaryForeground, #cccccc); background: var(--vscode-button-secondaryBackground, #3a3a3a); }
+button.textER:hover { background: var(--vscode-button-secondaryHoverBackground, #4a4a4a); }
+
+/* Folding fields and list items */
+.field-head > .icon.fold, .item .index > .icon.fold { margin-left: 0; width: 18px; min-width: 18px; height: 18px; padding: 0; color: var(--muted); }
+.item .index.foldable { display: flex; align-items: center; gap: 2px; min-width: 32px; justify-content: flex-end; }
+.fold-summary { display: none; color: var(--muted); font: 0.85em var(--mono); }
+.field.folded > :not(.field-head):not(.field-issues) { display: none; }
+.field.folded .fold-summary { display: inline; }
+.item.folded > .item-body { display: none; }
+.item.folded > .fold-summary { display: block; flex: 1; line-height: 24px; }

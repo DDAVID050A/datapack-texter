@@ -2,7 +2,7 @@
 
 **The best tool for editing Minecraft text components — WYSIWYG: what you see is what you get in the game.**
 
-Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, and their advancements as a graph.
+Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, and their enchantments with forms.
 
 [한국어](#한국어)
 
@@ -131,6 +131,20 @@ Advancements (JSON in an `advancement` or `advancements` folder) are edited as a
 
 The advancement editor was AdvancementER, which is now part of Datapack TextER; uninstall AdvancementER, or both do everything twice.
 
+## Enchantments
+
+EnchantER edits the enchantments of a datapack (JSON in an `enchantment` folder, Minecraft 1.21 and later) with the forms of the item component editor, made from the definitions of [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc) for the Minecraft version of the datapack.
+
+| Goal | How |
+|---|---|
+| Edit an enchantment | The **Edit Enchantment** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Add an effect | The list of effects in the **Effects** tab, as the list of components of the item component editor: a click adds the effect, or one more of it (an enchantment, unlike an item, may have an effect more than once) |
+| Change the name, items, weight, level and slots | The **General** tab; the name (`description`) also opens in the text component editor with **Edit in TextER** |
+| Change the experience costs | The **Costs** tab: the cost at level 1 and its increase per level |
+
+- Each effect component is a card with its form, as the components of the item component editor are: entity effects, level-based values and conditions are chosen from what the version has, and **Raw** edits the JSON as it is. What the game would refuse is pointed out at the top.
+- It opens and saves as the other editors do: in their window (`datapackTexter.enchantments.openIn`), changes stay until Ctrl+S with undo and redo, ● marks unsaved changes, closing it with unsaved changes asks whether to save them, and after a restart the tab comes back with them. Saving changes only what differs, so comments and the layout of the rest stay.
+
 ## Settings
 
 | Setting | Description |
@@ -150,7 +164,9 @@ The advancement editor was AdvancementER, which is now part of Datapack TextER; 
 | `datapackTexter.recipes.codeLens` | Show "Edit Recipe" above recipe files (true by default) |
 | `datapackTexter.advancements.openIn` | Open the advancement editor in a new window or beside the text editor |
 | `datapackTexter.advancements.codeLens` | Show "Edit Advancement" above advancement files (true by default) |
-| `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements) |
+| `datapackTexter.enchantments.openIn` | Open the enchantment editor in a new window or beside the text editor |
+| `datapackTexter.enchantments.codeLens` | Show "Edit Enchantment" above enchantment files (true by default) |
+| `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
 | `datapackTexter.minecraftFolder` | The `.minecraft` folder, for the pictures of sprites (the usual place by default) |
@@ -219,7 +235,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 **마인크래프트 텍스트 구성 요소를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
-Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로 편집합니다.
+Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로 편집합니다.
 
 ▶ [전체 영상 보기 (YouTube)](https://youtu.be/ZB28Wy_q8oI)
 
@@ -329,6 +345,20 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 발전과제 편집 창은 원래 AdvancementER였고, 이제 Datapack TextER에 들어 있습니다. 두 확장이 같은 일을 두 번 하지 않도록 AdvancementER는 제거하세요.
 
+### 인챈트
+
+EnchantER는 데이터팩의 인챈트(`enchantment` 폴더의 JSON, 마인크래프트 1.21 이상)를 아이템 구성 요소 편집 창의 폼으로 편집합니다. 폼은 데이터팩의 마인크래프트 버전에 맞춰 [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc)의 정의로 만듭니다.
+
+| 하고 싶은 것 | 방법 |
+|---|---|
+| 인챈트 편집 | 파일 맨 위의 **인챈트 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 효과 추가 | **효과** 탭의 효과 목록(아이템 구성 요소 편집 창의 구성 요소 목록과 같음): 클릭하면 효과를 추가하거나, 이미 있으면 하나 더 추가 (인챈트는 아이템과 달리 같은 효과를 여러 번 가질 수 있음) |
+| 이름·아이템·가중치·레벨·슬롯 바꾸기 | **기본 설정** 탭. 이름(`description`)은 **TextER에서 수정**으로 텍스트 구성 요소 편집 창에서도 열 수 있음 |
+| 경험치 비용 바꾸기 | **비용** 탭: 1레벨 비용과 레벨당 증가량 |
+
+- 효과 구성 요소마다 아이템 구성 요소 편집 창처럼 폼이 있는 카드로 나옵니다. 엔티티 효과·레벨 기반 값·조건은 그 버전에 있는 것 중에서 고르고, **원본**으로 JSON을 그대로 고칠 수 있습니다. 게임이 거부할 내용은 위쪽에 알려 줍니다.
+- 다른 편집 창처럼 열고 저장합니다: 함께 쓰는 창에 열리고(`datapackTexter.enchantments.openIn`), 바꾼 내용은 Ctrl+S를 누를 때까지 편집 창에만 있으며 실행 취소·다시 실행을 쓸 수 있고, 저장하지 않은 변경은 ●로 표시됩니다. 저장하지 않고 닫으면 저장할지 묻고, 다시 시작해도 그 변경과 함께 탭이 돌아옵니다. 저장할 때는 달라진 곳만 바꾸므로 주석과 나머지 모양은 그대로입니다.
+
 ### 설정
 
 | 설정 | 설명 |
@@ -348,7 +378,9 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | `datapackTexter.recipes.codeLens` | 제작법 파일 위에 "제작법 수정" 표시 (기본값 true) |
 | `datapackTexter.advancements.openIn` | 발전과제 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.advancements.codeLens` | 발전과제 파일 위에 "발전과제 수정" 표시 (기본값 true) |
-| `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제) |
+| `datapackTexter.enchantments.openIn` | 인챈트 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.enchantments.codeLens` | 인챈트 파일 위에 "인챈트 수정" 표시 (기본값 true) |
+| `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |
 | `datapackTexter.minecraftFolder` | 스프라이트 그림을 읽을 `.minecraft` 폴더 (비워 두면 기본 위치) |

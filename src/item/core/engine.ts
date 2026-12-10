@@ -537,6 +537,11 @@ const PREFERRED: Record<string, string> = {
 	entity_type: 'pig', jukebox_song: 'cat', damage_type: 'player_attack', trim_material: 'diamond', trim_pattern: 'coast', instrument: 'ponder_goat_horn',
 	map_decoration_type: 'target_x', consume_effect_type: 'clear_all_effects', dimension: 'overworld', loot_table: 'chests/simple_dungeon', equipment: 'iron',
 	weighed_sound_event: 'block.note_block.harp', banner_pattern: 'stripe_bottom', attribute_modifier: 'example:modifier', font: 'default',
+	// The effects of enchantments: a simple one each, not all_of, which is made of effects of its own kind.
+	enchantment_entity_effect_type: 'run_function', enchantment_value_effect_type: 'add', enchantment_level_based_value_type: 'linear', enchantment_location_based_effect_type: 'attribute',
+	// Conditions and providers: one that shows its form (an entity and its predicate), or a plain value.
+	loot_condition_type: 'entity_properties', loot_number_provider_type: 'constant', int_provider_type: 'constant', block_predicate_type: 'matching_blocks',
+	loot_score_provider_type: 'context', context_int_provider_type: 'constant', context_float_provider_type: 'constant', 'worldgen/block_state_provider_type': 'simple', stat_type: 'mined',
 };
 const PREFERRED_TAG: Record<string, string> = { damage_type: 'is_fire', banner_pattern: 'pattern_item/flower' };
 

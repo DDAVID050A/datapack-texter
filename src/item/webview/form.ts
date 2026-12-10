@@ -1,7 +1,7 @@
 // Schema driven forms.
 import { tr } from '../core/i18n.ts';
 import { typeText } from '../core/assist.ts';
-import { full, short } from '../core/data.ts';
+import { full, short, written } from '../core/data.ts';
 import { rangeText, type Engine, type Ref, type Resolved } from '../core/engine.ts';
 import { info } from '../core/info.ts';
 import { isObj, isOpaque, items, num, parse, suffix, toJson, toSnbt, type Obj, type Path, type Val } from '../core/value.ts';
@@ -27,6 +27,40 @@ function isText(n: { k: string; p?: string; at?: Record<string, any>; m?: { k: s
 }
 
 const id = (path: Path) => JSON.stringify(path);
+
+/** The paths folded by the user; kept while the page is open, so a new drawing keeps them. */
+const folded = new Set<string>();
+/** Values with something inside to fold: objects and lists that are not empty. */
+const foldable = (v: Val | undefined) => (Array.isArray(v) ? v.length > 0 : isObj(v) && Object.keys(v).length > 0);
+/** What a folded value shows: its type, or how many values it has. */
+function foldSummary(v: Val | undefined): string {
+	if (Array.isArray(v)) return `[${v.length}]`;
+	if (isObj(v)) {
+		const t = (v as Obj).type ?? (v as Obj).condition;
+		const n = Object.keys(v as Obj).length;
+		const keys = Object.keys(v as Obj);
+		return typeof t === 'string' ? `${short(t)} · {${n}}` : `{ ${keys.slice(0, 4).join(', ')}${keys.length > 4 ? ', …' : ''} }`;
+	}
+	return '';
+}
+/** A ▾/▸ button that folds `el` (the class `folded` hides all but its head) without drawing again. */
+function foldButton(path: Path, value: Val | undefined, el: () => HTMLElement | undefined) {
+	const key = id(path);
+	const b = h('button', { type: 'button', class: 'icon fold', 'aria-expanded': String(!folded.has(key)) }, folded.has(key) ? '▸' : '▾') as HTMLButtonElement;
+	const label = () => tr(folded.has(key) ? 'component.expand' : 'component.collapse');
+	b.title = label();
+	b.setAttribute('aria-label', label());
+	b.onclick = () => {
+		if (folded.has(key)) folded.delete(key); else folded.add(key);
+		const on = folded.has(key);
+		el()?.classList.toggle('folded', on);
+		b.textContent = on ? '▸' : '▾';
+		b.title = label();
+		b.setAttribute('aria-label', label());
+		b.setAttribute('aria-expanded', String(!on));
+	};
+	return { button: b, cls: folded.has(key) ? ' folded' : '', summary: h('span', { class: 'fold-summary' }, foldSummary(value)) };
+}
 const btn = (text: string, title: string, onclick: () => void, cls = '') => h('button', { type: 'button', class: `icon ${cls}`, title, 'aria-label': title, onclick }, text);
 
 /** A component that is a text component, or a list of them (lore): TextER can edit it. */
@@ -209,12 +243,18 @@ function listInput(host: FormHost, r: Extract<Resolved, { kind: 'list' | 'tuple'
 	const write = (next: Val[]) => host.set(path, value !== undefined && !Array.isArray(value) && l ? ({ ...(value as Obj), items: next } as Val) : next, true);
 	const first = host.engine.resolve(itemRef(0), list[0]);
 	const scalar = first.kind === 'number' || first.kind === 'bool';
-	const rows = list.map((_, i) => h('div', { class: scalar ? 'item scalar' : 'item' },
-		h('span', { class: 'index' }, String(i)), h('div', { class: 'item-body', 'data-field': id([...path, i]) }, form(host, itemRef(i), [...path, i], depth + 1), h('div', { class: 'field-issues' })),
+	const rows = list.map((_, i) => {
+		const f = !scalar && foldable(list[i]) ? foldButton([...path, i], list[i], () => row) : undefined;
+		const row: HTMLElement = h('div', { class: (scalar ? 'item scalar' : 'item') + (f?.cls ?? '') },
+		f ? h('span', { class: 'index foldable' }, f.button, String(i)) : h('span', { class: 'index' }, String(i)),
+		f?.summary,
+		h('div', { class: 'item-body', 'data-field': id([...path, i]) }, form(host, itemRef(i), [...path, i], depth + 1), h('div', { class: 'field-issues' })),
 		h('div', { class: 'item-tools' },
 			!fixed && list.length > 1 && btn('↑', tr('component.moveUp'), () => { if (i) { const n = [...list]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; write(n); } }),
 			!fixed && btn('⧉', tr('component.duplicate'), () => { if (list.length < max) write([...list.slice(0, i + 1), list[i], ...list.slice(i + 1)]); }),
-			!fixed && btn('✕', tr('component.delete'), () => write(list.filter((_, j) => j !== i)), 'danger'))));
+			!fixed && btn('✕', tr('component.delete'), () => write(list.filter((_, j) => j !== i)), 'danger')));
+		return row;
+	});
 	return h('div', { class: scalar && list.length <= 4 ? 'list inline' : 'list' }, ...rows,
 		!fixed && list.length < max ? h('button', { type: 'button', class: 'add', 'data-path': id([...path, '%add']), onclick: () => write([...list, host.engine.generate(itemRef(list.length))]) }, tr('component.addItem')) : undefined,
 		r.kind !== 'tuple' && r.len ? h('small', { class: 'hint' }, tr('component.countValue', rangeText(r.len))) : undefined);
@@ -229,16 +269,20 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 		if (!has(f.key) && f.optional) continue;
 		const missing = !has(f.key);
 		const p = [...path, f.key];
-		box.append(h('div', { class: `field${missing ? ' missing' : ''}`, 'data-field': id(p) },
+		const fo = !missing && foldable(obj[f.key]) ? foldButton(p, obj[f.key], () => el) : undefined;
+		const el: HTMLElement = h('div', { class: `field${missing ? ' missing' : ''}${fo?.cls ?? ''}`, 'data-field': id(p) },
 			h('div', { class: 'field-head' },
+				fo?.button,
 				h('span', { class: 'key', title: typeText(host.engine, f.type) }, f.key),
+				fo?.summary,
 				f.optional ? undefined : h('span', { class: 'required', role: 'img', title: tr('component.required'), 'aria-label': tr('component.required') }, '*'),
 				f.optional || f.deprecated ? btn('✕', tr('component.removeValue', f.key), () => host.set(p, undefined, true), 'danger') : undefined),
 			f.desc ? h('div', { class: 'desc' }, ...rich(f.desc)) : undefined,
 			missing
 				? h('button', { type: 'button', class: 'primary small', onclick: () => host.set(p, host.engine.generate(f.type), true) }, tr('component.fillInRequiredValue', f.key))
 				: form(host, f.type, p, depth + 1),
-			h('div', { class: 'field-issues' })));
+			h('div', { class: 'field-issues' }));
+		box.append(el);
 	}
 	for (const key of Object.keys(obj)) {
 		if (r.fields.some((f) => f.key === key)) continue;
@@ -248,13 +292,17 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 			if (!k || k === key || has(k)) return;
 			host.set(path, Object.fromEntries(Object.entries(obj).map(([a, b]) => [a === key ? k : a, b])), true);
 		};
-		box.append(h('div', { class: 'field dyn', 'data-field': id(p) },
+		const fo = foldable(obj[key]) ? foldButton(p, obj[key], () => el) : undefined;
+		const el: HTMLElement = h('div', { class: 'field dyn' + (fo?.cls ?? ''), 'data-field': id(p) },
 			h('div', { class: 'field-head' },
+				fo?.button,
 				d ? combo(key, () => keyOptions(host, r, obj), { class: 'key-input', 'data-path': id([...p, '%key']), onvalue: (k: string, done: boolean) => { if (done) rename(k); } }) : h('span', { class: 'key' }, key),
 				d || r.open ? undefined : h('span', { class: 'badge unknown' }, tr('component.unknown')),
+				fo?.summary,
 				btn('✕', tr('component.removeValue', key), () => host.set(p, undefined, true), 'danger')),
 			d ? form(host, host.engine.dynType(d, key), p, depth + 1) : rawInput(host, p, obj[key]),
-			h('div', { class: 'field-issues' })));
+			h('div', { class: 'field-issues' }));
+		box.append(el);
 	}
 	const rest = r.fields.filter((f) => f.optional && !has(f.key) && !f.deprecated);
 	if (rest.length) {
@@ -262,6 +310,17 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 		box.append(rest.length > 16 ? h('details', { class: 'chips-more' }, h('summary', {}, tr('component.optionalValues', rest.length)), h('div', { class: 'chips' }, ...chips)) : h('div', { class: 'chips' }, ...chips));
 	}
 	if (r.dyn.length) {
+		// As the advancement editor shows them: the keys that may be added, when they are a few, as chips.
+		const options = keyOptions(host, r, obj);
+		if (options.length && options.length <= 40) {
+			box.append(h('div', { class: 'chips' }, ...options.map((o) => h('button', {
+				type: 'button', class: 'chip', title: o.value,
+				onclick: () => {
+					const d = host.engine.dynFor(r, o.value);
+					if (d) host.set([...path, written(o.value)], host.engine.generate(host.engine.dynType(d, o.value)), true);
+				},
+			}, '+ ' + short(o.value)))));
+		}
 		const adder = combo('', () => keyOptions(host, r, obj), {
 			class: 'add-key', placeholder: tr('component.addKeyPressEnter'), 'data-path': id([...path, '%add']),
 			onvalue: (k: string, done: boolean) => {

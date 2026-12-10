@@ -442,3 +442,9 @@ dialog.bgdialog .bgpicker .sprites { height: min(420px, calc(100vh - 220px)); }
 /* A text component of the display, with the button that opens it in the text component editor. */
 .textfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .textfield > button.textER { align-self: flex-start; }
+
+/* Warnings at the top, as the recipe editor shows its problems */
+.warnbar { margin: 8px 12px 0; padding: 8px 10px; border-radius: 2px; border: 1px solid; }
+.warnbar[hidden] { display: none; }
+.warnbar.error { background: var(--vscode-inputValidation-errorBackground, #5a1d1d); border-color: var(--vscode-inputValidation-errorBorder, #be1100); color: var(--vscode-inputValidation-errorForeground, inherit); }
+.warnbar.warning { background: var(--vscode-inputValidation-warningBackground, #352a05); border-color: var(--vscode-inputValidation-warningBorder, #b89500); color: var(--vscode-inputValidation-warningForeground, inherit); }

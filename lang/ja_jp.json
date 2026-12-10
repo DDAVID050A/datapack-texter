@@ -110,7 +110,7 @@
   "text.undo": "元に戻す",
   "text.redo": "やり直し",
   "text.color": "色",
-  "text.defaultColor": "既定の色",
+  "text.defaultColor": "白 (既定の色)",
   "text.customColor": "カスタム色",
   "text.shadowColor": "影の色",
   "text.defaultShadow": "既定の影",

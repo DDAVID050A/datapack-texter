@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.3
+
+- In the text component editor, the color that removes the color is plain white, as text is white unless it says otherwise, instead of white struck through in red; the white at the end of the colors, which did the same, is gone.
+
 ## 1.6.2
 
 - The enchantment editor no longer stays blank when the enchantment does not reach its page (as when it opens in a window of its own): the page asks for it again; and an error while drawing it is said on the page.

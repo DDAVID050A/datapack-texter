@@ -110,7 +110,7 @@
   "text.undo": "실행 취소",
   "text.redo": "다시 실행",
   "text.color": "색",
-  "text.defaultColor": "기본 색",
+  "text.defaultColor": "흰색 (기본 색)",
   "text.customColor": "사용자 지정 색",
   "text.shadowColor": "그림자 색상",
   "text.defaultShadow": "기본 그림자",

@@ -42,7 +42,7 @@ h1 { margin: 0; font-size: 1.25em; font-weight: 600; }
 .colors { gap: 4px; }
 .swatch { width: 22px; height: 22px; padding: 0; border: 1px solid var(--vscode-contrastBorder, rgba(128, 128, 128, .5)); border-radius: 3px; }
 .swatch[aria-pressed=true], input[type=color].active { outline: 2px solid var(--vscode-focusBorder); outline-offset: 1px; }
-.swatch.none { background: linear-gradient(to top right, #fff 46%, #e33 46% 54%, #fff 54%); }
+.swatch.none { background: #fff; }
 .swatch.default { background: #313338; color: #fff; text-shadow: 2px 2px 0 #000; }
 .swatch.default::before { content: 'A'; font-weight: 700; }
 .opacity {

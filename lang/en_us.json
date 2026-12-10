@@ -110,7 +110,7 @@
   "text.undo": "Undo",
   "text.redo": "Redo",
   "text.color": "Color",
-  "text.defaultColor": "Default color",
+  "text.defaultColor": "White (default color)",
   "text.customColor": "Custom color",
   "text.shadowColor": "Shadow Color",
   "text.defaultShadow": "Default shadow",

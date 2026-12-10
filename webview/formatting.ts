@@ -183,7 +183,8 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       type: 'button', title: label, 'aria-label': label, className: 'swatch' + (name ? '' : ' none'), onmousedown: keepFocus, onclick: () => run(setValue('color', name)),
     });
     if (name) b.style.backgroundColor = COLORS[name];
-    refreshers.push(() => b.setAttribute('aria-pressed', String(activeMarks(view().state).color === name)));
+    // Text is white unless it says otherwise: the white of no color stands for white too.
+    refreshers.push(() => { const c = activeMarks(view().state).color; b.setAttribute('aria-pressed', String(name ? c === name : !c || c === 'white')); });
     return b;
   }
   const custom = el('input', {
@@ -286,7 +287,7 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       flagButton('strikethrough', 'S'),
       flagButton('obfuscated', 'abc'),
       button(S.clear, 'clear', clearFormatting, 'Tx', 'clear', () => false)),
-    group('colors', S.color, colorButton(null), ...Object.keys(COLORS).map(colorButton), custom, gradientButton('color', S.gradient)),
+    group('colors', S.color, colorButton(null), ...Object.keys(COLORS).filter((c) => c !== 'white').map(colorButton), custom, gradientButton('color', S.gradient)),
     named('colors', S.shadow,
       shadowButton(S.defaultShadow, 'default', null), shadowButton(S.noShadow, 'none', NO_SHADOW),
       shadowColor, shadowOpacity, el('span', {}, '%'), gradientButton('shadow', S.shadowGradient)),

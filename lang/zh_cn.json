@@ -110,7 +110,7 @@
   "text.undo": "撤销",
   "text.redo": "重做",
   "text.color": "颜色",
-  "text.defaultColor": "默认颜色",
+  "text.defaultColor": "白色（默认颜色）",
   "text.customColor": "自定义颜色",
   "text.shadowColor": "阴影颜色",
   "text.defaultShadow": "默认阴影",

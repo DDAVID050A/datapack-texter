@@ -1299,6 +1299,8 @@
   "advancement.trueFalse": "True/false",
   "advancement.list": "List",
   "advancement.object": "Object",
+  "advancement.addKey": "Add this key",
+  "advancement.text": "Text",
   "advancement.predicateID": "Predicate ID",
   "advancement.condition": "Condition",
   "advancement.entityConditions": "Entity conditions",

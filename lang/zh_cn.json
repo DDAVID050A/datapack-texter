@@ -1299,6 +1299,8 @@
   "advancement.trueFalse": "真/假",
   "advancement.list": "列表",
   "advancement.object": "对象",
+  "advancement.addKey": "添加此键",
+  "advancement.text": "文本",
   "advancement.predicateID": "谓词 ID",
   "advancement.condition": "条件",
   "advancement.entityConditions": "实体条件",

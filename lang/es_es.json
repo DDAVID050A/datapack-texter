@@ -1299,6 +1299,8 @@
   "advancement.trueFalse": "Verdadero/falso",
   "advancement.list": "Lista",
   "advancement.object": "Objeto",
+  "advancement.addKey": "Añadir esta clave",
+  "advancement.text": "Texto",
   "advancement.predicateID": "ID de predicado",
   "advancement.condition": "Condición",
   "advancement.entityConditions": "Condiciones de entidad",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.4
+
+- Custom data in the advancement editor (the `minecraft:custom_data` of an item predicate, and other values of any keys) is written as misode does: a key typed, then **+** (or Enter), and each value one of true/false, a number, text, a list or an object, which can be changed; a new key starts as an object.
+- The **JSON** tab of a value that can be written in several ways stays chosen when clicked, even when what it holds fits another tab too (an object); going back to that tab keeps what was written.
+
 ## 1.6.3
 
 - In the text component editor, the color that removes the color is plain white, as text is white unless it says otherwise, instead of white struck through in red; the white at the end of the colors, which did the same, is gone.

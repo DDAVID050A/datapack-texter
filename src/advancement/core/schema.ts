@@ -33,6 +33,8 @@ export type S =
   /** A struct whose fields depend on its `type`. */
   | { k: 'dispatch'; key: string; /** The dispatcher, as minecraft:loot_condition. */ registry?: string; cases: { id: string; fields: F[] }[]; /** The case a new value takes. */ prefer?: string }
   | { k: 'json'; placeholder?: string }
+  /** A value of any kind, chosen as it is written: true/false, a number, text, a list, an object (custom data). */
+  | { k: 'free' }
   /** Made when needed: for recursion and for what differs by version. */
   | { k: 'lazy'; get: (version: string) => S };
 
@@ -59,7 +61,7 @@ export function defaultOf(s: S, version: string): Json {
       for (const f of r.fields) if (f.required && inVersion(version, f)) o[f.key] = defaultOf(f.s, version);
       return o;
     }
-    case 'map': case 'json': return {};
+    case 'map': case 'json': case 'free': return {};
     case 'string': return r.options?.[0] ?? '';
     case 'int': return r.min ?? 0;
     case 'float': return 0;

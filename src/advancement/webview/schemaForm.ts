@@ -25,8 +25,11 @@ function actualKey(obj: Json | undefined, key: string): string {
 
 const isBlock = (s: S, ctx: FormContext): boolean => {
   const r = resolve(s, ctx.version);
-  return ['struct', 'map', 'list', 'choice', 'dispatch', 'json'].includes(r.k);
+  return ['struct', 'map', 'list', 'choice', 'dispatch', 'json', 'free'].includes(r.k);
 };
+
+/** Choices drawn as JSON by the person, by path; kept while the page is open. */
+const asJson = new Set<string>();
 
 function removeButton(onclick: () => void) {
   return h('button', { type: 'button', class: 'sf-x', title: t('advancement.delete'), 'aria-label': t('advancement.delete'), onclick }, '×');
@@ -125,7 +128,7 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
       const chips = addChips([...(r.chips ?? []), ...projectChips].filter(k => !has(k)).map(k => ({ key: names ? k : bare(k), add: () => add(k), doc: docOf(k) })));
       // Others by name; with chips for all of them, nothing else is needed.
       const all = r.keyOptions ?? (r.keyRegistry ? ctx.registries[r.keyRegistry] ?? [] : []);
-      const more = r.chips && r.keyOptions && r.keyOptions.every(k => r.chips!.includes(k)) ? null : (() => {
+      const more = r.chips && r.keyOptions?.length && r.keyOptions.every(k => r.chips!.includes(k)) ? null : (() => {
         const free = all.filter(k => !has(k));
         const input = h('input', { type: 'text', class: 'sf-input mono', placeholder: '+ ' + tr(r.keyLabel) + '…', spellcheck: 'false', list: datalist((r.keyRegistry ?? 'mapkeys') + '-free', free) });
         const go = () => {
@@ -136,7 +139,9 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
         input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
         // Picking from the list adds at once.
         input.addEventListener('change', () => { if (free.includes(input.value.trim())) go(); });
-        return h('div', { class: 'sf-addkey' }, input);
+        // As misode adds them: the name, then ⊕.
+        const plus = h('button', { type: 'button', class: 'sf-plus', title: t('advancement.addKey'), 'aria-label': t('advancement.addKey'), onclick: go }, '+');
+        return h('div', { class: 'sf-addkey' }, input, plus);
       })();
       return h('div', { class: 'sf-struct' }, ...rows, chips, more);
     }
@@ -167,10 +172,18 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
     }
 
     case 'choice': {
-      const active = r.options.find(o => o.test(value)) ?? r.options[r.options.length - 1];
+      const where = JSON.stringify(path);
+      const jsonOption = r.options.find(o => 'raw' in o.label && o.label.raw === 'JSON');
+      // JSON, once chosen, stays: the value it holds ({} at first) may fit another tab as well.
+      const active = (jsonOption && asJson.has(where) ? jsonOption : undefined) ?? r.options.find(o => o.test(value)) ?? r.options[r.options.length - 1];
       const tabs = h('div', { class: 'sf-seg' }, r.options.map((o: Choice) => h('button', {
         type: 'button', class: 'sf-segbtn', 'aria-pressed': String(o === active),
-        onclick: () => { if (o !== active) ctx.set(path, makeChoice(o, ctx.version), true); },
+        onclick: () => {
+          if (o === active) return;
+          if (o === jsonOption) asJson.add(where); else asJson.delete(where);
+          // What there is stays when it fits the tab (to JSON, or from JSON back to the tab of an object): nothing is lost.
+          ctx.set(path, value !== undefined && (o === jsonOption || o.test(value)) ? value : makeChoice(o, ctx.version), true);
+        },
       }, tr(o.label))));
       const sub = (active.sub ?? []).map(p => (/^\d+$/.test(p) ? Number(p) : p));
       // Where one or a list may be given, one more makes a list of what is there and a new one.
@@ -258,6 +271,37 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
       a.addEventListener('input', update);
       b.addEventListener('input', update);
       return h('div', { class: 'sf-range', title: formatRange(value) }, a, h('span', { class: 'sf-tilde' }, '~'), b);
+    }
+
+    case 'free': {
+      // The kind is what the value is; picking another makes a new value of that kind, as misode does.
+      const kinds: { kind: string; label: Text; make: () => Json; is: (v: Json | undefined) => boolean }[] = [
+        { kind: 'boolean', label: L('advancement.trueFalse'), make: () => true, is: v => typeof v === 'boolean' },
+        { kind: 'number', label: L('advancement.number'), make: () => 0, is: v => typeof v === 'number' },
+        { kind: 'string', label: L('advancement.text'), make: () => '', is: v => typeof v === 'string' },
+        { kind: 'list', label: L('advancement.list'), make: () => [], is: v => Array.isArray(v) },
+        { kind: 'object', label: L('advancement.object'), make: () => ({}), is: v => isObject(v) || v === undefined || v === null },
+      ];
+      const now = kinds.find(k => k.is(value)) ?? kinds[4];
+      const seg = h('div', { class: 'sf-seg' }, kinds.map(k => h('button', {
+        type: 'button', class: 'sf-segbtn', 'aria-pressed': String(k === now),
+        onclick: () => { if (k !== now) ctx.set(path, k.make(), true); },
+      }, tr(k.label))));
+      let body: HTMLElement;
+      if (now.kind === 'object') body = render({ k: 'map', keyLabel: L('advancement.key'), value: { k: 'free' } }, path, ctx);
+      else if (now.kind === 'list') body = render({ k: 'list', of: { k: 'free' } }, path, ctx);
+      else if (now.kind === 'boolean') body = render({ k: 'bool' }, path, ctx);
+      else if (now.kind === 'number') {
+        const input = h('input', { type: 'number', class: 'sf-input sf-num', value: String(value), step: 'any' });
+        input.addEventListener('input', () => {
+          const n = Number(input.value);
+          const ok = input.value.trim() !== '' && Number.isFinite(n);
+          input.classList.toggle('invalid', !ok);
+          if (ok) ctx.set(path, n, false);
+        });
+        body = input;
+      } else body = render({ k: 'string' }, path, ctx);
+      return h('div', { class: 'sf-choice' }, seg, body);
     }
 
     case 'json':

@@ -1299,6 +1299,8 @@
   "advancement.trueFalse": "참/거짓",
   "advancement.list": "목록",
   "advancement.object": "객체",
+  "advancement.addKey": "이 키 추가",
+  "advancement.text": "글자",
   "advancement.predicateID": "술어 ID",
   "advancement.condition": "조건",
   "advancement.entityConditions": "엔티티 조건",

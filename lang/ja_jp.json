@@ -1299,6 +1299,8 @@
   "advancement.trueFalse": "真/偽",
   "advancement.list": "リスト",
   "advancement.object": "オブジェクト",
+  "advancement.addKey": "このキーを追加",
+  "advancement.text": "文字列",
   "advancement.predicateID": "プレディケート ID",
   "advancement.condition": "条件",
   "advancement.entityConditions": "エンティティの条件",

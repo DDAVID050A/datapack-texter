@@ -165,6 +165,8 @@ function structOf(node: MNode, params: Params, depth: number, ctx: Context, vers
     }
     if (r) {
       const keys = dispatchKeys(r, version);
+      // A dispatcher the game does not fill (mcdoc:custom_data): any keys, with values of any kind.
+      if (!keys.length) return { k: 'map', keyLabel: L('advancement.key'), value: { k: 'free' } };
       return {
         k: 'map', keyOptions: keys, chips: keys, keyLabel: L('advancement.kind'), value: json,
         valueFor: (key, v) => { const d = dispatchFor(r, key, v); return d ? toSchema(d.t, new Map(), depth + 1, ctx) : json; },

@@ -448,3 +448,7 @@ dialog.bgdialog .bgpicker .sprites { height: min(420px, calc(100vh - 220px)); }
 .warnbar[hidden] { display: none; }
 .warnbar.error { background: var(--vscode-inputValidation-errorBackground, #5a1d1d); border-color: var(--vscode-inputValidation-errorBorder, #be1100); color: var(--vscode-inputValidation-errorForeground, inherit); }
 .warnbar.warning { background: var(--vscode-inputValidation-warningBackground, #352a05); border-color: var(--vscode-inputValidation-warningBorder, #b89500); color: var(--vscode-inputValidation-warningForeground, inherit); }
+
+/* The ⊕ that adds a key typed by hand, as misode has it */
+.sf-plus { flex: none; width: 24px; height: 24px; padding: 0; border: 1px solid var(--vscode-button-border, transparent); border-radius: 3px; background: var(--vscode-button-background); color: var(--vscode-button-foreground); font-weight: 700; }
+.sf-plus:hover { background: var(--vscode-button-hoverBackground); }

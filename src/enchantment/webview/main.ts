@@ -148,10 +148,17 @@ const host: FormHost = {
   get engine() { return getEngine(); },
   snbt: false,
   get: (path) => get(draft, path),
-  set(path, value, rerender) {
+  set(path, value, rerender, typing) {
     let next = set(draft, path, value) as Obj;
+    // An ID still being typed: only the value changes. Drawing the form again at each key would put a new field
+    // in place of the one being typed into (the focus, the suggestions and a Korean syllable being composed are
+    // lost), and a type half typed (minecraft:ap) would remove the values of the type there was.
+    // When it is chosen, entered or left, the form follows it.
+    if (typing) { change(next, false); return; }
     // Another type: what the old one had and the new one has not goes, what the new one needs comes.
     if (path.at(-1) === 'type' && typeof value === 'string') next = fitTo(next, path.slice(0, -1));
+    // Left with the value typed and nothing else changed: the form already shows it.
+    if (json(next) === json(draft)) return;
     change(next, false);
     // The form is drawn again when its shape changed (a choice, a list); typing keeps it.
     if (rerender) setTimeout(renderBody);

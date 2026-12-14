@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.5
+
+- EnchantER no longer loses what is typed into an ID field (such as a `type` or an item ID): the form is no longer drawn again at each key, which took the focus, the suggestions and a Korean syllable being composed away, and a type half typed no longer removes the values of the type there was. The form follows the value when it is chosen, entered or left.
+
 ## 1.6.4
 
 - Custom data in the advancement editor (the `minecraft:custom_data` of an item predicate, and other values of any keys) is written as misode does: a key typed, then **+** (or Enter), and each value one of true/false, a number, text, a list or an object, which can be changed; a new key starts as an object.

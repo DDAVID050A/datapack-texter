@@ -12,8 +12,11 @@ export interface FormHost {
 	/** SNBT instead of JSON for raw editing */
 	snbt: boolean;
 	get(path: Path): Val | undefined;
-	/** `rerender`: the structure of the form may have changed */
-	set(path: Path, value: Val | undefined, rerender: boolean): void;
+	/**
+	 * `rerender`: the structure of the form may have changed.
+	 * `typing`: an ID is still being typed into its field (each key), not yet chosen, entered or left.
+	 */
+	set(path: Path, value: Val | undefined, rerender: boolean, typing?: boolean): void;
 	/** Opens a text component in the text component editor; only when the item is in a file. */
 	editText?(path: Path): void;
 }
@@ -153,7 +156,7 @@ function stringInput(host: FormHost, ref: Ref, path: Path, value: Val | undefine
 	if (r.attrs.id) {
 		const isComponent = r.attrs.id.registry === 'data_component_type';
 		return combo(v, () => host.engine.suggestIds(r.attrs).map((x) => ({ value: x, hint: isComponent ? info(short(x))?.name : undefined })), {
-			'data-path': id(path), placeholder: r.attrs.id.tags === 'required' ? tr('component.namespaceTag') : tr('component.namespaceName'), onvalue: (x: string) => host.set(path, x, true),
+			'data-path': id(path), placeholder: r.attrs.id.tags === 'required' ? tr('component.namespaceTag') : tr('component.namespaceName'), onvalue: (x: string, done: boolean) => host.set(path, x, true, !done),
 		});
 	}
 	// A name the project uses: what it has, to choose from or to type.

@@ -427,6 +427,7 @@
   "computer.c.inline": "Inline provider error: {0}",
   "computer.c.notId": "'{0}' is not a provider ID (namespace:path or {…})",
   "computer.c.intScale": "integer mode has no scale",
+  "computer.c.sourceScale": "data modify … compute has no scale",
   "computer.c.scaleNum": "scale '{0}' is not a number",
   "computer.c.end": "'{0}' — the compute command should end here",
   "computer.w.booting": "Starting the calculator…",

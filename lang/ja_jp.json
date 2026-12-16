@@ -427,6 +427,7 @@
   "computer.c.inline": "インラインプロバイダーのエラー: {0}",
   "computer.c.notId": "'{0}' はプロバイダー ID ではありません(namespace:path または {…})",
   "computer.c.intScale": "integer モードに scale はありません",
+  "computer.c.sourceScale": "data modify の compute に scale はありません",
   "computer.c.scaleNum": "scale '{0}' は数値ではありません",
   "computer.c.end": "'{0}' — compute コマンドはここで終わるはずです",
   "computer.w.booting": "電卓を起動中…",

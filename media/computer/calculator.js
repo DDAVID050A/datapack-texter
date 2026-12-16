@@ -398,7 +398,9 @@
   }
 
   const isCommand = () => S.target && S.target.type === 'command';
-  const scaleValue = () => { const el = $('#scale'); return el && isCommand() && S.kind === 'float' ? el.value.trim() : ''; };
+  /** The compute source of data modify, which has no scale. */
+  const isSource = () => isCommand() && !!(window.CalcCompute.parseLine(S.target.line) || {}).source;
+  const scaleValue = () => { const el = $('#scale'); return el && isCommand() && S.kind === 'float' && !isSource() ? el.value.trim() : ''; };
   const hasMacro = (v) => (C.isObj(v) && typeof v.$macro === 'string') || (typeof v === 'string' && /\$\([A-Za-z0-9_]+\)/.test(v))
     || (Array.isArray(v) ? v.some(hasMacro) : C.isObj(v) ? Object.values(v).some(hasMacro) : false);
 
@@ -1012,7 +1014,7 @@
     const head = p.providerStart !== undefined ? S.target.line.slice(0, p.providerStart).trim() : S.target.line.trim();
     $('#cmdhead').textContent = head;
     $('#cmdhead').title = tr('w.lineOf', S.fileName, S.target.lineNumber);
-    $('#scalebox').hidden = S.kind !== 'float';
+    $('#scalebox').hidden = S.kind !== 'float' || !!p.source;
     $('#scale').value = S.savedScale ?? '';
   }
 

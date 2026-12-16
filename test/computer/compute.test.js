@@ -41,6 +41,36 @@ t('compute errors', () => {
   assert.match(Cmp.parseLine('compute default float {type:"minecraft:add",inputs:[1,2]').error, /인라인/);
 });
 
+t('data modify … compute (the source, without a scale)', () => {
+  let line = 'data modify storage minecraft:foo baz set compute entity @s integer {type:"minecraft:add",inputs:[1,2]}';
+  let p = Cmp.parseLine(line);
+  assert.ok(p.ok, p.error);
+  assert.strictEqual(p.source, true);
+  assert.strictEqual(p.kind, 'int');
+  assert.strictEqual(p.commandStart, line.indexOf('compute'));
+  assert.deepStrictEqual(p.provider, { type: 'minecraft:add', inputs: [1, 2] });
+  p = Cmp.parseLine('data modify storage minecraft:foo list append compute default float {type:"minecraft:constant",value:2.5f}');
+  assert.ok(p.ok, p.error);
+  assert.strictEqual(p.kind, 'float');
+  p = Cmp.parseLine('execute as @a run data modify entity @s data."a b"[0] insert -1 compute block ~ ~1 ~ float ns:speed');
+  assert.ok(p.ok, p.error);
+  assert.strictEqual(p.provider, 'ns:speed');
+  p = Cmp.parseLine('data modify block 1 2 3 Items prepend compute entity @e[type=zombie, limit=1] float 1');
+  assert.ok(p.ok, p.error);
+  p = Cmp.parseLine('$data modify storage ns:s $(path) merge compute default integer ns:$(id)');
+  assert.ok(p.ok, p.error);
+  assert.strictEqual(p.provider, 'ns:$(id)');
+  // no scale here, as the game has none
+  assert.match(Cmp.parseLine('data modify storage a:b x set compute default float 1 10').error, /scale/);
+  // not a compute source
+  assert.strictEqual(Cmp.parseLine('data modify storage a:b x set value "set compute default float 1"'), null);
+  assert.strictEqual(Cmp.parseLine('data modify storage a:b x set from storage a:b compute'), null);
+  assert.strictEqual(Cmp.parseLine('data get storage a:b x'), null);
+  // rebuilt without a scale, even when one is given
+  line = 'data modify storage a:b x set compute default float ns:old';
+  assert.strictEqual(Cmp.buildLine(line, Cmp.parseLine(line), 'ns:new', '10'), 'data modify storage a:b x set compute default float ns:new');
+});
+
 t('macro rules: $ needed, names checked, otherwise accepted', () => {
   assert.match(Cmp.parseLine('compute default float {type:"minecraft:add",inputs:[$(a),2]}').error, /맨 앞에 \$/);
   let p = Cmp.parseLine('$compute default float {type:"minecraft:add",inputs:[$(a),2]} $(scale)');

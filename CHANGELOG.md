@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.6
+
+- The calculator also opens the `compute` source of `data modify` (`data modify storage ns:s path set compute entity @s integer …`, and `append`, `merge`, `prepend`, `insert <index>`, with `execute … run` and macro lines too): CodeLens, Ctrl+click, hover, the status bar and red underlines, as for `/compute`. It has no scale, as the game has none there: the scale field is hidden, and a scale written there is an error.
+
 ## 1.6.5
 
 - EnchantER no longer loses what is typed into an ID field (such as a `type` or an item ID): the form is no longer drawn again at each key, which took the focus, the suggestions and a Korean syllable being composed away, and a type half typed no longer removes the values of the type there was. The form follows the value when it is chosen, entered or left.

@@ -427,6 +427,7 @@
   "computer.c.inline": "内联提供器错误:{0}",
   "computer.c.notId": "'{0}' 不是提供器 ID(namespace:path 或 {…})",
   "computer.c.intScale": "integer 模式没有 scale",
+  "computer.c.sourceScale": "data modify 的 compute 没有 scale",
   "computer.c.scaleNum": "scale '{0}' 不是数字",
   "computer.c.end": "'{0}' — compute 命令应在此结束",
   "computer.w.booting": "正在启动计算器…",

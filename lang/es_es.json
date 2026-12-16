@@ -427,6 +427,7 @@
   "computer.c.inline": "Error del proveedor en línea: {0}",
   "computer.c.notId": "'{0}' no es un ID de proveedor (namespace:path o {…})",
   "computer.c.intScale": "el modo integer no tiene scale",
+  "computer.c.sourceScale": "el compute de data modify no tiene scale",
   "computer.c.scaleNum": "scale '{0}' no es un número",
   "computer.c.end": "'{0}' — el comando compute debería terminar aquí",
   "computer.w.booting": "Iniciando la calculadora…",

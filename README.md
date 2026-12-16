@@ -49,7 +49,7 @@ Command storage, function arguments, NBT path filters and commands inside string
 
 ## Calculator
 
-For Minecraft 26.3 and later: **`context_float_provider`** / **`context_int_provider`** files and **`/compute`** commands are edited like a calculator. You type math, and it writes the JSON.
+For Minecraft 26.3 and later: **`context_float_provider`** / **`context_int_provider`** files, **`/compute`** commands and the **`compute`** source of `data modify` are edited like a calculator. You type math, and it writes the JSON.
 
 | You type | Written |
 |---|---|
@@ -63,6 +63,7 @@ For Minecraft 26.3 and later: **`context_float_provider`** / **`context_int_prov
 - Every function is a button with a description; buttons that cannot be used where the cursor is are turned off. Mistakes are shown in red and cannot be saved.
 - The result is shown next to the output (`= 27`, or the average and range of random values). It is a preview: `from_float` rounding, conditions other than `random_chance`, tags and macros may differ from the game.
 - `/compute`: only the provider (and the scale) is replaced when saving; `execute … run compute …` works too. Broken `compute` lines are underlined in red.
+- `data modify … set|append|merge|prepend|insert <index> compute …`: the same, without a scale, as the game has none there.
 - Macros such as `$(base) * 2` are written as they are and count as 0 in the result. They are allowed only on lines starting with `$`, which is added or removed when saving.
 - Find and replace work as in the text component editor (Ctrl+F, Ctrl+H, match case, whole word, regular expressions, in selection); a capsule counts as one thing that is not text. Save, undo, redo and the find keys follow `datapackTexter.shortcuts.*`.
 - As in the text component editor, changes are written only with Ctrl+S and closing with unsaved changes asks first. Unlike the text component editor, whose tabs do not come back after a restart, an open calculator comes back with its unsaved changes.
@@ -263,7 +264,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 ### 계산기
 
-마인크래프트 26.3 이상: **`context_float_provider`** / **`context_int_provider`** 파일과 **`/compute`** 명령어를 계산기처럼 편집합니다. 수식을 입력하면 JSON으로 써 줍니다.
+마인크래프트 26.3 이상: **`context_float_provider`** / **`context_int_provider`** 파일, **`/compute`** 명령어, `data modify`의 **`compute`** source를 계산기처럼 편집합니다. 수식을 입력하면 JSON으로 써 줍니다.
 
 | 입력 | 결과 |
 |---|---|
@@ -277,6 +278,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - 모든 함수가 설명이 달린 버튼으로 있고, 커서 자리에서 쓸 수 없는 버튼은 꺼집니다. 틀린 곳은 빨간색으로 보이고 저장되지 않습니다.
 - Output 옆에 결과값이 보입니다(`= 27`, 랜덤이면 평균과 범위). 미리보기이므로 `from_float`의 반올림, `random_chance` 외의 조건, 태그, 매크로는 게임과 다를 수 있습니다.
 - `/compute`: 저장하면 provider(와 scale)만 바뀝니다. `execute … run compute …`도 됩니다. 틀린 `compute` 줄에는 빨간 밑줄이 생깁니다.
+- `data modify … set|append|merge|prepend|insert <index> compute …`: 같은 방식이며, 게임에 없으므로 scale은 없습니다.
 - `$(base) * 2` 같은 매크로는 그대로 쓰고, 결과값에서는 0으로 봅니다. `$`로 시작하는 줄에서만 쓸 수 있으며, 저장할 때 `$`를 붙이거나 뗍니다.
 - 텍스트 구성 요소 편집 창과 같은 찾기/바꾸기를 씁니다(Ctrl+F, Ctrl+H, 대소문자 구분, 단어 단위, 정규식, 선택 영역에서). 캡슐은 글자가 아닌 한 덩어리로 봅니다. 저장, 실행 취소, 다시 실행, 찾기 단축키는 `datapackTexter.shortcuts.*`를 따릅니다.
 - 텍스트 구성 요소 편집 창처럼 Ctrl+S를 눌러야 저장되고, 저장하지 않고 닫으면 먼저 묻습니다. 다시 시작하면 돌아오지 않는 텍스트 구성 요소 편집 창과 달리, 열려 있던 계산기는 저장하지 않은 내용과 함께 돌아옵니다.

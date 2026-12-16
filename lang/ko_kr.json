@@ -427,6 +427,7 @@
   "computer.c.inline": "인라인 provider 오류: {0}",
   "computer.c.notId": "'{0}'은(는) provider ID가 아닙니다 (namespace:path 또는 {…})",
   "computer.c.intScale": "integer 모드에는 scale을 쓸 수 없습니다",
+  "computer.c.sourceScale": "data modify의 compute에는 scale을 쓸 수 없습니다",
   "computer.c.scaleNum": "scale '{0}'은(는) 숫자가 아닙니다",
   "computer.c.end": "'{0}' — compute 명령어가 여기서 끝나야 합니다",
   "computer.w.booting": "계산기를 여는 중…",

@@ -1,10 +1,11 @@
 import * as vscode from 'vscode';
 import { lockActiveGroup } from '../groupLock.ts';
+import { addRecent, readRecent } from './colors.ts';
 import { definitionsFor, onDidChangeVersion, setVersion, versionFor } from './definitions.ts';
 import { componentAt, detectAll, fileKind, type Found } from './detect.ts';
 import { maximizeDelay, type Maximizer } from './maximize.ts';
 import type { ProjectIndex } from './projectIndex.ts';
-import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
+import { TextPanel, VIEW_TYPE, type OutputLinesStore, type RecentColorsStore, type SpriteSource, type VersionSource } from './panel.ts';
 import type { OutputLines } from './protocol.ts';
 import { Sprites } from './sprites.ts';
 import { onDidChangeLanguage, t } from '../lang.ts';
@@ -59,6 +60,13 @@ class TextFeature implements vscode.Disposable {
       for (const panel of this.panels) panel.outputLinesChanged();
     },
   };
+  private readonly recentColors: RecentColorsStore = {
+    get: () => readRecent(this.memory.get<unknown>('recentColors')),
+    add: color => {
+      void this.memory.update('recentColors', addRecent(this.recentColors.get(), color));
+      for (const panel of this.panels) panel.recentColorsChanged();
+    },
+  };
   private timer?: ReturnType<typeof setTimeout>;
 
   private readonly maximizer: Maximizer;
@@ -71,6 +79,7 @@ class TextFeature implements vscode.Disposable {
       this.underline,
       this.question,
       this.sprites,
+      this.sprites.onDidChange(() => this.spritesChanged()),
       this.completer,
       vscode.commands.registerTextEditorCommand('datapackTexter.editTextComponent', e => this.openAtCursor(e)),
       vscode.commands.registerCommand('datapackTexter.addTextComponent', () => this.pick()),
@@ -264,7 +273,7 @@ class TextFeature implements vscode.Disposable {
       return;
     }
     const column = editorColumn();
-    const panel = new TextPanel(this.extensionUri, d => (found.loose ? this.everything(d) : this.find(d)), this.versions, this.outputLines, this.spriteSource, this.completer, column ?? vscode.ViewColumn.Active);
+    const panel = new TextPanel(this.extensionUri, d => (found.loose ? this.everything(d) : this.find(d)), this.versions, this.outputLines, this.recentColors, this.spriteSource, this.completer, column ?? vscode.ViewColumn.Active);
     this.panels.push(panel);
     panel.onDidDispose(() => { this.panels = this.panels.filter(p => p !== panel); this.decorateSoon(); });
     panel.open(doc, found);

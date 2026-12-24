@@ -834,7 +834,40 @@
     return { invalid, warn };
   }
 
+  /**
+   * A provider of one kind as one of the other, for a command that changes between float and integer.
+   * What both have is kept; what only the old kind has goes into from_float / from_int, and what was
+   * converted from the new kind no longer is.
+   */
+  function toKind(node, from, to, refs) {
+    if (from === to || node === undefined) return node;
+    const wrapped = () => ({ type: T('from_' + from), input: clone(node) });
+    // An integer would cut off each decimal by itself: computed as it is, only the result is cut.
+    if (to === 'int' && !Array.isArray(node) && slotList(node, from).some((e) => e.kind === from && (typeof e.node === 'number' ? !Number.isInteger(e.node) : isObj(e.node) && typeName(e.node) === 'constant' && !Number.isInteger(e.node.value ?? 0)))) {
+      if (!(isObj(node) && typeName(node) === 'from_' + to)) return wrapped();
+    }
+    if (Array.isArray(node)) return node.map((n) => toKind(n, from, to, refs));
+    if (typeof node === 'string') {
+      const ref = refs && refs[normId(node)];
+      return ref && ref.kind === from ? wrapped() : node;
+    }
+    if (!isObj(node) || typeof node.type !== 'string') return clone(node);
+    const name = typeName(node);
+    if (name === 'from_' + to && node.input !== undefined) return clone(node.input);
+    if (!OPS[from][name]) return clone(node);
+    // Fields of another kind (the chance of binomial) are the same in both.
+    if (!OPS[to][name]) return wrapped();
+    // The attributes there are belong to one kind.
+    if (name === 'environment_attribute' && ATTRS[from].includes(stripNs(String(node.attribute))) && !ATTRS[to].includes(stripNs(String(node.attribute)))) return wrapped();
+    let out = clone(node);
+    for (const s of childSlots(node, from)) {
+      if (s.kind === from && !s.missing) out = setAt(out, s.rel, toKind(getAt(node, s.rel), from, to, refs));
+    }
+    return out;
+  }
+
   return {
+    toKind,
     OPS, FLOAT_OPS, INT_OPS, ATTRS, FLOAT_ATTRS, ENTITY_TARGETS, LBV_TYPES, CAT_NAMES,
     applyLang, setTypePrefix, T, stripNs, typeName, opOf, opsFor, normId, shortId, isObj, fieldKind,
     clone, getAt, setAt, deleteAt, samePath, isPrefix, fmtNum,

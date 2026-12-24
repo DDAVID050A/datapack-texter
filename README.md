@@ -31,7 +31,7 @@ The first element turns off formatting that the game adds by itself, such as the
 ## Features
 
 - Bold, italic, underline, strikethrough, obfuscated, the 16 named colors, custom colors, gradients and shadow colors (also as gradients)
-- Insert Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas and Player. Double-click one to change it; the list at the top left of the form turns it into another kind. Sprites for Atlas can be chosen from a searchable list, with pictures if this version of Minecraft is installed. A red border means the game has no such sprite. What you write in the forms is completed: commands, selectors, score holders, objectives, tags, NBT paths, IDs of items, entities and dialogs, translation keys and more, from the game's data of your version and from your datapack's own files. No other extension is needed. Score and Entity get a red border when their selector can mean more than one target. A dark red capsule is one that Minecraft refuses, so that the whole file or function is not loaded.
+- Insert Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas and Player. Double-click one to change it; the list at the top left of the form turns it into another kind. Sprites for Atlas can be chosen from a searchable list, with pictures if this version of Minecraft is installed; those of the resource packs in the open folders are under their namespace, beside the atlases. A red border means the game has no such sprite. What you write in the forms is completed: commands, selectors, score holders, objectives, tags, NBT paths, IDs of items, entities and dialogs, translation keys and more, from the game's data of your version and from your datapack's own files. No other extension is needed. Score and Entity get a red border when their selector can mean more than one target. A dark red capsule is one that Minecraft refuses, so that the whole file or function is not loaded.
 - Item lore is edited as a whole, one line per lore line
 - Find and replace with match case, whole word and regular expressions, and pasting without formatting
 - The form for click events explains allow_op_features: since 26.3, a command, dialog or custom action on a sign only works when the sign has allow_op_features:true.
@@ -63,7 +63,7 @@ For Minecraft 26.3 and later: **`context_float_provider`** / **`context_int_prov
 - Game data are capsules: Storage, Score, Environment, Enchantment, Reference and conditions (Chance, Predicate). Double-click one to edit it. As in the text component editor, a dark red capsule is one Minecraft refuses (and with it the whole provider or function), and a red edge means it may give nothing, such as a storage nothing in the datapack writes or an objective it does not create; the mouse over it says why. Copying keeps capsules as capsules, so they come back as they were when pasted. Score and Storage suggest the objectives, score holders and storages of your datapack, the same as the text component editor.
 - Every function is a button with a description; buttons that cannot be used where the cursor is are turned off. Mistakes are shown in red and cannot be saved.
 - The result is shown next to the output (`= 27`, or the average and range of random values). It is a preview: `from_float` rounding, conditions other than `random_chance`, tags and macros may differ from the game.
-- `/compute`: only the provider (and the scale) is replaced when saving; `execute … run compute …` works too. Broken `compute` lines are underlined in red.
+- `/compute`: `float` or `integer` is chosen beside the command. Only that, the provider and the scale are replaced when saving; `execute … run compute …` works too. Broken `compute` lines are underlined in red.
 - `data modify … set|append|merge|prepend|insert <index> compute …`: the same, without a scale, as the game has none there.
 - Macros such as `$(base) * 2` are written as they are and count as 0 in the result. They are allowed only on lines starting with `$`, which is added or removed when saving.
 - Find and replace work as in the text component editor (Ctrl+F, Ctrl+H, match case, whole word, regular expressions, in selection); a capsule counts as one thing that is not text. Save, undo, redo and the find keys follow `datapackTexter.shortcuts.*`.
@@ -174,6 +174,7 @@ EnchantER edits the enchantments of a datapack (JSON in an `enchantment` folder,
 | `datapackTexter.minecraftFolder` | The `.minecraft` folder, for the pictures of sprites (the usual place by default) |
 | `datapackTexter.spriteLimit` | How many pictures the lists for Atlas and the tab background of the advancement editor show at once: 1 or more, or -1 for no limit (800 by default) |
 | `datapackTexter.showLists` | Whether forms show lists below their fields, as for Score, Keybind and fonts (false by default). Completion while writing works either way |
+| `datapackTexter.recentColors` | How many of the colors used last the color picker shows: 0 to 256 (16 by default) |
 
 ### Shortcuts
 
@@ -254,7 +255,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 ### 기능
 
 - 굵게, 기울임, 밑줄, 취소선, 난독화, 기본 16색, 사용자 지정 색, 그라데이션, 그림자 색(그라데이션 포함)
-- Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas, Player 삽입. 더블클릭하면 수정할 수 있고, 창 왼쪽 위의 목록에서 다른 종류로 바꿀 수 있습니다. Atlas의 스프라이트는 목록에서 검색해 고를 수 있고, 해당 버전의 마인크래프트가 설치되어 있으면 그림도 보입니다. 테두리가 빨간색이면 게임에 없는 스프라이트입니다. 입력 칸은 자동 완성됩니다: 명령어, 선택자, 점수 이름, 스코어보드, 태그, NBT 경로, 아이템·엔티티·대화 상자 ID, 번역 키 등을 해당 버전의 게임 자료와 데이터팩의 파일에서 찾아 보여 줍니다. 다른 확장은 필요하지 않습니다. Score와 Entity는 선택자가 둘 이상을 가리킬 수 있으면 테두리가 빨간색이 됩니다. 진한 빨간색 캡슐은 마인크래프트가 받아들이지 않아 파일이나 함수 전체가 무시되는 것입니다.
+- Translate, Score, Selector, Keybind, Block, Entity, Storage, Atlas, Player 삽입. 더블클릭하면 수정할 수 있고, 창 왼쪽 위의 목록에서 다른 종류로 바꿀 수 있습니다. Atlas의 스프라이트는 목록에서 검색해 고를 수 있고, 해당 버전의 마인크래프트가 설치되어 있으면 그림도 보입니다. 열린 폴더에 리소스팩이 있으면 아틀라스 옆의 목록에서 네임스페이스를 골라 그 스프라이트도 쓸 수 있습니다. 테두리가 빨간색이면 게임에 없는 스프라이트입니다. 입력 칸은 자동 완성됩니다: 명령어, 선택자, 점수 이름, 스코어보드, 태그, NBT 경로, 아이템·엔티티·대화 상자 ID, 번역 키 등을 해당 버전의 게임 자료와 데이터팩의 파일에서 찾아 보여 줍니다. 다른 확장은 필요하지 않습니다. Score와 Entity는 선택자가 둘 이상을 가리킬 수 있으면 테두리가 빨간색이 됩니다. 진한 빨간색 캡슐은 마인크래프트가 받아들이지 않아 파일이나 함수 전체가 무시되는 것입니다.
 - 아이템 lore는 한 줄이 lore 한 줄이 되도록 전체를 한 번에 편집
 - 찾기와 바꾸기(대소문자, 단어 단위, 정규식), 서식 없이 붙여넣기
 - 클릭 이벤트 창에서 allow_op_features를 설명합니다: 26.3부터 표지판의 명령어·대화 상자·사용자 지정 동작은 표지판에 allow_op_features:true가 있어야 작동합니다.
@@ -279,7 +280,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - 게임 데이터는 캡슐입니다: Storage, Score, Environment, Enchantment, Reference, 조건(Chance, Predicate). 더블클릭하면 편집합니다. 텍스트 구성 요소 편집 창처럼 진한 빨간색 캡슐은 마인크래프트가 받아들이지 않아 provider나 함수 전체가 무시되는 것이고, 빨간 테두리는 데이터팩에서 쓰지 않는 스토리지나 만들지 않는 목표처럼 아무 값도 나오지 않을 수 있는 것입니다. 마우스를 올리면 이유가 나옵니다. 복사해도 캡슐 그대로 복사되어, 붙여 넣으면 다시 캡슐이 됩니다. Score와 Storage는 텍스트 구성 요소 편집 창과 같이 데이터팩의 목표, 점수 소유자, 스토리지를 자동 완성합니다.
 - 모든 함수가 설명이 달린 버튼으로 있고, 커서 자리에서 쓸 수 없는 버튼은 꺼집니다. 틀린 곳은 빨간색으로 보이고 저장되지 않습니다.
 - Output 옆에 결과값이 보입니다(`= 27`, 랜덤이면 평균과 범위). 미리보기이므로 `from_float`의 반올림, `random_chance` 외의 조건, 태그, 매크로는 게임과 다를 수 있습니다.
-- `/compute`: 저장하면 provider(와 scale)만 바뀝니다. `execute … run compute …`도 됩니다. 틀린 `compute` 줄에는 빨간 밑줄이 생깁니다.
+- `/compute`: 명령어 옆에서 `float`와 `integer`를 고를 수 있습니다. 저장하면 이것과 provider, scale만 바뀝니다. `execute … run compute …`도 됩니다. 틀린 `compute` 줄에는 빨간 밑줄이 생깁니다.
 - `data modify … set|append|merge|prepend|insert <index> compute …`: 같은 방식이며, 게임에 없으므로 scale은 없습니다.
 - `$(base) * 2` 같은 매크로는 그대로 쓰고, 결과값에서는 0으로 봅니다. `$`로 시작하는 줄에서만 쓸 수 있으며, 저장할 때 `$`를 붙이거나 뗍니다.
 - 텍스트 구성 요소 편집 창과 같은 찾기/바꾸기를 씁니다(Ctrl+F, Ctrl+H, 대소문자 구분, 단어 단위, 정규식, 선택 영역에서). 캡슐은 글자가 아닌 한 덩어리로 봅니다. 저장, 실행 취소, 다시 실행, 찾기 단축키는 `datapackTexter.shortcuts.*`를 따릅니다.
@@ -390,6 +391,7 @@ EnchantER는 데이터팩의 인챈트(`enchantment` 폴더의 JSON, 마인크�
 | `datapackTexter.minecraftFolder` | 스프라이트 그림을 읽을 `.minecraft` 폴더 (비워 두면 기본 위치) |
 | `datapackTexter.spriteLimit` | Atlas 목록과 발전과제 탭 배경 목록에 한 번에 표시할 그림 수: 1 이상, -1이면 제한 없음 (기본값 800) |
 | `datapackTexter.showLists` | Score, Keybind, 글꼴의 입력 칸 아래에 목록을 표시할지 여부 (기본값 false). 꺼도 입력 중 자동 완성은 작동 |
+| `datapackTexter.recentColors` | 색 선택 창에 표시할 최근에 사용한 색의 개수: 0~256 (기본값 16) |
 
 #### 단축키
 
@@ -426,7 +428,7 @@ EnchantER는 데이터팩의 인챈트(`enchantment` 폴더의 JSON, 마인크�
 
 - 1.21.5 이전에는 아이템, 엔티티, 블록의 구성 요소가 JSON 문자열이고 이벤트 이름이 `clickEvent`, `hoverEvent`입니다. 그 형식대로 읽고 씁니다.
 - 그림자 색은 1.21.4, 클릭 이벤트 `show_dialog`와 `custom`은 1.21.6, Atlas와 Player는 1.21.9, 이들의 대체 텍스트와 NBT 색 없애기는 26.1부터 쓸 수 있습니다. 해당 버전에 없는 것은 빨간색으로 표시됩니다.
-- Atlas의 스프라이트는 선택한 버전의 것만 나옵니다.
+- Atlas에서 게임의 스프라이트는 선택한 버전의 것만 나옵니다.
 
 ### 알아둘 점
 

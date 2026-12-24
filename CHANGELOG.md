@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.8
+
+- The color picker of the text component editor (text, shadow and gradient colors) is one of its own: colors can be typed as a hex code (`#ff8800`, `ff8800` or `f80`) beside RGB, and those used last are below, in every tab and after a restart. Gradients that were applied are among them, and in the gradient window: a click puts one on the selected text again. `datapackTexter.recentColors` sets how many are shown (16). Enter or a click elsewhere takes the color, Esc gives it up.
+- The list for Atlas also has the sprites of the resource packs in the folders that are open: a choice beside the atlases tells **minecraft:** and each namespace apart. The textures go into the atlases as in the game (such as `textures/item` into `items`), with what the packs write in `assets/minecraft/atlases`; pictures that replace those of the game are shown in their place, and the list follows the files as they change. Completion offers them too, and a sprite of a namespace that is not open is no longer said to be missing. Textures that are in no atlas, which the game cannot show in text, are counted below the list with what to do about them.
+- In the calculator, a command of a `.mcfunction` file (`/compute` and the `compute` source of `data modify`) can be changed between `float` and `integer`, beside the command. What the other kind does not have (such as `sin`, or a score) is put into `from_float` / `from_int`, and taken out of it when changed back; the scale is written for `float` only. The kind of a JSON file stays that of its folder.
+- The calculator in English shows its texts again instead of their keys (such as `w.command`).
+
 ## 1.6.7
 
 - The text components of items in command storage are detected: the name, the lore, … of any `{id: …, components: {…}}` in the value of `data modify storage` and `data merge storage`, also inside of lists and other data, and values written into the components of an item (`data modify storage ns:s item.components."minecraft:lore" append value …`). **Edit in TextER** of the item component editor works for them too.

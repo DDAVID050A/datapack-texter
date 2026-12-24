@@ -16,7 +16,8 @@
   const page = !node && typeof self !== 'undefined' && self.CalcL10n;
   const files = new Map();
   function textsOf(code) {
-    if (page) return code === page.lang ? page.own : code === ENGLISH ? page.english : {};
+    // In English, there are no texts of its own beside the English ones.
+    if (page) return code === ENGLISH ? page.english : code === page.lang ? page.own : {};
     if (!files.has(code)) {
       let all = {};
       try { all = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'lang', `${code}.json`), 'utf8')); } catch { /* no such language */ }

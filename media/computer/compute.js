@@ -142,6 +142,8 @@
     else if (mode.text === 'integer') out.kind = 'int';
     else fail(mode.text ? tr('c.badMode', mode.text) : tr('c.needMode'), mode.start);
     out.mode = mode.text;
+    out.modeStart = mode.start;
+    out.modeEnd = mode.end;
 
     // <provider>
     ws();
@@ -185,13 +187,16 @@
   }
 
   /**
-   * Rebuild a compute line with a new provider / scale, keeping everything before the provider.
+   * Rebuild a compute line with a new provider / scale, keeping everything before the provider
+   * but float / integer, when another `kind` is given.
    * The leading $ is added when a macro is used, and removed when none is left
    * (Minecraft rejects macro lines without variables).
    */
-  function buildLine(line, parsed, provider, scale) {
-    let out = line.slice(0, parsed.providerStart) + providerText(provider);
-    if (parsed.kind === 'float' && !parsed.source && scale !== undefined && scale !== null && String(scale).trim() !== '') out += ' ' + String(scale).trim();
+  function buildLine(line, parsed, provider, scale, kind = parsed.kind) {
+    const head = kind === parsed.kind ? line.slice(0, parsed.providerStart)
+      : line.slice(0, parsed.modeStart) + (kind === 'int' ? 'integer' : 'float') + line.slice(parsed.modeEnd, parsed.providerStart);
+    let out = head + providerText(provider);
+    if (kind === 'float' && !parsed.source && scale !== undefined && scale !== null && String(scale).trim() !== '') out += ' ' + String(scale).trim();
     const body = out.replace(/^(\s*)\$/, '$1');
     const needsMacro = /\$\([A-Za-z0-9_]+\)/.test(body);
     const lead = /^\s*/.exec(body)[0];

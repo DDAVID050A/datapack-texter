@@ -111,4 +111,48 @@ t('messages follow the language, from any file in lang/', () => {
   assert.match(Cmp.parseLine('compute float 1').error, /컨텍스트/);
 });
 
+t('the page has its texts in English and in other languages', () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, '../../media/computer/i18n.js'), 'utf8');
+  const page = (CalcL10n) => { const self = { CalcL10n }; new Function('self', 'module', source)(self, undefined); return self.CalcI18n; };
+  const english = { 'computer.a': 'A', 'computer.b': 'B' };
+  assert.strictEqual(page({ lang: 'en_us', own: {}, english }).t('a'), 'A');
+  const ko = page({ lang: 'ko_kr', own: { 'computer.a': '가' }, english });
+  assert.deepStrictEqual([ko.t('a'), ko.t('b')], ['가', 'B']);
+});
+
+t('float / integer of a command', () => {
+  const change = (line, kind, provider, scale) => { const p = Cmp.parseLine(line); return Cmp.buildLine(line, p, provider ?? p.provider, scale ?? p.scale, kind); };
+  assert.strictEqual(change('compute default float a:b 10', 'int'), 'compute default integer a:b');
+  assert.strictEqual(change('compute default float a:b 10', 'float'), 'compute default float a:b 10');
+  assert.strictEqual(change('  execute as @a run compute entity @e[name="float x"]  integer   5', 'float', 5, '2'), '  execute as @a run compute entity @e[name="float x"]  float   5 2');
+  assert.strictEqual(change('data modify storage a:b float set compute default float 1', 'int'), 'data modify storage a:b float set compute default integer 1');
+  assert.strictEqual(change('$compute block ~ ~ ~ integer $(p)', 'float'), '$compute block ~ ~ ~ float $(p)');
+});
+
+t('a provider of the other kind', () => {
+  const C = require('../../media/computer/core.js');
+  const op = (type, rest) => ({ type: 'minecraft:' + type, ...rest });
+  const refs = { 'a:f': { kind: 'float' }, 'a:i': { kind: 'int' } };
+  const both = (float, int) => {
+    assert.deepStrictEqual(C.toKind(float, 'float', 'int', refs), int);
+    assert.deepStrictEqual(C.toKind(int, 'int', 'float', refs), float);
+  };
+  both(5, 5);
+  both(op('add', { inputs: [1, op('storage', { storage: 'a:b', path: 'x' })] }), op('add', { inputs: [1, op('storage', { storage: 'a:b', path: 'x' })] }));
+  // only in one of them
+  both(op('add', { inputs: [1, op('sin', { input: 2 })] }), op('add', { inputs: [1, op('from_float', { input: op('sin', { input: 2 }) })] }));
+  const score = op('score', { target: 'this', score: 's' });
+  both(op('mul', { inputs: [op('from_int', { input: score }), 2] }), op('mul', { inputs: [score, 2] }));
+  both(op('from_int', { input: 'a:i' }), 'a:i');
+  both('a:f', op('from_float', { input: 'a:f' }));
+  both(op('environment_attribute', { attribute: 'visual/star_angle' }), op('from_float', { input: op('environment_attribute', { attribute: 'visual/star_angle' }) }));
+  // decimals are not cut off one by one
+  both(op('mul', { inputs: [1.5, 3] }), op('from_float', { input: op('mul', { inputs: [1.5, 3] }) }));
+  // unknown files, macros and slots of a fixed kind stay
+  assert.strictEqual(C.toKind('x:y', 'float', 'int', refs), 'x:y');
+  assert.deepStrictEqual(C.toKind({ $macro: 'a' }, 'float', 'int', refs), { $macro: 'a' });
+  const binomial = op('binomial', { n: 3, p: 0.5 });
+  both(op('from_int', { input: binomial }), binomial);
+});
+
 console.log(`\n${n} compute test groups passed`);

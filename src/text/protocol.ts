@@ -1,4 +1,5 @@
 import type { Run } from './component.ts';
+import type { Recent } from './colors.ts';
 import type { Completions, Question } from './completions.ts';
 import type { VersionChoice } from './definitions.ts';
 import type { Layout } from './format.ts';
@@ -14,8 +15,12 @@ export const AUTO_OUTPUT_LINES: Required<OutputLines> = { inline: 4, json: 6 };
 
 export interface SpriteList {
   version: string;
+  /** Changes when the resource packs that are open do. */
+  revision: number;
+  /** Textures of the packs that are in no atlas, by namespace. */
+  outside: Record<string, number>;
   atlases: { atlas: string; sprites: string[] }[];
-  /** Whether pictures can be had: they come from the installed game. */
+  /** Whether the game's pictures can be had: they come from the installed game. */
   images: boolean;
   /** How many to show at once; -1 for all. */
   limit: number;
@@ -62,6 +67,7 @@ export interface TextState {
   macro?: { others: boolean };
   /** Whether forms show lists below their fields. */
   showLists: boolean;
+  recentColors: Recent;
   /** The component as it is in the file, not indented as a whole. */
   source: string;
   /** For a written book. */
@@ -90,6 +96,7 @@ export type ToTextWebview =
   | { type: 'outputLines'; outputLines: OutputLines }
   | { type: 'shortcuts'; shortcuts: ShortcutSettings }
   | { type: 'showLists'; showLists: boolean }
+  | { type: 'recentColors'; recentColors: Recent }
   | { type: 'sprites'; list: SpriteList }
   /** By "atlas sprite". */
   | { type: 'spriteImages'; images: Record<string, SpriteImage | null> }
@@ -113,5 +120,7 @@ export type FromTextWebview =
   | { type: 'sprites' }
   | { type: 'spriteImages'; sprites: string[] }
   | { type: 'copy'; text: string }
+  /** A color was chosen in the color picker, or a gradient applied. */
+  | { type: 'usedColor'; color: string }
   | { type: 'outputLines'; outputLines: OutputLines }
   | { type: 'showSource' };

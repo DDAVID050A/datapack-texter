@@ -260,9 +260,12 @@
   }
 
   // ───────────────────────── editing ─────────────────────────
+  /** What can be undone: the expression, and whether the command is a float or an integer. */
+  const now = () => ({ text: serialize(), kind: S.kind });
+  const sameState = (a, b) => !!a && !!b && a.text === b.text && a.kind === b.kind;
   function snapshot() {
-    const t = serialize();
-    if (S.history[S.history.length - 1] !== t) { S.history.push(t); if (S.history.length > 200) S.history.shift(); }
+    const t = now();
+    if (!sameState(S.history[S.history.length - 1], t)) { S.history.push(t); if (S.history.length > 200) S.history.shift(); }
     S.future = [];
   }
 
@@ -370,14 +373,14 @@
    */
   function commit() {
     if (S.loadError) return;
-    const clean = !S.error && S.parsed !== undefined && E.same(S.parsed, S.root) && scaleValue() === (S.savedScale ?? '');
+    const clean = !S.error && S.parsed !== undefined && E.same(S.parsed, S.root) && scaleValue() === (S.savedScale ?? '') && (!isCommand() || S.kind === S.savedKind);
     S.dirty = !clean;
     if (S.dirty && S.status === 'saved') S.status = '';
     // Tell VS Code: it marks the tab ●, saves on Ctrl+S and asks before closing an unsaved calculator.
     const valid = !S.error && S.parsed !== undefined;
-    vscode.postMessage({ type: 'dirty', dirty: S.dirty, valid, json: S.parsed, scale: scaleValue() || undefined });
+    vscode.postMessage({ type: 'dirty', dirty: S.dirty, valid, json: S.parsed, scale: scaleValue() || undefined, kind: commandKind() });
     // Kept by VS Code with the tab, so that unsaved edits come back after a restart.
-    vscode.setState({ ...(vscode.getState() || {}), pending: S.dirty && valid ? { json: S.parsed, scale: scaleValue() || undefined } : undefined });
+    vscode.setState({ ...(vscode.getState() || {}), pending: S.dirty && valid ? { json: S.parsed, scale: scaleValue() || undefined, kind: commandKind() } : undefined });
     renderStatus();
   }
 
@@ -397,6 +400,7 @@
     vscode.postMessage({ type: 'save' }); // the extension writes the file
   }
 
+  const commandKind = () => (isCommand() ? S.kind : undefined);
   const isCommand = () => S.target && S.target.type === 'command';
   /** The compute source of data modify, which has no scale. */
   const isSource = () => isCommand() && !!(window.CalcCompute.parseLine(S.target.line) || {}).source;
@@ -410,7 +414,7 @@
     const line = S.target.line;
     const p = Cmp.parseLine(line);
     if (!p || p.providerStart === undefined) return line;
-    return Cmp.buildLine(line, p, json, scaleValue());
+    return Cmp.buildLine(line, p, json, scaleValue(), S.kind);
   }
 
   function renderOutput() {
@@ -448,6 +452,7 @@
     $('#dot').hidden = !S.dirty;
     $('#save').disabled = !S.dirty || !!S.loadError;
     // Like the text component editor: what is written stays, but cannot be changed until the command is back.
+    $('#cmdkind').disabled = !!S.loadError;
     const ed = $('#ed');
     if (ed) ed.contentEditable = S.loadError ? 'false' : 'true';
     document.body.classList.toggle('lost', !!S.loadError);
@@ -825,7 +830,7 @@
         <div class="fnrows">${FUNCTION_GROUPS.map((g) => `<div class="group insert fn"><span class="grouplabel">${esc(tr(g.label))}</span>${g.ops.map((op) => `<button class="tool" data-op="${op}">${esc(TITLE(op))}</button>`).join('')}</div>`).join('')}</div>
       </div>
       <div class="cmdbar" id="cmdbar" hidden>
-        <span class="grouplabel">${tr('w.command')}</span><code id="cmdhead"></code><span class="provslot">${tr('w.provSlot')}</span>
+        <span class="grouplabel">${tr('w.command')}</span><code id="cmdhead"></code><select id="cmdkind" title="${tr('w.kindTip')}" aria-label="${tr('w.kindTip')}"><option value="float">float</option><option value="int">integer</option></select><span class="provslot">${tr('w.provSlot')}</span>
         <label class="scalebox" id="scalebox">scale <input type="text" id="scale" placeholder="1.0" title="${tr('w.scaleTip')}"></label>
         <span class="cmdnote" id="cmdnote"></span>
       </div>
@@ -885,6 +890,7 @@
     editor.addEventListener('cut', (e) => copyOut(e, true));
     editor.addEventListener('blur', () => { clearTimeout(commitTimer); commit(); });
     $('#scale').addEventListener('input', () => changed(false));
+    $('#cmdkind').addEventListener('change', (e) => { changeKind(e.target.value); editor.focus(); });
     $('#save').addEventListener('click', save);
     document.addEventListener('keydown', (e) => {
       if (dlg().open) return;
@@ -968,22 +974,47 @@
 
   function undo() {
     if (S.loadError) return;
-    const cur = serialize();
+    const cur = now();
     let prev = S.history.pop();
-    while (prev === cur && S.history.length) prev = S.history.pop();
-    if (prev === undefined || prev === cur) return;
+    while (sameState(prev, cur) && S.history.length) prev = S.history.pop();
+    if (prev === undefined || sameState(prev, cur)) return;
     S.future.push(cur);
-    renderText(prev);
-    setSel(prev.length);
+    showKind(prev.kind);
+    renderText(prev.text);
+    setSel(prev.text.length);
     changed(true);
   }
   function redo() {
     if (S.loadError) return;
     const next = S.future.pop();
     if (next === undefined) return;
-    S.history.push(serialize());
-    renderText(next);
-    setSel(next.length);
+    S.history.push(now());
+    showKind(next.kind);
+    renderText(next.text);
+    setSel(next.text.length);
+    changed(true);
+  }
+
+  // ───────────────────────── float / integer ─────────────────────────
+  function showKind(kind) {
+    S.kind = kind;
+    $('#kind').textContent = kind === 'float' ? 'Float' : 'Int';
+    $('#cmdkind').value = kind;
+    $('#scalebox').hidden = kind !== 'float' || isSource();
+    updateFunctionButtons();
+  }
+  /** Only for a command: the kind of a file is that of its folder. */
+  function changeKind(kind) {
+    if (S.loadError || !isCommand() || kind === S.kind) return;
+    snapshot();
+    const from = S.kind;
+    const json = S.parsed;
+    showKind(kind);
+    if (json !== undefined) {
+      const next = C.toKind(json, from, kind, S.refs);
+      // Written as it is, unless something has to change.
+      if (!E.same(next, json)) renderText(E.print(next, { pills: true }));
+    }
     changed(true);
   }
 
@@ -1011,7 +1042,10 @@
     const bar = $('#cmdbar');
     bar.hidden = !isCommand();    if (!isCommand()) return;
     const p = window.CalcCompute.parseLine(S.target.line) || {};
-    const head = p.providerStart !== undefined ? S.target.line.slice(0, p.providerStart).trim() : S.target.line.trim();
+    // float or integer is chosen beside it.
+    const head = p.modeStart !== undefined ? S.target.line.slice(0, p.modeStart).trim() : S.target.line.trim();
+    $('#cmdkind').hidden = p.modeStart === undefined;
+    $('#cmdkind').value = S.kind;
     $('#cmdhead').textContent = head;
     $('#cmdhead').title = tr('w.lineOf', S.fileName, S.target.lineNumber);
     $('#scalebox').hidden = S.kind !== 'float' || !!p.source;
@@ -1039,12 +1073,15 @@
         S.target = m.target || { type: 'json' };
         S.macroNames = (S.target.macroNames || []);
         $('#title').textContent = S.id || S.fileName;
-        $('#kind').textContent = S.kind === 'float' ? 'Float' : 'Int';
         $('#detail').textContent = isCommand() ? `${S.fileName}:${S.target.lineNumber}` : S.fileName;
         S.loadError = m.loadError || null;
         S.orphan = !!m.orphan;
         S.savedScale = m.saved && m.saved.scale;
+        S.savedKind = (m.saved && m.saved.kind) || m.kind;
+        // Unsaved edits may be of the other kind.
+        if (isCommand() && m.pending && m.pending.kind) S.kind = m.pending.kind;
         renderCommandBar();
+        showKind(S.kind);
         showShortcuts();
         place(m);
         S.history = []; S.future = [];
@@ -1074,7 +1111,7 @@
         if (S.loadError) { if (dlg().open) dlg().close(); closePopup(); renderStatus(); break; }
         if (m.line !== undefined) S.target.line = m.line;
         place(m);
-        const same = E.same(m.saved.json, S.root) && (m.saved.scale ?? '') === (S.savedScale ?? '');
+        const same = E.same(m.saved.json, S.root) && (m.saved.scale ?? '') === (S.savedScale ?? '') && (m.saved.kind ?? S.savedKind) === S.savedKind;
         if (same) {
           // Only moved, or put back: what is written stays.
           const keep = scaleValue(); renderCommandBar(); if (isCommand()) $('#scale').value = keep;
@@ -1082,7 +1119,8 @@
           break;
         }
         S.savedScale = m.saved.scale;
-        if (S.dirty && !(S.parsed !== undefined && E.same(m.saved.json, S.parsed))) {
+        S.savedKind = m.saved.kind ?? S.savedKind;
+        if (S.dirty && !(S.parsed !== undefined && E.same(m.saved.json, S.parsed) && (!isCommand() || S.kind === S.savedKind))) {
           // keep the unsaved edits; Ctrl+S would overwrite the new file content
           S.root = m.saved.json;
           S.status = 'external';
@@ -1090,7 +1128,9 @@
           break;
         }
         snapshot();
+        if (isCommand()) S.kind = S.savedKind;
         renderCommandBar();
+        showKind(S.kind);
         loadJson(m.saved.json);
         break;
       }
@@ -1107,7 +1147,7 @@
         renderOutput();
         break;
       case 'saved':
-        if (m.saved) { S.root = m.saved.json; S.savedScale = m.saved.scale; }
+        if (m.saved) { S.root = m.saved.json; S.savedScale = m.saved.scale; S.savedKind = m.saved.kind ?? S.savedKind; }
         if (m.line !== undefined) S.target.line = m.line;
         place(m);
         S.status = 'saved';

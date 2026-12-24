@@ -31,7 +31,7 @@ type Path = (string | number)[];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-export interface Value { json: unknown; scale?: string }
+export interface Value { json: unknown; scale?: string; /** Of a command: float or integer, which can be changed. */ kind?: ProviderKind }
 
 interface CommandTarget {
   type: 'command';
@@ -244,7 +244,7 @@ export class CalculatorEditorProvider {
     t.lineText = line;
     doc.kind = p.kind ?? 'float';
     if (!p.ok) { doc.loadError = tr('x.computeCmdErr', p.error); return; }
-    doc.saved = { json: p.provider, scale: p.scale };
+    doc.saved = { json: p.provider, scale: p.scale, kind: doc.kind };
   }
 
   private setDirty(doc: CalcDocument, dirty: boolean) {
@@ -259,7 +259,7 @@ export class CalculatorEditorProvider {
         break;
       case 'dirty':
         // Only remember the edit — the file is written on save.
-        doc.pending = m.dirty ? (m.valid ? { json: m.json, scale: m.scale } : null) : undefined;
+        doc.pending = m.dirty ? (m.valid ? { json: m.json, scale: m.scale, kind: m.kind } : null) : undefined;
         this.setDirty(doc, !!m.dirty);
         break;
       case 'save':
@@ -433,7 +433,7 @@ export class CalculatorEditorProvider {
     const parsed = Compute.parseLine(t.lineText);
     if (!parsed || parsed.providerStart === undefined) throw new Error(tr('x.cmdUnreadable'));
     const old = t.lineText;
-    const newLine: string = Compute.buildLine(old, parsed, v.json, v.scale);
+    const newLine: string = Compute.buildLine(old, parsed, v.json, v.scale, v.kind);
     const edit = new vscode.WorkspaceEdit();
     edit.replace(t.file, td.lineAt(idx).range, newLine);
     // So that our own change is recognised.
@@ -441,7 +441,7 @@ export class CalculatorEditorProvider {
     t.lineText = newLine;
     if (!(await vscode.workspace.applyEdit(edit))) { t.lineText = old; throw new Error(tr('x.applyFnFail')); }
     if (td.isDirty && !(await td.save())) throw new Error(tr('x.saveFnFail'));
-    void doc;
+    if (v.kind) doc.kind = v.kind;
   }
 
   // ───────────── html ─────────────

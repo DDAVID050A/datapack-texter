@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { webviewHtml } from '../webviewHtml.ts';
 import { attachTabIcon } from '../tabIcons.ts';
 import { fromLines, fromRuns, linesToRuns, splitLines, toRuns, type Run } from './component.ts';
+import { recentCount, type Recent } from './colors.ts';
 import type { VersionChoice } from './definitions.ts';
 import { Book, booksOf, EMPTY_PAGE, type Page } from './book.ts';
 import type { Found } from './detect.ts';
@@ -37,6 +38,14 @@ const SIGN = /\b(front_text|back_text|Text[1-4])\b/;
 const SHOW_LISTS = 'datapackTexter.showLists';
 /** Only true, since settings.json may hold anything. */
 const showLists = () => vscode.workspace.getConfiguration().get<unknown>(SHOW_LISTS) === true;
+
+const RECENT_COLORS = 'datapackTexter.recentColors';
+
+/** The colors and gradients used last, in any tab. */
+export interface RecentColorsStore {
+  get(): string[];
+  add(color: string): void;
+}
 
 /** Remembers the height of the output for every tab. */
 export interface OutputLinesStore {
@@ -92,7 +101,7 @@ export class TextPanel {
   private readonly dist: vscode.Uri;
   private readonly refreshIcon: () => void;
 
-  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, private readonly completer: Completer, column: vscode.ViewColumn, restored?: vscode.WebviewPanel) {
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly recent: RecentColorsStore, private readonly sprites: SpriteSource, private readonly completer: Completer, column: vscode.ViewColumn, restored?: vscode.WebviewPanel) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
     const options = { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [dist] };
     // A tab that VS Code brings back after a restart is filled anew.
@@ -112,6 +121,7 @@ export class TextPanel {
       vscode.workspace.onDidChangeConfiguration(e => {
         if (this.found && e.affectsConfiguration(TAB_SIZE, this.document?.uri)) this.post({ type: 'layout', layout: this.layout() });
         if (e.affectsConfiguration(SHOW_LISTS)) this.post({ type: 'showLists', showLists: showLists() });
+        if (e.affectsConfiguration(RECENT_COLORS)) this.recentColorsChanged();
         if (e.affectsConfiguration(SHORTCUTS)) this.post({ type: 'shortcuts', shortcuts: shortcuts() });
       }),
       vscode.workspace.onDidCloseTextDocument(d => { if (d === this.document) this.panel.dispose(); }),
@@ -157,6 +167,14 @@ export class TextPanel {
 
   outputLinesChanged() {
     this.post({ type: 'outputLines', outputLines: this.outputLines.get() });
+  }
+
+  recentColorsChanged() {
+    this.post({ type: 'recentColors', recentColors: this.recentColors() });
+  }
+
+  private recentColors(): Recent {
+    return { colors: this.recent.get(), count: recentCount(vscode.workspace.getConfiguration().get<unknown>(RECENT_COLORS)) };
   }
 
   /** Closes without asking. */
@@ -378,6 +396,7 @@ export class TextPanel {
         onSign: SIGN.test(this.found.label),
         macro: this.found.macro,
         showLists: showLists(),
+        recentColors: this.recentColors(),
         source: this.shownSource(),
         pages: this.pageState(),
         outputLines: this.outputLines.get(),
@@ -486,6 +505,9 @@ export class TextPanel {
         break;
       case 'outputLines':
         this.outputLines.set(message.outputLines);
+        break;
+      case 'usedColor':
+        this.recent.add(message.color);
         break;
       case 'complete': {
         if (!this.document) break;

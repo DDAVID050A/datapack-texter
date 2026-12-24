@@ -12,6 +12,7 @@ import { AUTO, VERSIONS } from '../src/text/versions.ts';
 import { macroProblem } from '../src/text/macros.ts';
 import { followCaret } from './caret.ts';
 import { nodeViews } from './chip.ts';
+import { closeColorPicker, setRecentColors } from './colorPicker.ts';
 import { closeDialogs, isDialogOpen, submitDialog } from './dialog.ts';
 import { lineRuns, toDoc, writeText } from './document.ts';
 import { el } from './dom.ts';
@@ -253,6 +254,10 @@ function show(message: ToTextWebview) {
     setListsShown(message.showLists);
     return;
   }
+  if (message.type === 'recentColors') {
+    setRecentColors(message.recentColors);
+    return;
+  }
   if (message.type === 'shortcuts') {
     setShortcuts(message.shortcuts);
     refresh();
@@ -295,6 +300,7 @@ function show(message: ToTextWebview) {
   clearTimeout(timer);
   timer = undefined;
   // Its position may no longer be right.
+  closeColorPicker(false);
   closeDialogs();
   if (message.type === 'lost') {
     lost = true;
@@ -318,6 +324,7 @@ function show(message: ToTextWebview) {
     macro = state.macro;
     place = state.place;
     setListsShown(state.showLists);
+    setRecentColors(state.recentColors);
     setShortcuts(state.shortcuts);
     linesHint.hidden = !asLines;
     saved = write(toDoc(state.runs));
@@ -362,6 +369,7 @@ document.addEventListener('keydown', e => {
 /** Wherever the focus is. */
 function onKey(e: KeyboardEvent) {
   if (isPressed('save', e)) {
+    closeColorPicker(true);
     // In a dialog, saving confirms it; what it changes is then saved by the next one.
     if (!submitDialog()) save();
   } else if (isDialogOpen()) return;

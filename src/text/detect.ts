@@ -1,7 +1,7 @@
 import * as jsonc from 'jsonc-parser';
 import { findInCommand } from './commands.ts';
 import { linesToRuns, toRuns, type Run } from './component.ts';
-import type { Schema, Type } from './schema.ts';
+import { pageRange, type PageRange, type Schema, type Type } from './schema.ts';
 import { macroProblem } from './macros.ts';
 import { parseValue, withMacros, type Value } from './snbt.ts';
 
@@ -26,6 +26,10 @@ export interface Found {
   macro?: { others: boolean };
   /** Undefined when the component cannot be read. */
   runs?: Run[];
+  /** Not known to be text, but may be edited as such when asked to; "inner" when it is part of another one. */
+  loose?: 'outer' | 'inner';
+  /** It is a page of a written book. */
+  page?: PageRange;
 }
 
 export type FileKind = 'function' | { json: Type };
@@ -49,6 +53,11 @@ export function fileKind(path: string, schema: Schema): FileKind | undefined {
 }
 
 export function detect(source: string, kind: FileKind, schema: Schema): Found[] {
+  return detectAll(source, kind, schema).filter(f => !f.loose);
+}
+
+/** With what is only text when the user says so. */
+export function detectAll(source: string, kind: FileKind, schema: Schema): Found[] {
   return kind === 'function' ? detectInFunction(source, schema) : detectInJson(source, kind.json, schema);
 }
 
@@ -60,20 +69,25 @@ function detectInFunction(source: string, schema: Schema): Found[] {
     if (first === undefined || first === '#') continue;
     const command = line.text.slice(prefix);
     const offset = (i: number) => line.map[prefix + i];
+    const range = (start: number, end: number): [number, number] => [offset(start), end > start ? offset(end - 1) + 1 : offset(start)];
     const macro = line.text.slice(0, prefix).includes('$');
     const spots = withMacros(macro, () => findInCommand(command, schema));
     for (const spot of spots) {
       found.push({
         label: spot.label,
         start: offset(spot.start),
-        end: spot.end > spot.start ? offset(spot.end - 1) + 1 : offset(spot.start),
+        end: range(spot.start, spot.end)[1],
         lineStart: line.map[0],
         lineEnd: line.map[line.text.length],
         inline: true,
         lines: !!spot.lines,
         quoted: !!spot.quoted,
         macro: macro ? { others: hasMacro(command.slice(0, spot.start) + command.slice(spot.end)) } : undefined,
-        runs: spot.value === undefined ? undefined : spot.value === null ? [] : read(spot.value, spot, schema.definitions.version),
+        runs: spot.value === undefined ? undefined : spot.value === null ? [] : read(spot.value, spot, schema.definitions.version)
+          // A string that holds no component is the text itself.
+          ?? (spot.loose && spot.quoted ? read(spot.value, {}, schema.definitions.version) : undefined),
+        ...(spot.loose && { loose: spot.loose }),
+        ...(spot.page && { page: { ...spot.page, start: offset(spot.page.start), end: range(spot.page.start, spot.page.end)[1], items: spot.page.items.map(i => range(...i)) } }),
       });
     }
   }
@@ -109,7 +123,7 @@ function detectInJson(source: string, type: Type, schema: Schema): Found[] {
     const { path, value, lines } = spot;
     const [start, end] = value.at!;
     const broken = errors.some(e => e.offset + e.length > start && e.offset < end);
-    return { label: path, start, end, lineStart: start, lineEnd: end, inline: false, lines: !!lines, quoted: !!spot.quoted, runs: broken ? undefined : read(value, spot, schema.definitions.version) };
+    return { label: path, start, end, lineStart: start, lineEnd: end, inline: false, lines: !!lines, quoted: !!spot.quoted, runs: broken ? undefined : read(value, spot, schema.definitions.version), page: pageRange(spot) };
   });
 }
 

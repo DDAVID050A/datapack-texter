@@ -92,7 +92,7 @@ const host: FormHost = {
 		if (rerender && (shape(key) !== before || !(typeof value === 'string' && document.activeElement?.getAttribute('data-path') === JSON.stringify(path)))) setTimeout(() => renderCard(key));
 	},
 	// Where the item is in a file (not in a slot of a container), TextER edits it there.
-	get editText() { return state.bound && !state.nested ? (path: Path) => post({ type: 'editText', path }) : undefined; },
+	get editText() { return state.bound && !state.nested ? (path: Path) => { if (timer !== undefined) send(); post({ type: 'editText', path }); } : undefined; },
 };
 /** Keys of the form below a component: changes when fields appear or disappear. */
 function shape(key: string): string {

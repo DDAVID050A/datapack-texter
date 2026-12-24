@@ -25,7 +25,8 @@ export const clipboardIcon = () => svg('160 160 704 704',
   { ...line, 'stroke-width': '24', 'stroke-linecap': 'round', d: 'M446 416H662M362 490H662M362 565H662M362 641H662M362 716H540' });
 
 const thin = { ...line, 'stroke-width': '1.1', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-export const arrowIcon = (to: 'up' | 'down') => svg('0 0 16 16', { ...thin, d: to === 'up' ? 'M8 13.5V2.5M3.5 7L8 2.5L12.5 7' : 'M8 2.5V13.5M3.5 9L8 13.5L12.5 9' });
+const ARROWS = { up: 'M8 13.5V2.5M3.5 7L8 2.5L12.5 7', down: 'M8 2.5V13.5M3.5 9L8 13.5L12.5 9', left: 'M13.5 8H2.5M7 3.5L2.5 8L7 12.5', right: 'M2.5 8H13.5M9 3.5L13.5 8L9 12.5' };
+export const arrowIcon = (to: keyof typeof ARROWS) => svg('0 0 16 16', { ...thin, d: ARROWS[to] });
 export const chevronIcon = () => svg('0 0 16 16', { ...thin, d: 'M6 3.5L10.5 8L6 12.5' });
 export const closeIcon = () => svg('0 0 16 16', { ...thin, d: 'M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5' });
 export const selectionIcon = () => svg('0 0 16 16', { ...thin, d: 'M2.5 4H13.5M2.5 8H9.5M2.5 12H11.5' });

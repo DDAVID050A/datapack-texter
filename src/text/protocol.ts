@@ -32,6 +32,14 @@ export interface Place {
   draft?: string | null;
 }
 
+/** Which page of a written book is shown. */
+export interface PageState {
+  index: number;
+  count: number;
+  /** Other pages, or their number, have changes that are not saved. */
+  unsaved: boolean;
+}
+
 export interface TextState {
   /** Changes whenever the extension replaces the content; stale writes are dropped. */
   revision: number;
@@ -56,6 +64,8 @@ export interface TextState {
   showLists: boolean;
   /** The component as it is in the file, not indented as a whole. */
   source: string;
+  /** For a written book. */
+  pages?: PageState;
   /** Where the component is, kept by the page so that a restarted VS Code can bring the tab back. */
   place: Place;
   /** Unsaved content to show instead, when the page is reloaded. */
@@ -88,13 +98,16 @@ export type ToTextWebview =
   | { type: 'copied' }
   | { type: 'conflict' }
   /** The component is gone from the file or no longer readable. */
-  | { type: 'lost' };
+  | { type: 'lost'; pages?: PageState }
+  | { type: 'pages'; pages: PageState };
 
 export type FromTextWebview =
   | { type: 'ready' }
   /** The page's content, on one line; null when it is the same as in the file. */
   | { type: 'draft'; revision: number; source: string | null }
   | { type: 'save'; revision: number; source: string | null }
+  /** Turns a page of a book, which adds one past either end, or deletes the one shown. */
+  | { type: 'page'; revision: number; action: 'previous' | 'next' | 'delete' }
   | { type: 'version'; version: string }
   | { type: 'complete'; id: number; question: Question }
   | { type: 'sprites' }

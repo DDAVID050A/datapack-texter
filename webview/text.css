@@ -214,6 +214,13 @@ dialog .secondary { color: var(--vscode-button-secondaryForeground); background:
 dialog .secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
 dialog .remove { margin-right: auto; }
 
+/* Turns the pages of a written book. */
+.pagebar { flex: none; display: flex; align-items: center; justify-content: space-between; margin: 4px 16px 0; color: var(--vscode-descriptionForeground); }
+.turn { display: grid; place-items: center; width: 28px; padding: 0; color: var(--vscode-foreground); }
+.turn svg { width: 18px; height: 18px; }
+.deletepage { margin-left: auto; }
+.deletepage:hover { color: var(--vscode-errorForeground); }
+
 /* Lies in the gap between the page and the output. */
 .resizer { flex: none; display: grid; place-items: center; height: 14px; margin: 1px 16px; cursor: ns-resize; touch-action: none; }
 .resizer::before { content: ''; width: 44px; height: 3px; border-radius: 2px; background: var(--vscode-descriptionForeground); opacity: .45; }

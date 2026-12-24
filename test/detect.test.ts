@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { componentAt, detect, fileKind } from '../src/text/detect.ts';
+import { componentAt, detect, detectAll, fileKind } from '../src/text/detect.ts';
+import { fromRuns } from '../src/text/component.ts';
 import { layOut } from '../src/text/format.ts';
 import { Schema } from '../src/text/schema.ts';
 import { compareVersions } from '../src/text/versions.ts';
@@ -105,6 +106,46 @@ test('items in command storage', () => {
   const s = `data modify storage a:b x set value ${item}`;
   const found = detect(s, 'function', schema);
   assert.equal(componentAt(found, s.indexOf('{'), s.length, ['minecraft:lore', 1]), found[1]);
+});
+
+test('strings in command storage that may be text', () => {
+  const old = new Schema(JSON.parse(fs.readFileSync('definitions/1.21.4.json', 'utf8')));
+  const all = (s: string, of = schema) => detectAll(s, 'function', of).filter(f => f.loose);
+  const loose = (s: string, of = schema) => all(s, of).filter(f => f.loose === 'outer').map(f => [f.label, s.slice(f.start, f.end), f.runs?.map(r => r.text).join('')]);
+  assert.deepEqual(loose('data merge storage test {text:""}'), [['data text', '""', '']]);
+  assert.deepEqual(fn('data merge storage test {text:""}'), []);
+  assert.deepEqual(loose(`data merge storage a:b {a:{b:["x",'y z']},n:1,bare:word,id:"minecraft:stone"}`), [['data a.b[0]', '"x"', 'x'], ['data a.b[1]', "'y z'", 'y z']]);
+  assert.deepEqual(loose('data modify storage a:b x set value "hi"'), [['data', '"hi"', 'hi']]);
+  // What is written as a component needs no question.
+  assert.deepEqual(loose('data modify storage a:b x append value {text:"hi",color:"red"}'), []);
+  assert.deepEqual(fn('data modify storage a:b x append value {text:"hi",color:"red"}'), one('data', '{text:"hi",color:"red"}'));
+  const mixed = 'data merge storage a:b {m:["",{text:"hi"}],n:{text:"a",mine:1},o:{score:5,player:"x"}}';
+  assert.deepEqual(fn(mixed), one('data m', '["",{text:"hi"}]'));
+  assert.deepEqual(loose(mixed), [['data n.text', '"a"', 'a'], ['data o.player', '"x"', 'x']]);
+  // Items have their own; entities and blocks are known.
+  assert.deepEqual(loose('data modify storage a:b x set value {id:"paper",note:"n",components:{custom_name:"x",custom_data:{a:"b"}}}'), [['data note', '"n"', 'n']]);
+  assert.deepEqual(loose('data modify storage a:b x.components.item_model set value "a"\ndata merge entity @s {data:{a:"b"}}\ntellraw @a "x"\ndata merge storage a:b {a:"b"'), []);
+  // Before 1.21.5 a component in a storage is a string.
+  assert.deepEqual(loose(`data merge storage a:b {a:"",b:"hi there",c:'{"text":"x"}'}`, old), [['data a', '""', ''], ['data b', '"hi there"', 'hi there']]);
+  assert.deepEqual(detect(`data merge storage a:b {c:'{"text":"x"}'}`, 'function', old).map(f => [f.label, f.quoted, f.runs?.[0].text]), [['data c', true, 'x']]);
+  assert.ok(all('data merge storage a:b {a:""}', old)[0].quoted);
+  assert.ok(!all('data merge storage a:b {a:""}')[0].quoted);
+});
+
+test('a string edited as text is found again where it was', () => {
+  for (const version of ['26.4', '1.21.4']) {
+    const of = new Schema(JSON.parse(fs.readFileSync(`definitions/${version}.json`, 'utf8')));
+    for (const s of ['data merge storage test {text:""}', 'data merge storage test {list:["a","","b"]}', 'data modify storage a:b x set value ""']) {
+      const at = s.indexOf('""');
+      const first = detectAll(s, 'function', of).find(f => f.start === at)!;
+      for (const runs of [[{ text: 'say "hi"', style: { color: 'red' } }], [{ text: 'plain', style: {} }], [{ text: 'a', style: {} }, { text: 'b', style: { bold: true } }]]) {
+        const text = layOut(fromRuns(runs, version), { inline: true, quote: first.quoted ? { style: 'snbt', lines: false } : undefined });
+        const again = detectAll(s.slice(0, first.start) + text + s.slice(first.end), 'function', of).find(f => f.start === at);
+        assert.deepEqual([again?.label, again?.end, again?.runs?.map(r => r.text).join('')], [first.label, at + text.length, runs.map(r => r.text).join('')], `${version} ${s} ${text}`);
+        assert.equal(again?.loose, undefined);
+      }
+    }
+  }
 });
 
 test('JSON files', () => {

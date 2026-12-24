@@ -71,6 +71,22 @@ export function isTextComponent(ref: Ref): boolean {
 	return isText(ref.n) || (ref.n.k === 'list' && !!ref.n.i && isText(ref.n.i));
 }
 
+/** The pages of a written book are turned and edited in TextER; only when the item is in a file. */
+export function isBookPages(path: Path): boolean {
+	return path.length === 2 && short(String(path[0])) === 'written_book_content' && path[1] === 'pages';
+}
+function pagesButton(host: FormHost, path: Path, pages: Val[]): HTMLElement {
+	const open = () => {
+		// An empty book gets its first page. Before 1.21.5 a page is a string of JSON.
+		if (!pages.length) host.set(path, [host.engine.data.atLeast('1.21.5') ? '' : '""'], true);
+		// A page may be an object with the text and a filtered one.
+		host.editText?.([...path, 0, ...(isObj(pages[0]) && 'raw' in pages[0] ? ['raw'] : [])]);
+	};
+	return h('div', { class: 'row-inline' },
+		h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInTextERTip'), 'data-path': id([...path, '%textER']), onclick: open }, tr('component.editInTextER')),
+		h('small', { class: 'hint' }, `(${pages.length})`));
+}
+
 export function form(host: FormHost, ref: Ref, path: Path, depth = 0): HTMLElement {
 	const value = host.get(path);
 	const r = host.engine.resolve(ref, value);
@@ -278,7 +294,8 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 		if (!has(f.key) && f.optional) continue;
 		const missing = !has(f.key);
 		const p = [...path, f.key];
-		const fo = !missing && foldable(obj[f.key]) ? foldButton(p, obj[f.key], () => el) : undefined;
+		const pages = host.editText && isBookPages(p) ? obj[f.key] : undefined;
+		const fo = !missing && !Array.isArray(pages) && foldable(obj[f.key]) ? foldButton(p, obj[f.key], () => el) : undefined;
 		const el: HTMLElement = h('div', { class: `field${missing ? ' missing' : ''}${fo?.cls ?? ''}`, 'data-field': id(p) },
 			h('div', { class: 'field-head' },
 				fo?.button,
@@ -289,7 +306,7 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 			f.desc ? h('div', { class: 'desc' }, ...rich(f.desc)) : undefined,
 			missing
 				? h('button', { type: 'button', class: 'primary small', onclick: () => host.set(p, host.engine.generate(f.type), true) }, tr('component.fillInRequiredValue', f.key))
-				: form(host, f.type, p, depth + 1),
+				: Array.isArray(pages) ? pagesButton(host, p, pages) : form(host, f.type, p, depth + 1),
 			h('div', { class: 'field-issues' }));
 		box.append(el);
 	}

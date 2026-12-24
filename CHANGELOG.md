@@ -2,7 +2,10 @@
 
 ## 1.6.7
 
-- The text components of items in command storage are detected: the name, the lore, … of any `{id: …, components: {…}}` in the value of `data modify storage` and `data merge storage`, also inside of lists and other data, and values written into the components of an item (`data modify storage ns:s item.components."minecraft:lore" append value …`). **Edit in TextER** of the item component editor works for them too. Other values of a storage are left alone, as they can be anything.
+- The text components of items in command storage are detected: the name, the lore, … of any `{id: …, components: {…}}` in the value of `data modify storage` and `data merge storage`, also inside of lists and other data, and values written into the components of an item (`data modify storage ns:s item.components."minecraft:lore" append value …`). **Edit in TextER** of the item component editor works for them too.
+- Other values of command storage can be anything, so TextER asks: a string in quotes (`data merge storage test {text:""}`) has a blue wavy underline, and the hover on it offers to treat it as a text component and edit it in TextER. IDs with a namespace (`"minecraft:stone"`) are left alone. Before 1.21.5 the component is written into the string, as the game needs it there. An object or a list that is written as a text component, as such a string is once saved, is one without asking.
+- The pages of a written book are edited in one tab: the arrows below the page turn to the previous and the next page, with the number of the page and of all pages (`(1/3)`) between them. On the first and the last page they add a page before or after it. The ✕ at the end of the toolbar deletes the page. Opening another page of the same book turns to it in its tab. Nothing is written until it is saved, and then all pages at once; only deleting the last page is written right away, and closes the tab.
+- In the item component editor, the pages of a written book are only the button **Edit in TextER**, as the name and the lore are, which opens the book at its first page.
 
 ## 1.6.6
 

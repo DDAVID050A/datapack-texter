@@ -81,6 +81,32 @@ test('entities, blocks and inline data', () => {
   assert.deepEqual(fn('tp @s 1 2 3\nteleport @s @p\ngive @s stick 3\nfunction a:b {CustomName:"x"}'), []);
 });
 
+test('items in command storage', () => {
+  const item = '{id:"minecraft:paper",components:{"minecraft:custom_data":{id:"a"},"minecraft:custom_name":[{text:"n"}],"minecraft:lore":[["a",{text:"b"}],"c"]}}';
+  const both = (at: string) => [[`data ${at}components.custom_name`, '[{text:"n"}]', 'ok'], [`data ${at}components.lore`, '[["a",{text:"b"}],"c"]', 'ok']];
+  assert.deepEqual(fn(`data modify storage a:b ore.x.Item set value ${item}`), both(''));
+  assert.deepEqual(fn(`execute as @a run data modify storage a:b list append value ${item}`), both('').map(([label, ...rest]) => [label.replace('data', 'execute'), ...rest]));
+  assert.deepEqual(fn(`data modify storage a:b x set value {list:[{n:1},{item:${item}}]}`), both('list[1].item.'));
+  assert.deepEqual(fn(`data merge storage a:b {ore:${item}}`), both('ore.'));
+  // Items inside of an item.
+  assert.deepEqual(fn('data modify storage a:b x set value {id:"chest",components:{container:[{slot:0,item:{id:"stick",components:{custom_name:"in"}}}]}}'),
+    one('data components.container[0].item.components.custom_name', '"in"'));
+  // Paths into the components of an item.
+  assert.deepEqual(fn('data modify storage a:b x.components set value {custom_name:"n"}'), one('data custom_name', '"n"'));
+  assert.deepEqual(fn('data modify storage a:b x.components."minecraft:custom_name" set value {text:"x"}'), one('data', '{text:"x"}'));
+  assert.deepEqual(fn('data modify storage a:b x[0].components."minecraft:lore" set value ["x","y"]'), one('data', '["x","y"]'));
+  assert.deepEqual(fn('data modify storage a:b x.components."minecraft:lore" append value "x"'), one('data', '"x"'));
+  assert.deepEqual(fn('$data modify storage a:b x set value {id:"a",components:{custom_name:"$(n)"}}'), one('data components.custom_name', '"$(n)"'));
+  // Everything else may be anything.
+  assert.deepEqual(fn('data modify storage a:b x set value {text:"x",lore:["y"],custom_name:"z"}'), []);
+  assert.deepEqual(fn('data modify storage a:b x set value {components:["a"]}\ndata modify storage a:b x.components.custom_data set value {text:"x"}'), []);
+  assert.deepEqual(fn('data modify storage a:b x set value {id:"a",components:{custom_name:"x"}'), []);
+  // As the button of the item component editor finds them.
+  const s = `data modify storage a:b x set value ${item}`;
+  const found = detect(s, 'function', schema);
+  assert.equal(componentAt(found, s.indexOf('{'), s.length, ['minecraft:lore', 1]), found[1]);
+});
+
 test('JSON files', () => {
   const d = '/w/data/ns/';
   assert.deepEqual(json('/w/pack.mcmeta', { pack: { description: 'x', min_format: 121, max_format: 121 } }), [['pack.description', '"x"', false]]);

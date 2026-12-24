@@ -45,7 +45,7 @@ The first element turns off formatting that the game adds by itself, such as the
 - Commands: `tellraw`, `title`, `bossbar`, `scoreboard`, `team`, item components (`give`, `item`, `clear`, ...), entity and block data (`summon`, `setblock`, `data`, ...), `dialog` and more
 - JSON: advancements, loot tables, item modifiers, dialogs, enchantments, recipes, `pack.mcmeta` and more
 
-Command storage, function arguments, NBT path filters and commands inside strings are not detected.
+In command storage, which can hold anything, only the components of items (`{id: …, components: {…}}`) are detected. Function arguments, NBT path filters and commands inside strings are not detected.
 
 ## Calculator
 
@@ -429,7 +429,7 @@ EnchantER는 데이터팩의 인챈트(`enchantment` 폴더의 JSON, 마인크�
 ### 알아둘 점
 
 - Windows에서는 편집 창이 열릴 때 최대화됩니다. 이를 위해 VS Code가 켜져 있는 동안 작은 PowerShell 도우미를 실행합니다.
-- 명령어 저장소, 함수 인자, NBT 경로 필터, 문자열 안의 명령어는 감지하지 않습니다.
+- 명령어 저장소에는 무엇이든 들어갈 수 있으므로 아이템(`{id: …, components: {…}}`)의 구성 요소만 감지합니다. 함수 인자, NBT 경로 필터, 문자열 안의 명령어는 감지하지 않습니다.
 - 계산기는 vanilla-mcdoc의 `context_float.mcdoc`, `context_int.mcdoc`, [misode의 context provider 생성기](https://misode.github.io/context-float-provider/), [Minecraft Wiki의 /compute](https://minecraft.wiki/w/Commands/compute)를 따릅니다.
 
 - 확장의 글은 마인크래프트처럼 `lang/`의 `en_us.json`, `ko_kr.json`, `ja_jp.json`, `zh_cn.json`, `es_es.json`에 키(`text.…`, `computer.…`, `component.…`, `recipe.…`, 명령·설정 이름은 `package.…`)별로 들어 있습니다. 아이템·인챈트 같은 게임 속 이름은 설치된 게임에서 같은 언어로 읽습니다.

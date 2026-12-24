@@ -26,6 +26,7 @@ const INLINE_RESOURCE: Record<string, string> = {
 };
 const ANY_ENTITY: Type = { d: 'entity', i: ['%fallback'] };
 const ANY_BLOCK_ENTITY: Type = { d: 'block_entity', i: ['%fallback'] };
+const ITEM_ENTITY: Type = { d: 'entity', i: ['item'] };
 
 export function findInCommand(text: string, schema: Schema): CommandSpot[] {
   const args = matchCommand(text, schema);
@@ -156,10 +157,10 @@ function readArgument(text: string, schema: Schema, args: (Arg & { last: boolean
   const arg = args[index];
   const source = text.slice(arg.start, arg.end);
   const command = args[0].name;
-  const search = (value: Value, type: Type, prefix = '', key?: string) => {
+  const search = (value: Value, type: Type, prefix = '', key?: string, inside = '') => {
     for (const spot of schema.find(value, type, key)) {
       const [start, end] = spot.value.at!;
-      out.push({ label: [command, prefix, spot.path].filter(Boolean).join(' '), start, end, value: spot.value, lines: spot.lines, quoted: spot.quoted });
+      out.push({ label: [command, prefix, [inside, spot.path].filter(Boolean).join('.')].filter(Boolean).join(' '), start, end, value: spot.value, lines: spot.lines, quoted: spot.quoted });
     }
   };
   const searchAt = (start: number, types: Type[], prefix = '', key?: string) => {
@@ -207,6 +208,19 @@ function readArgument(text: string, schema: Schema, args: (Arg & { last: boolean
       return;
     }
     case 'nbt_compound_tag': case 'nbt_tag':
+      if (inStorage(args, index)) {
+        const steps = dataSteps(text, args, index);
+        const inside = steps && componentSteps(steps);
+        if (inside) searchAt(arg.start, schema.follow(ITEM_ENTITY, ['Item', 'components', ...inside]), '', dataKey(text, args, index));
+        else {
+          let value: Value;
+          try { value = parseValue(text, arg.start).value; } catch { return; }
+          for (const { path, components } of itemsIn(value)) {
+            for (const type of schema.follow(ITEM_ENTITY, ['Item', 'components'])) search(components, type, '', undefined, path);
+          }
+        }
+        return;
+      }
       searchAt(arg.start, dataTypes(text, schema, args, index), '', dataKey(text, args, index));
       return;
     default: {
@@ -219,9 +233,7 @@ function readArgument(text: string, schema: Schema, args: (Arg & { last: boolean
 
 /** What an NBT argument holds, judged by the arguments before it. */
 function dataTypes(text: string, schema: Schema, args: Arg[], index: number): Type[] {
-  const before = args.slice(0, index);
-  const run = before.map(a => a.name).lastIndexOf('run');
-  const own = before.slice(run + 1);
+  const own = ownArgs(args, index);
   const command = own[0]?.name;
   if (command === 'summon') {
     const entity = own.find(a => a.parser);
@@ -230,13 +242,51 @@ function dataTypes(text: string, schema: Schema, args: Arg[], index: number): Ty
   if (command !== 'data') return [];
   const action = own[1]?.name;
   const target: Type | undefined = ({ entity: ANY_ENTITY, block: ANY_BLOCK_ENTITY } as Record<string, Type>)[own[2]?.name];
-  if (target === undefined) return []; // command storage can hold anything
+  if (target === undefined) return [];
   if (action === 'merge') return [target];
+  const steps = dataSteps(text, args, index);
+  return steps ? schema.follow(target, steps) : [];
+}
+
+/** The words of the last command before an argument, without what "execute ... run" put before it. */
+function ownArgs(args: Arg[], index: number): Arg[] {
+  const before = args.slice(0, index);
+  return before.slice(before.map(a => a.name).lastIndexOf('run') + 1);
+}
+
+/** Where "data modify" writes its value, as the steps of its NBT path. */
+function dataSteps(text: string, args: Arg[], index: number): (string | null)[] | undefined {
+  const own = ownArgs(args, index);
   const path = own.find(a => a.parser === 'nbt_path');
   const steps = path && pathSteps(text.slice(path.start, path.end));
-  if (!steps) return [];
-  if (own.some(a => !a.parser && ['append', 'prepend', 'insert'].includes(a.name))) steps.push(null);
-  return schema.follow(target, steps);
+  if (steps && own.some(a => !a.parser && ['append', 'prepend', 'insert'].includes(a.name))) steps.push(null);
+  return steps;
+}
+
+/** Whether an NBT argument is written to command storage. */
+function inStorage(args: Arg[], index: number): boolean {
+  const own = ownArgs(args, index);
+  return own[0]?.name === 'data' && !own[2]?.parser && own[2]?.name === 'storage';
+}
+
+/** The steps after the "components" of an item, when a path leads into them. */
+function componentSteps(steps: (string | null)[]): (string | null)[] | undefined {
+  const i = steps.indexOf('components');
+  return i < 0 ? undefined : steps.slice(i + 1);
+}
+
+/**
+ * The components of the items in a value of command storage. It can hold anything,
+ * so only what looks like an item is taken: an object with an object named "components".
+ */
+function* itemsIn(value: Value, path = ''): Generator<{ path: string; components: Value }> {
+  if (value.t === 'list') for (const [i, item] of value.items.entries()) yield* itemsIn(item, `${path}[${i}]`);
+  if (value.t !== 'object') return;
+  for (const [key, child] of value.entries) {
+    const inside = path ? `${path}.${key}` : key;
+    if (key === 'components' && child.t === 'object') yield { path: inside, components: child };
+    else yield* itemsIn(child, inside);
+  }
 }
 
 /** The field that "data modify ... set value" writes to. */

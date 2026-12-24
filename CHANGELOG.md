@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.7
+
+- The text components of items in command storage are detected: the name, the lore, … of any `{id: …, components: {…}}` in the value of `data modify storage` and `data merge storage`, also inside of lists and other data, and values written into the components of an item (`data modify storage ns:s item.components."minecraft:lore" append value …`). **Edit in TextER** of the item component editor works for them too. Other values of a storage are left alone, as they can be anything.
+
 ## 1.6.6
 
 - The calculator also opens the `compute` source of `data modify` (`data modify storage ns:s path set compute entity @s integer …`, and `append`, `merge`, `prepend`, `insert <index>`, with `execute … run` and macro lines too): CodeLens, Ctrl+click, hover, the status bar and red underlines, as for `/compute`. It has no scale, as the game has none there: the scale field is hidden, and a scale written there is an error.

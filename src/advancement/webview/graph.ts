@@ -238,6 +238,8 @@ export function renderGraph() {
   const json = n?.json ?? null;
   parts = json ? partsOf(json) : [];
   empty.hidden = !!json;
+  // Said as the other editors say it.
+  empty.classList.toggle('lost', !json && (!!n || !!store.gone));
   if (!json) empty.textContent = n ? t('advancement.notJson') : store.gone ? t('advancement.fileDeleted') : tr(L('advancement.thisAdvancementFileIs'));
   const keys = new Set(parts.map(p => p.key));
   for (const [k, el] of elements) if (!keys.has(k)) { el.remove(); elements.delete(k); signatures.delete(k); }

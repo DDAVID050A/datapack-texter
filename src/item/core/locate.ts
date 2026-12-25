@@ -57,7 +57,8 @@ export function targetsInTree(root: Node, kind: 'json' | 'snbt', known: (id: str
 		const fn = strProp(n, 'function') ?? (strProp(n, 'type') && COMPONENTS_FUNCTIONS.has(short(strProp(n, 'type')!.val as string)) ? strProp(n, 'type') : undefined);
 		const isFn = !!fn && COMPONENTS_FUNCTIONS.has(short(fn.val as string));
 		const cnode = comp?.value?.kind === 'object' ? comp.value : undefined;
-		const looksLikeComponents = cnode && (cnode.props!.length ? cnode.props!.some((p) => known(p.key)) : !!id || isFn);
+		// Empty ones in JSON are those of an item predicate still to be filled.
+		const looksLikeComponents = cnode && (cnode.props!.length ? cnode.props!.some((p) => known(p.key)) : !!id || isFn || kind === 'json');
 		const missing = !comp && (isFn || (!!id && offer(path, n)));
 		if (looksLikeComponents || missing) {
 			let itemNode = id;

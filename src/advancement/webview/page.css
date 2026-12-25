@@ -124,6 +124,7 @@ select.version, .editor select, dialog.bgdialog select {
 
 .marquee { position: absolute; border: 1px solid #f39c32; background: rgba(243, 156, 50, .12); pointer-events: none; }
 .empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; color: #a8a8a8; text-align: center; pointer-events: none; }
+.empty.lost { inset: 10px 16px auto; display: block; padding: 8px 10px; border-radius: 2px; text-align: left; color: var(--vscode-inputValidation-warningForeground, inherit); background: var(--vscode-inputValidation-warningBackground); border: 1px solid var(--vscode-inputValidation-warningBorder); }
 .hint { position: absolute; left: 10px; bottom: 8px; right: 10px; color: rgba(255, 255, 255, .42); font-size: .85em; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 
@@ -357,6 +358,7 @@ dialog.editor .buttons .remove { margin-right: auto; }
 .sf-segbtn[aria-pressed=true] { background: var(--vscode-inputOption-activeBackground); color: var(--vscode-inputOption-activeForeground); }
 .sf-segbtn.off[aria-pressed=true] { background: #8a5a00; color: #fff; }
 .sf-segbtn.on[aria-pressed=true] { background: #2f7d32; color: #fff; }
+.sf-body > button.textER, .sf-choice > button.textER { align-self: flex-start; }
 .sf-choice { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sf-choice > .sf-seg .sf-segbtn:first-child { border-radius: 3px 0 0 3px; }
 .sf-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

@@ -16,16 +16,21 @@ import { editorColumn } from '../editorTabs.ts';
 import { htmlLang, textsFor } from '../lang.ts';
 import { follow } from '../text/follow.ts';
 import { editJson } from './jsonEdit.ts';
+import { draftKey, drafts } from '../drafts.ts';
+import { commandSources, type CommandSource } from './commandSource.ts';
+import { followPart, partName, valueAt, withValue } from './part.ts';
 
 /*
  * A calculator edits either
  *   - a provider JSON file (data/<ns>/context_{float,int}_provider/…json), or
- *   - one /compute command line of an .mcfunction file (a virtual "…L12.compute" resource).
+ *   - one /compute command line of an .mcfunction file (a virtual "…L12.compute" resource), or
+ *   - a provider inside of another JSON file, such as a predicate (a virtual "….provider" resource).
  * Edits only mark the calculator unsaved; the file is overwritten on Ctrl+S / Save.
  */
 
 export const VIEW_TYPE = 'datapackTexter.calculator';
 export const CMD_SCHEME = 'datapack-texter-compute';
+export const PART_SCHEME = 'datapack-texter-provider';
 
 type Path = (string | number)[];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -44,6 +49,8 @@ interface CommandTarget {
   deleted?: { at: number; inside: number };
 }
 interface JsonTarget { type: 'json'; file: vscode.Uri }
+/** `known`: what was there when it was read last, to find it again after the file changed. */
+interface PartTarget { type: 'part'; file: vscode.Uri; path: Path; kind: ProviderKind; known?: unknown }
 
 let Compute: Any;
 let Snbt: Any;
@@ -70,6 +77,21 @@ function decodeCommandUri(uri: vscode.Uri): { file: vscode.Uri; line: number } |
   } catch { return undefined; }
 }
 
+/** The virtual resource for the provider at a path of a JSON file. */
+export function partUri(file: vscode.Uri, at: Path, kind: ProviderKind): vscode.Uri {
+  return vscode.Uri.from({
+    scheme: PART_SCHEME,
+    path: `/${file.path.split('/').pop() ?? 'file.json'} ${partName(at)}.provider`,
+    query: Buffer.from(JSON.stringify({ u: file.toString(), p: at, k: kind }), 'utf8').toString('base64url'),
+  });
+}
+function decodePartUri(uri: vscode.Uri): PartTarget | undefined {
+  try {
+    const o = JSON.parse(Buffer.from(uri.query, 'base64url').toString('utf8'));
+    return Array.isArray(o.p) ? { type: 'part', file: vscode.Uri.parse(o.u), path: o.p, kind: o.k === 'int' ? 'int' : 'float' } : undefined;
+  } catch { return undefined; }
+}
+
 async function readText(uri: vscode.Uri): Promise<string> {
   const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
   if (open) return open.getText();
@@ -89,14 +111,16 @@ class CalcDocument {
   orphan = false;
   panel!: vscode.WebviewPanel;
   closed = false;
+  /** Counts what was told of its unsaved edits. */
+  turn = 0;
 
-  constructor(readonly uri: vscode.Uri, readonly target: JsonTarget | CommandTarget) {}
+  constructor(readonly uri: vscode.Uri, readonly target: JsonTarget | CommandTarget | PartTarget) {}
 
   get fileUri() { return this.target.file; }
   /** Tab title without the unsaved mark, e.g. "Float · damage.json" or "compute · tick.mcfunction:12". */
   get title() {
     const base = this.fileUri.path.split('/').pop() ?? '';
-    return this.target.type === 'command' ? `compute · ${base}:${this.target.line + 1}` : `${this.kind === 'int' ? 'Int' : 'Float'} · ${base}`;
+    return this.target.type === 'command' ? `compute · ${base}:${this.target.line + 1}` : `${this.kind === 'int' ? 'Int' : 'Float'} · ${base}${this.target.type === 'part' ? ' ' + partName(this.target.path) : ''}`;
   }
 }
 
@@ -111,12 +135,16 @@ export class CalculatorEditorProvider {
   /** How many command calculators were opened, so that each has its own key. */
   private opened = 0;
   private questions: Promise<void> = Promise.resolve();
+  /** Commands without a calculator, followed for an editor of something in them. */
+  private readonly sources = new Set<CalcDocument>();
   facts: { get(): Promise<Facts> } | undefined;
   /** Called right before the calculator opens/moves itself (lets the window-close watcher ignore it). */
   beforeOpen: (() => void) | undefined;
 
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly index: ProviderIndex, private readonly maximizer: Maximizer) {
+    commandSources.make = (file, line, lineText) => this.source(file, line, lineText);
     ctx.subscriptions.push(
+      drafts.onDidChange((key) => { const d = [...this.docs.values()].find((x) => !x.closed && x.target.type === 'part' && draftKey(x.fileUri) === key); if (d) void this.fileChanged(d.fileUri); }),
       vscode.workspace.onDidChangeTextDocument((e) => this.fileChanged(e.document.uri, e.contentChanges)),
       index.onDidChange(() => this.forEachPanel(async (p) => p.webview.postMessage({ type: 'refs', refs: await this.index.refs() }))),
     );
@@ -143,8 +171,8 @@ export class CalculatorEditorProvider {
     const isCommand = target.scheme === CMD_SCHEME;
     // A command is found by the line it is on now: one opened on line 5 may be on line 8 since, and
     // its address still says line 5 (keeps one calculator per command, whichever line it moved to).
-    const key = isCommand ? `${target.toString()}#${++this.opened}` : target.toString();
-    const existing = isCommand ? (opts.restored ? undefined : this.showing(target)) : this.docs.get(key);
+    const key = isCommand || target.scheme === PART_SCHEME ? `${target.toString()}#${++this.opened}` : target.toString();
+    const existing = isCommand ? (opts.restored ? undefined : this.showing(target)) : target.scheme === PART_SCHEME ? this.showingPart(target) : this.docs.get(key);
     if (existing && !existing.closed) {
       opts.restored?.dispose();
       existing.panel.reveal(undefined, false);
@@ -166,6 +194,10 @@ export class CalculatorEditorProvider {
       if (!t) throw new Error(tr('x.badCmdUri'));
       // A tab brought back after a restart knows the line it was written for.
       doc = new CalcDocument(target, { type: 'command', file: t.file, line: t.line, lineText: opts.lineText ?? '' });
+    } else if (target.scheme === PART_SCHEME) {
+      const t = decodePartUri(target);
+      if (!t) throw new Error(tr('x.badCmdUri'));
+      doc = new CalcDocument(target, t);
     } else doc = new CalcDocument(target, { type: 'json', file: target });
     await this.load(doc);
     if (opts.pending && !doc.loadError) doc.pending = opts.pending;
@@ -188,6 +220,7 @@ export class CalculatorEditorProvider {
     panel.onDidDispose(() => {
       doc.closed = true;
       if (this.docs.get(key) === doc) this.docs.delete(key);
+      drafts.set(doc, {});
       // like TextER: ask after the tab is gone, one question at a time
       if (doc.dirty) this.questions = this.questions.then(() => this.askToSave(doc)).catch(console.error);
     });
@@ -216,6 +249,7 @@ export class CalculatorEditorProvider {
       else doc.saved = { json };
       return;
     }
+    if (doc.target.type === 'part') return this.loadPart(doc, doc.target);
     const t = doc.target;
     if (doc.orphan) { doc.loadError = tr('x.orphan'); return; }
     if (t.deleted) { doc.loadError = tr('x.cmdLost'); return; }
@@ -247,9 +281,40 @@ export class CalculatorEditorProvider {
     doc.saved = { json: p.provider, scale: p.scale, kind: doc.kind };
   }
 
+  /** Reads the provider out of the file it is in. */
+  private async loadPart(doc: CalcDocument, t: PartTarget) {
+    doc.kind = t.kind;
+    const text = await readText(t.file).catch(() => '');
+    const errors: jsonc.ParseError[] = [];
+    const root: unknown = jsonc.parse(text, errors, { allowTrailingComma: true });
+    if (errors.length) { doc.loadError = tr('x.partLost'); return; }
+    const at = followPart(root, t.path, t.known);
+    if (!at) { doc.loadError = tr('x.partLost'); return; }
+    t.path = at;
+    t.known = valueAt(root, at);
+    doc.saved = { json: t.known };
+    if (drafts.gone(draftKey(t.file), at, t.known, undefined, doc)) doc.loadError = tr('x.partLostUnsaved');
+  }
+
+  /** Tells the editors of something in the provider what is not saved yet. */
+  private async publish(doc: CalcDocument) {
+    const turn = ++doc.turn, t = doc.target;
+    if (!doc.dirty || doc.closed || doc.orphan) { drafts.set(doc, {}); return; }
+    // An expression half written: as it was before.
+    if (!doc.pending) return;
+    let json = doc.pending.json;
+    if (t.type === 'part') {
+      const text = await readText(t.file).catch(() => '');
+      if (turn !== doc.turn) return;
+      json = withValue(jsonc.parse(text, [], { allowTrailingComma: true }), t.path, json);
+    }
+    drafts.set(doc, { [draftKey(t.file, t.type === 'command' ? t.line : undefined)]: json });
+  }
+
   private setDirty(doc: CalcDocument, dirty: boolean) {
     doc.dirty = dirty;
     if (!doc.closed) doc.panel.title = (dirty ? '● ' : '') + doc.title;
+    void this.publish(doc);
   }
 
   private async onMessage(doc: CalcDocument, m: Any) {
@@ -265,12 +330,27 @@ export class CalculatorEditorProvider {
       case 'save':
         await this.save(doc);
         break;
+      case 'editPredicate': {
+        // The predicate editor edits what is in the file.
+        if ((doc.dirty && !(await this.save(doc))) || doc.loadError) break;
+        const t = doc.target;
+        await vscode.commands.executeCommand('datapackTexter.predicates.editAt', t.file.toString(), [...(t.type === 'part' ? t.path : []), ...m.path], 'ref', t.type === 'command' ? t.line : undefined);
+        break;
+      }
       case 'openText': {
         const ed = await vscode.window.showTextDocument(doc.fileUri, { preview: false, viewColumn: vscode.ViewColumn.One });
         if (doc.target.type === 'command') {
           const r = new vscode.Range(doc.target.line, 0, doc.target.line, 0);
           ed.selection = new vscode.Selection(r.start, r.start);
           ed.revealRange(r, vscode.TextEditorRevealType.InCenter);
+        } else if (doc.target.type === 'part') {
+          const tree = jsonc.parseTree(ed.document.getText(), [], { allowTrailingComma: true });
+          const node = tree && jsonc.findNodeAtLocation(tree, doc.target.path);
+          if (node) {
+            const r = new vscode.Range(ed.document.positionAt(node.offset), ed.document.positionAt(node.offset + node.length));
+            ed.selection = new vscode.Selection(r.start, r.end);
+            ed.revealRange(r, vscode.TextEditorRevealType.InCenter);
+          }
         }
         break;
       }
@@ -302,7 +382,7 @@ export class CalculatorEditorProvider {
       // kept by the page, so that the tab comes back after a restart
       uri: doc.uri.toString(),
       kind: doc.kind,
-      id: isCmd ? `compute · ${vscode.workspace.asRelativePath(doc.fileUri)}:${(doc.target as CommandTarget).line + 1}` : providerId(doc.fileUri.fsPath) ?? doc.fileUri.path.split('/').pop(),
+      id: isCmd ? `compute · ${vscode.workspace.asRelativePath(doc.fileUri)}:${(doc.target as CommandTarget).line + 1}` : doc.target.type === 'part' ? doc.title : providerId(doc.fileUri.fsPath) ?? doc.fileUri.path.split('/').pop(),
       fileName: vscode.workspace.asRelativePath(doc.fileUri),
       target: isCmd ? { type: 'command', line: (doc.target as CommandTarget).lineText, lineNumber: (doc.target as CommandTarget).line + 1, macroNames } : { type: 'json' },
       saved: doc.saved,
@@ -338,6 +418,30 @@ export class CalculatorEditorProvider {
     return undefined;
   }
 
+  /** The calculator already open on this part of the file, wherever it was when it was opened. */
+  private showingPart(target: vscode.Uri): CalcDocument | undefined {
+    const t = decodePartUri(target);
+    for (const d of this.docs.values()) {
+      if (t && !d.closed && !d.loadError && d.target.type === 'part' && d.target.file.toString() === t.file.toString() && JSON.stringify(d.target.path) === JSON.stringify(t.path)) return d;
+    }
+    return undefined;
+  }
+
+  private source(file: vscode.Uri, line: number, lineText = ''): CommandSource {
+    const t: CommandTarget = { type: 'command', file, line, lineText };
+    const doc = new CalcDocument(commandUri(file, line), t);
+    this.sources.add(doc);
+    return {
+      read: async () => { await this.load(doc); return doc.loadError ? { error: doc.loadError } : { json: doc.saved.json }; },
+      write: async (json) => {
+        if (doc.loadError) throw new Error(tr('x.cmdGone'));
+        await this.writeCommand(doc, t, { ...doc.saved, json });
+      },
+      where: () => ({ line: t.line, lineText: t.lineText }),
+      dispose: () => { this.sources.delete(doc); },
+    };
+  }
+
   /** Follows the line through edits, as the text component editor follows its component. */
   private follow(t: CommandTarget, changes: readonly vscode.TextDocumentContentChangeEvent[]) {
     if (t.start === undefined || !changes.length) return;
@@ -346,6 +450,7 @@ export class CalculatorEditorProvider {
 
   /** The underlying file changed (typed in the text editor, git, …). */
   private async fileChanged(uri: vscode.Uri, changes: readonly vscode.TextDocumentContentChangeEvent[] = []) {
+    for (const d of this.sources) if (d.target.type === 'command' && d.fileUri.toString() === uri.toString()) this.follow(d.target, changes);
     for (const d of this.docs.values()) {
       if (d.closed || d.orphan || d.fileUri.toString() !== uri.toString()) continue;
       if (d.target.type === 'command') this.follow(d.target, changes);
@@ -360,6 +465,8 @@ export class CalculatorEditorProvider {
 
   /** Where a command is now, for the page. */
   private where(doc: CalcDocument) {
+    // Kept by the page, to find it again after a restart.
+    if (doc.target.type === 'part') return { uri: partUri(doc.target.file, doc.target.path, doc.target.kind).toString() };
     if (doc.target.type !== 'command') return {};
     const t = doc.target;
     return { line: t.lineText, lineNumber: t.line + 1, id: `compute · ${vscode.workspace.asRelativePath(doc.fileUri)}:${t.line + 1}`, uri: commandUri(t.file, t.line).toString() };
@@ -370,10 +477,11 @@ export class CalculatorEditorProvider {
     if (doc.pending === null) { if (!doc.closed) doc.panel.webview.postMessage({ type: 'saveFailed' }); return false; }
     try {
       // Nothing to write to: the changes stay unsaved until the command is back.
-      if (doc.loadError && doc.target.type === 'command') throw new Error(tr('x.cmdGone'));
+      if (doc.loadError && doc.target.type !== 'json') throw new Error(doc.target.type === 'part' ? doc.loadError : tr('x.cmdGone'));
       if (doc.pending !== undefined) {
         const v = doc.pending;
         if (doc.target.type === 'json') await this.writeJson(doc.fileUri, v.json);
+        else if (doc.target.type === 'part') await this.writePart(doc.target, v.json);
         else await this.writeCommand(doc, doc.target, v);
         doc.saved = v;
         doc.pending = undefined;
@@ -423,6 +531,18 @@ export class CalculatorEditorProvider {
       if (!(await vscode.workspace.applyEdit(edit))) throw new Error(tr('x.applyJsonFail'));
     }
     if (td.isDirty && !(await td.save())) throw new Error(tr('x.saveJsonFail'));
+  }
+
+  /** Changes only the provider in its file. */
+  private async writePart(t: PartTarget, json: unknown) {
+    const root: unknown = jsonc.parse(await readText(t.file), [], { allowTrailingComma: true });
+    const at = followPart(root, t.path, t.known);
+    if (!at) throw new Error(tr('x.partLost'));
+    const before = t.known;
+    // As it will be: our own change finds it so.
+    t.path = at;
+    t.known = json;
+    try { await this.writeJson(t.file, withValue(root, at, json)); } catch (e) { t.known = before; throw e; }
   }
 
   private async writeCommand(doc: CalcDocument, t: CommandTarget, v: Value) {

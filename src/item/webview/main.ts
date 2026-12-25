@@ -91,8 +91,12 @@ const host: FormHost = {
 		// Text typed into an id field only needs a new form when it changed which fields exist
 		if (rerender && (shape(key) !== before || !(typeof value === 'string' && document.activeElement?.getAttribute('data-path') === JSON.stringify(path)))) setTimeout(() => renderCard(key));
 	},
-	// Where the item is in a file (not in a slot of a container), TextER edits it there.
-	get editText() { return state.bound && !state.nested ? (path: Path) => { if (timer !== undefined) send(); post({ type: 'editText', path }); } : undefined; },
+	// Where the item is in a file, TextER edits it there.
+	get editText() { return state.inFile ? (path: Path) => { if (timer !== undefined) send(); post({ type: 'editText', path }); } : undefined; },
+	editItem(path) { if (timer !== undefined) send(); post({ type: 'openPart', path, kind: 'item' }); },
+	editComponents(path) { if (timer !== undefined) send(); post({ type: 'openPart', path, kind: 'components' }); },
+	// The predicate editor edits what is in a file.
+	get editPredicate() { return state.inFile ? (path: Path, root: string) => { if (timer !== undefined) send(); post({ type: 'editPredicate', path, root }); } : undefined; },
 };
 /** Keys of the form below a component: changes when fields appear or disappear. */
 function shape(key: string): string {
@@ -157,7 +161,7 @@ function renderTop() {
 				renderSide(); renderCards(); changed();
 			},
 		})
-		: h('span', { class: 'item-label' }, state.itemId ?? (state.predicate ? tr('component.itemPredicate') : state.label ?? tr('component.item')));
+		: h('span', { class: 'item-label' }, state.itemId ?? state.label ?? (state.predicate ? tr('component.itemPredicate') : tr('component.item')));
 	const count = !state.bound || state.nested ? h('input', { type: 'number', min: 1, max: 99, value: String(state.count), title: tr('component.countLabel'), 'aria-label': tr('component.countLabel'), class: 'count', oninput: (e: Event) => { const n = Math.round(Number((e.target as HTMLInputElement).value)); if (n >= 1 && n <= 99) { state = { ...state, count: n }; changed(); } } }) : undefined;
 	$('#top').replaceChildren(item, count ?? '', h('span', { class: 'grow' }), version,
 		state.bound ? h('button', { type: 'button', id: 'dirty', class: 'icon', hidden: !dirty, title: tr('component.unsavedChangesCtrlSTo'), 'aria-label': tr('component.unsavedChangesCtrlSTo'), onclick: save }, '●') : '',

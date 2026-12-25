@@ -4,9 +4,10 @@
  */
 import * as vscode from 'vscode';
 import * as path from 'node:path';
+import * as jsonc from 'jsonc-parser';
 import type { FormEditorSpec } from '../forms/editor.ts';
 import { t } from '../lang.ts';
-import type { OpenPredicate } from './protocol.ts';
+import type { EditComponents, EditPart, EditProvider, OpenPredicate } from './protocol.ts';
 
 export const VIEW_TYPE = 'datapackTexter.predicates';
 /** Predicate files: JSON in a predicate folder of a namespace, which was predicates before 1.21. */
@@ -27,7 +28,7 @@ async function fileOf(id: string): Promise<vscode.Uri | undefined> {
   return found[0];
 }
 
-export const predicates: FormEditorSpec<OpenPredicate> = {
+export const predicates: FormEditorSpec<OpenPredicate | EditProvider | EditComponents | EditPart> = {
   viewType: VIEW_TYPE,
   section: 'datapackTexter.predicates',
   icon: 'predicates',
@@ -43,7 +44,25 @@ export const predicates: FormEditorSpec<OpenPredicate> = {
     tabTitle: t('predicate.tabTitle'), removed: t('predicate.removed'), removedSave: t('predicate.removedSave'), notJson: t('predicate.notJson'), saveFailed: t('predicate.saveFailed'),
     askSave: (id) => t('predicate.askSave', id),
   }),
-  async receive({ id }) {
+  async receive(message, file) {
+    if (message.type === 'editProvider') {
+      // The calculator edits what is in the file.
+      if (await file.saved()) await vscode.commands.executeCommand('datapackTexter.editProviderAt', file.uri.toString(), [...file.path, ...message.path], message.kind);
+      return;
+    }
+    if (message.type === 'editPart') {
+      if (await file.saved()) await vscode.commands.executeCommand('datapackTexter.predicates.editAt', file.uri.toString(), [...file.path, ...message.path], 'components', file.line, file.item);
+      return;
+    }
+    if (message.type === 'editComponents') {
+      if (!(await file.saved())) return;
+      // Found by the object that has them.
+      const tree = jsonc.parseTree((await vscode.workspace.openTextDocument(file.uri)).getText(), [], { allowTrailingComma: true });
+      const owner = tree && jsonc.findNodeAtLocation(tree, [...file.path, ...message.path.slice(0, -1)]);
+      if (owner) await vscode.commands.executeCommand('datapackTexter.items.editAt', file.uri, owner.offset + 1);
+      return;
+    }
+    const { id } = message;
     const uri = await fileOf(id);
     if (uri) await vscode.commands.executeCommand('datapackTexter.predicates.edit', uri);
     else void vscode.window.showInformationMessage(t('predicate.notFound', id));

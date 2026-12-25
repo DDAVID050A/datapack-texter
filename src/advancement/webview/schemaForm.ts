@@ -5,7 +5,7 @@
  */
 import { L, raw, type Text } from '../core/texts.ts';
 import { formatRange, isObject, type Json } from '../core/model.ts';
-import { caseValue, defaultOf, inVersion, makeChoice, resolve, type Choice, type F, type Path, type S } from '../core/schema.ts';
+import { caseValue, defaultOf, inVersion, makeChoice, predicateRoot, resolve, type Choice, type F, type Path, type PredicateRoot, type S } from '../core/schema.ts';
 import { datalist, h, t, tr } from './ui.ts';
 
 export interface FormContext {
@@ -15,6 +15,8 @@ export interface FormContext {
   get(path: Path): Json | undefined;
   /** Writes a value; `structural` when the form must be drawn again (fields added or removed). */
   set(path: Path, value: Json | undefined, structural: boolean): void;
+  /** Opens the conditions at a path in the predicate editor, or exact components in the item component editor. */
+  editPredicate?(path: Path, root: PredicateRoot): void;
 }
 
 /** Fields of the sub-predicate map of 26.2 may be written with or without minecraft:. */
@@ -77,7 +79,13 @@ function structFields(fields: F[], path: Path, ctx: FormContext, own: string[] =
 }
 
 export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
+  const root = ctx.editPredicate && predicateRoot(s, ctx.get(path), ctx.version);
+  // Conditions are edited in the predicate editor alone; their ID or JSON can be written here too.
+  const exact = root === 'exact';
+  const inEditor = root && h('button', { type: 'button', class: 'secondary textER', title: exact ? t('advancement.editInItemComponentERTip') : t('advancement.editInPredicatERTip'), onclick: () => ctx.editPredicate?.(path, root) },
+    exact ? t('advancement.editInItemComponentER') : t('advancement.editInPredicatER'));
   const r = resolve(s, ctx.version);
+  if (inEditor && r.k !== 'choice') return inEditor;
   const value = ctx.get(path);
   switch (r.k) {
     case 'struct':
@@ -122,10 +130,9 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
       const rows = keys.map(k => fieldRow(ctx, [...path, k], bare(k), valueFor(k), docOf(k), true));
       const add = (k: string) => { if (k && !has(k)) ctx.set([...path, k], defaultOf(valueFor(k), ctx.version), true); };
       // The usual keys as chips, as the fields of a struct are.
-      // Names of the project (scoreboard objectives, …) are not IDs: no minecraft: before them, and a few are chips.
+      // Names of the project (scoreboard objectives, …) are not IDs: no minecraft: before them. They are suggested in the field below.
       const names = r.keyRegistry?.startsWith('%') ?? false;
-      const projectChips = names ? (ctx.registries[r.keyRegistry!] ?? []).slice(0, 40) : [];
-      const chips = addChips([...(r.chips ?? []), ...projectChips].filter(k => !has(k)).map(k => ({ key: names ? k : bare(k), add: () => add(k), doc: docOf(k) })));
+      const chips = addChips((r.chips ?? []).filter(k => !has(k)).map(k => ({ key: bare(k), add: () => add(k), doc: docOf(k) })));
       // Others by name; with chips for all of them, nothing else is needed.
       const all = r.keyOptions ?? (r.keyRegistry ? ctx.registries[r.keyRegistry] ?? [] : []);
       const more = r.chips && r.keyOptions?.length && r.keyOptions.every(k => r.chips!.includes(k)) ? null : (() => {
@@ -182,9 +189,12 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
           if (o === active) return;
           if (o === jsonOption) asJson.add(where); else asJson.delete(where);
           // What there is stays when it fits the tab (to JSON, or from JSON back to the tab of an object): nothing is lost.
-          ctx.set(path, value !== undefined && (o === jsonOption || o.test(value)) ? value : makeChoice(o, ctx.version), true);
+          // As it is now: what was typed since the form was drawn too.
+          const now = ctx.get(path);
+          ctx.set(path, now !== undefined && (o === jsonOption || o.test(now)) ? now : makeChoice(o, ctx.version), true);
         },
       }, tr(o.label))));
+      if (inEditor && active !== jsonOption) return h('div', { class: 'sf-choice' }, tabs, inEditor);
       const sub = (active.sub ?? []).map(p => (/^\d+$/.test(p) ? Number(p) : p));
       // Where one or a list may be given, one more makes a list of what is there and a new one.
       const listOption = r.options.find(o => !('raw' in o.label && o.label.raw === 'JSON') && resolve(o.s, ctx.version).k === 'list');

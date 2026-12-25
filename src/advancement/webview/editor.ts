@@ -417,6 +417,7 @@ function criterionForm(json: JsonObject, name: string): Node[] {
       setAt(cc, path, value);
       if (isObject(cc.conditions) && !Object.keys(cc.conditions).length) delete cc.conditions;
     }, structural ? 'other' : 'inspector', structural ? '' : 'cond|' + name + '|' + path.join('/')),
+    editPredicate: (path, root) => { close(true); document.dispatchEvent(new CustomEvent('editpredicate', { detail: { path: ['criteria', name, ...path], root } })); },
   };
   const raw = rawMode.has(name);
   const toggleRaw = h('button', { type: 'button', class: 'sf-raw', 'aria-pressed': String(raw), title: tr(L('advancement.showTheConditionsAs')), onclick: () => {

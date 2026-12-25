@@ -79,11 +79,12 @@
   }
 
   // ───────────────────────── pills ─────────────────────────
-  function pillInfo(v, cond) {    if (cond) {
+  function pillInfo(v, cond) {
+    if (cond) {
       if (typeof v === 'string') return { cls: 'cond', text: `Predicate: ${strip(v)}` };
-      if (C.isObj(v) && strip(v.condition) === 'random_chance' && typeof v.chance === 'number') return { cls: 'cond', text: `Chance: ${+(v.chance * 100).toFixed(2)}%` };
-      if (C.isObj(v) && strip(v.condition) === 'inverted') return { cls: 'cond', text: `Not: ${pillInfo(v.term, true).text}` };
-      if (C.isObj(v)) return { cls: 'cond', text: `Condition: ${strip(v.condition || '?')}` };
+      if (C.isObj(v) && strip(v.type ?? v.condition) === 'random_chance' && typeof v.chance === 'number') return { cls: 'cond', text: `Chance: ${+(v.chance * 100).toFixed(2)}%` };
+      if (C.isObj(v) && strip(v.type ?? v.condition) === 'inverted') return { cls: 'cond', text: `Not: ${pillInfo(v.term, true).text}` };
+      if (C.isObj(v)) return { cls: 'cond', text: `Condition: ${strip(v.type || v.condition || '?')}` };
       return { cls: 'cond', text: 'Condition: …' };
     }
     if (typeof v === 'string') {
@@ -303,12 +304,37 @@
     switch (name) {
       case 'conditional':
       case 'number_dispatcher':
-        return conditionDialog(undefined, (c) => insert(`${name}(${JSON.stringify(c)}, ${sel || '1'}, ⟦0⟧)`, range));
+        return conditionDialog(undefined, (c) => { insert(`${name}(${JSON.stringify(c)}, ${sel || '1'}, ⟦0⟧)`, range); return atomAt(range[0] + name.length + 1); });
       case 'storage': return storageDialog(undefined, (v) => insert(JSON.stringify(v), range));
       case 'score': return scoreDialog(undefined, (v) => insert(needKindWrap('int')(JSON.stringify(v)), range));
       case 'environment_attribute': return envDialog(undefined, (v) => insert(needKindWrap('float')(JSON.stringify(v)), range));
       case 'enchantment_level': return enchDialog(undefined, (v) => insert(needKindWrap('float')(JSON.stringify(v)), range));
     }
+  }
+
+  /** The pill at an offset of the expression. */
+  function atomAt(offset) {
+    let at = 0;
+    for (const n of ed().childNodes) {
+      if (at === offset && n.nodeType === 1 && n.dataset.json !== undefined) return n;
+      at += n.nodeType === 3 ? n.nodeValue.length : serializeNode({ childNodes: [n] }).length;
+    }
+    return undefined;
+  }
+
+  /** Opens a condition in the predicate editor, once the file has what is here. */
+  function editInPredicatER(pill) {
+    changed(true);
+    if (S.error || S.parsed === undefined) { save(); return; }
+    // Where it is in the JSON: found by a mark put in its place.
+    const json = pill.dataset.json, mark = '%here';
+    let path;
+    const look = (v, p) => {
+      if (Array.isArray(v)) v.forEach((x, i) => look(x, [...p, i]));
+      else if (C.isObj(v)) { if (v.type === mark) path = p; else for (const k of Object.keys(v)) look(v[k], [...p, k]); }
+    };
+    try { pill.dataset.json = JSON.stringify({ type: mark }); look(E.parse(serialize()), []); } catch { /* not found */ } finally { pill.dataset.json = json; }
+    if (path) vscode.postMessage({ type: 'editPredicate', path });
   }
 
   function editPill(pill) {
@@ -320,7 +346,9 @@
       const np = makePill(JSON.stringify(nv), !!pill.dataset.cond);
       pill.replaceWith(np);
       changed(true);
-    };    if (pill.dataset.cond) return conditionDialog(v, replace);
+      return np;
+    };
+    if (pill.dataset.cond) return conditionDialog(v, replace);
     if (typeof v === 'string') return refDialog(v, replace);
     switch (strip(v && v.type)) {
       case 'storage': return storageDialog(v, replace);
@@ -442,7 +470,9 @@
 
   function renderStatus() {
     const st = $('#status');
-    st.textContent = S.loadError ? '⚠ ' + S.loadError + (S.dirty && !S.orphan ? ' ' + tr('w.unsaved') : '')
+    $('#lostbar').textContent = S.loadError || '';
+    $('#lostbar').hidden = !S.loadError;
+    st.textContent = S.loadError ? (S.dirty && !S.orphan ? tr('w.unsaved') : '')
       : S.status === 'cantsave' ? tr('w.cantSave')
       : S.status === 'saving' ? tr('w.saving')
       : S.status === 'external' && S.dirty ? tr('w.external')
@@ -723,20 +753,22 @@
   }
 
   function conditionDialog(v, done) {
-    const mode = v === undefined ? 'chance' : typeof v === 'string' ? 'predicate' : C.isObj(v) && strip(v.condition) === 'random_chance' && typeof v.chance === 'number' && Object.keys(v).length === 2 ? 'chance' : 'json';
+    const mode = v === undefined ? 'chance' : typeof v === 'string' ? 'predicate' : C.isObj(v) && strip(v.type ?? v.condition) === 'random_chance' && typeof v.chance === 'number' && Object.keys(v).length === 2 ? 'chance' : 'json';
     const preds = [];
+    let then;
     dialog({
-      title: 'Condition', editing: v !== undefined, onDone: done,
-      body: field('Type', `<select name="mode"><option value="chance" ${mode === 'chance' ? 'selected' : ''}>${tr('w.cond.chance')}</option><option value="predicate" ${mode === 'predicate' ? 'selected' : ''}>${tr('w.cond.pred')}</option><option value="json" ${mode === 'json' ? 'selected' : ''}>Loot condition (JSON)</option></select>`) +
+      title: 'Condition', editing: v !== undefined, onDone: (c) => { const go = then; const pill = done(c); if (go && pill) go(pill); },
+      body: `<button type="button" class="secondary predicater" title="${esc(tr('w.editInPredicatERTip'))}">${esc(tr('w.editInPredicatER'))}</button>` +
+        field('Type', `<select name="mode"><option value="chance" ${mode === 'chance' ? 'selected' : ''}>${tr('w.cond.chance')}</option><option value="predicate" ${mode === 'predicate' ? 'selected' : ''}>${tr('w.cond.pred')}</option><option value="json" ${mode === 'json' ? 'selected' : ''}>Loot condition (JSON)</option></select>`) +
         `<div class="m m-chance">${field('Chance (0 ~ 1)', `<input type="text" name="chance" value="${esc(mode === 'chance' && v ? v.chance : 0.5)}">`)}</div>` +
         `<div class="m m-predicate">${field('Predicate ID', `<input type="text" name="pred" value="${esc(mode === 'predicate' ? v : '')}" placeholder="namespace:predicate" list="predlist"><datalist id="predlist">${preds.map((p) => `<option value="${esc(p)}">`).join('')}</datalist>`)}</div>` +
-        `<div class="m m-json">${field('Condition JSON', `<textarea name="json" rows="7" spellcheck="false">${esc(JSON.stringify(mode === 'json' ? v : { condition: 'minecraft:weather_check', raining: true }, null, 2))}</textarea>`)}</div>`,
-      setup: (f) => { const upd = () => f.querySelectorAll('.m').forEach((m) => (m.hidden = !m.classList.contains('m-' + f.mode.value))); f.mode.onchange = upd; upd(); },
+        `<div class="m m-json">${field('Condition JSON', `<textarea name="json" rows="7" spellcheck="false">${esc(JSON.stringify(mode === 'json' ? v : { type: C.T('weather_check'), raining: true }, null, 2))}</textarea>`)}</div>`,
+      setup: (f) => { const upd = () => f.querySelectorAll('.m').forEach((m) => (m.hidden = !m.classList.contains('m-' + f.mode.value))); f.mode.onchange = upd; upd(); f.querySelector('.predicater').onclick = () => { then = editInPredicatER; f.requestSubmit(); then = undefined; }; },
       read: (f) => {
         if (f.mode.value === 'chance') {
           const c = Number(f.chance.value);
           if (!isFinite(c) || c < 0 || c > 1) throw new Error(tr('w.chanceRange'));
-          return { condition: C.T('random_chance'), chance: c };
+          return { type: C.T('random_chance'), chance: c };
         }
         if (f.mode.value === 'predicate') return need(f.pred.value, 'Predicate ID');
         try { return JSON.parse(f.json.value); } catch (e) { throw new Error(tr('p.jsonError', e.message)); }
@@ -834,6 +866,7 @@
         <label class="scalebox" id="scalebox">scale <input type="text" id="scale" placeholder="1.0" title="${tr('w.scaleTip')}"></label>
         <span class="cmdnote" id="cmdnote"></span>
       </div>
+      <div class="banner" id="lostbar" role="alert" hidden></div>
       <main><div class="page"><div id="ed" contenteditable="true" spellcheck="false" autocorrect="off" autocapitalize="off" data-placeholder="${tr('w.typeExpr')}"></div></div></main>
       <div class="resizer" id="resizer" tabindex="0" title="${tr('w.resize')}"></div>
       <footer>

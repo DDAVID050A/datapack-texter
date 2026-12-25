@@ -4,4 +4,10 @@ export type { FileState, ToPage } from '../forms/protocol.ts';
 
 /** Opens another predicate, one that a condition refers to. */
 export interface OpenPredicate { type: 'openPredicate'; id: string }
-export type ToExtension = Common | OpenPredicate;
+/** Opens a number provider of the file in the calculator; saved first if need be. */
+export interface EditProvider { type: 'editProvider'; path: (string | number)[]; kind: 'int' | 'float' }
+/** Opens the components at a path of the file in the item component editor; saved first if need be. */
+export interface EditComponents { type: 'editComponents'; path: (string | number)[] }
+/** Opens what the components at a path of the file have to be in a tab of its own; saved first if need be. */
+export interface EditPart { type: 'editPart'; path: (string | number)[] }
+export type ToExtension = Common | OpenPredicate | EditProvider | EditComponents | EditPart;

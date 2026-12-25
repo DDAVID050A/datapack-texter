@@ -217,6 +217,12 @@ document.addEventListener('edittext', e => {
   vscode.postMessage({ type: 'editText', id: store.current, key: (e as CustomEvent<string>).detail });
 });
 
+/** The conditions of a criterion in the predicate editor, once the file has what is here. */
+document.addEventListener('editpredicate', e => {
+  save();
+  vscode.postMessage({ type: 'editPredicate', id: store.current, ...(e as CustomEvent<{ path: (string | number)[]; root: string }>).detail });
+});
+
 document.addEventListener('editicon', () => {
   save();
   vscode.postMessage({ type: 'editIcon', id: store.current });

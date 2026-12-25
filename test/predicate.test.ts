@@ -6,6 +6,7 @@ import { Engine } from '../src/item/core/engine.ts';
 import { get, type Val } from '../src/item/core/value.ts';
 import { addFormRegistries } from '../src/forms/registries.ts';
 import * as P from '../src/predicate/core.ts';
+import { followPart, isProviderValue, partName, valueAt, withValue } from '../src/computer/part.ts';
 import { categoryOf, OTHER } from '../src/predicate/types.ts';
 import { PREDICATE_PATH, predicateId, predicates } from '../src/predicate/editor.ts';
 
@@ -190,4 +191,45 @@ test('suggested keys: IDs with their namespace as set, names as they are', () =>
   assert.deepEqual(['minecraft:food', 'my:thing', 'hello', 'mainhand'].map(writtenKey), ['minecraft:food', 'my:thing', 'hello', 'mainhand']);
   setNamespacedIds(false);
   try { assert.deepEqual(['minecraft:food', 'my:thing', 'hello'].map(writtenKey), ['food', 'my:thing', 'hello']); } finally { setNamespacedIds(true); }
+});
+
+test('a number of a predicate edited by the calculator is found again in its file', () => {
+  const score = { type: 'minecraft:score', target: 'this', score: 's' }, path = ['terms', 0, 'scores', 'hello'];
+  const file = (...terms: unknown[]) => ({ type: 'minecraft:all_of', terms });
+  const scores = (hello: unknown) => ({ type: 'minecraft:entity_scores', scores: { hello } });
+  const v = file(scores(score), scores(5));
+  assert.equal(valueAt(v, path), score);
+  assert.equal(valueAt(v, ['terms', 'x']), undefined);
+  assert.deepEqual(withValue(v, path, 3), file(scores(3), scores(5)));
+  assert.deepEqual(valueAt(v, path), score);
+  assert.deepEqual(followPart(v, path, undefined), path);
+  // Moved by a condition put before it, or changed where it is.
+  assert.deepEqual(followPart(file(scores(5), scores(score)), path, score), ['terms', 1, 'scores', 'hello']);
+  assert.deepEqual(followPart(file(scores(7)), path, score), path);
+  // Two alike: it stays where it was. Gone, or a range now: nothing to edit.
+  assert.deepEqual(followPart(file(scores(1), scores(score), scores(score)), path, score), path);
+  assert.equal(followPart(file(), path, score), undefined);
+  assert.equal(followPart(file(scores({ min: 1 })), path, 5), undefined);
+  assert.deepEqual([1, 'a:b', score, { min: 1 }, [1], null].map(isProviderValue), [true, true, true, false, false, false]);
+  assert.equal(partName(path), 'scores.hello');
+});
+
+test('a condition inside of another file: what may stand there, and where it went', () => {
+  const chance = { type: 'minecraft:random_chance', chance: 0.5 };
+  const bad = (e: Engine, root: 'predicate' | 'ref' | 'list' | 'item' | undefined, v: Val) => e.validate(P.rootRef(root), v).filter((i) => i.severity === 'error').length > 0;
+  assert.equal(bad(now, 'ref', 'my:pred'), false);
+  assert.equal(bad(now, 'predicate', 'my:pred'), true);
+  assert.equal(bad(now, undefined, chance), false);
+  // Before 26.3, the player of a criterion takes a list, and one condition alone would be read as an entity.
+  const before = { condition: 'minecraft:random_chance', chance: 0.5 };
+  assert.equal(bad(old, 'list', [before]), false);
+  assert.equal(bad(old, 'list', before), true);
+  // What an item has to be: a component without a predicate of its own is asked for by being there.
+  assert.equal(bad(now, 'item', { items: 'minecraft:apple', count: { min: 2 }, predicates: { 'minecraft:food': {} } }), false);
+  assert.equal(now.validate(P.rootRef('item'), { nothing: 1 }).length > 0, true);
+  // Followed also when it is a list.
+  const any = (v: unknown) => typeof v === 'object' && v !== null;
+  const file = (...x: unknown[]) => ({ effects: x.map((requirements) => ({ requirements })) });
+  assert.deepEqual(followPart(file(chance, [before]), ['effects', 0, 'requirements'], [before], any), ['effects', 1, 'requirements']);
+  assert.equal(followPart(file(5), ['effects', 0, 'requirements'], chance, any), undefined);
 });

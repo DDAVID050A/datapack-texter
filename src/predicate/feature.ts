@@ -1,6 +1,7 @@
 /** PredicatER, the predicate editor, opened and saved as the other editors of Datapack TextER are. */
 import * as vscode from 'vscode';
 import { FormEditor } from '../forms/editor.ts';
+import { conditionUri, type ConditionRoot } from '../forms/part.ts';
 import { onDidChangeLanguage, t } from '../lang.ts';
 import type { Maximizer } from '../text/maximize.ts';
 import type { ProjectIndex } from '../text/projectIndex.ts';
@@ -34,6 +35,8 @@ export function registerPredicates(ctx: vscode.ExtensionContext, shared: { maxim
       }
       await editor.open(uri);
     }),
+    // From the other editors: a condition at a path of a JSON file, or of the provider of a compute command, or of the components of an item in a command.
+    vscode.commands.registerCommand('datapackTexter.predicates.editAt', (file: string, path: (string | number)[], root: ConditionRoot, line?: number, item?: number) => editor.open(conditionUri({ file: vscode.Uri.parse(file), path, root, line, item }))),
     vscode.languages.registerCodeLensProvider([{ language: 'json' }, { language: 'jsonc' }], {
       onDidChangeCodeLenses: lenses.event,
       provideCodeLenses(doc) {

@@ -3,6 +3,12 @@ import type { RawData } from '../item/core/data.ts';
 
 /** The file as it is now. */
 export interface FileState {
+  /** Its address, which the page keeps to be opened again after a restart. */
+  uri: string;
+  /** What may stand there, when it is a condition inside of another file. */
+  root?: 'predicate' | 'ref' | 'list' | 'item' | 'components';
+  /** The condition is in a command, whose parts the other editors cannot open. */
+  inCommand?: boolean;
   /** The JSON of the file; undefined when it is empty or cannot be read. */
   saved?: unknown;
   /** The text of the file, shown below the editor. */
@@ -20,7 +26,7 @@ export interface FileState {
 }
 
 export type ToPage =
-  | ({ type: 'init'; uri: string; texts: { lang: string; own: Record<string, string>; english: Record<string, string> }; raw: RawData; namespacedIds: boolean; pending?: unknown; conflict: boolean } & FileState)
+  | ({ type: 'init'; texts: { lang: string; own: Record<string, string>; english: Record<string, string> }; raw: RawData; namespacedIds: boolean; pending?: unknown; conflict: boolean } & FileState)
   | ({ type: 'update'; conflict: boolean } & FileState)
   | ({ type: 'saved' } & FileState)
   | { type: 'saveFailed' }

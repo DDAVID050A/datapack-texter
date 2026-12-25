@@ -5,7 +5,7 @@
  */
 import { L, raw, type Text } from './texts.ts';
 import type { Json } from './model.ts';
-import { defaultOf, inVersion, type Choice, type F, type S } from './schema.ts';
+import { defaultOf, inVersion, type Choice, type F, type Part, type S } from './schema.ts';
 import data from '../../../data/advancement/schema.json';
 
 export interface MNode {
@@ -53,6 +53,11 @@ export function dispatchKeys(registry: string, version: string): string[] {
 const MIN_MAX = '::java::data::util::MinMaxBounds';
 /** One condition, an ID, or a list of them (terms of all_of and any_of). */
 const LIST_REF = '::java::data::predicate::PredicateListRef';
+const PARTS: Record<string, Part> = {
+  '::java::data::advancement::predicate::ItemPredicate': 'item',
+  '::java::world::component::DataComponentPredicate': 'components',
+  '::java::world::component::DataComponentExactPredicate': 'exact',
+};
 /** Types whose new value should be a certain loot condition. */
 const PREFER: Record<string, string> = {
   '::java::data::advancement::trigger::AdvancementEntityPredicate': 'minecraft:entity_properties',
@@ -74,7 +79,7 @@ export function toSchema(node: MNode | undefined, params: Params = new Map(), de
       def.ps?.forEach((name, i) => { const arg = node.a?.[i]; if (arg) next.set(name, arg); });
       const inner: Context = node.p && PREFER[node.p] ? { prefer: PREFER[node.p] } : { prefer: ctx.prefer, preferList: node.p === LIST_REF || undefined };
       // Made when drawn: types refer to themselves.
-      return { k: 'lazy', get: () => toSchema(def.t, next, depth + 1, inner) };
+      return { k: 'lazy', get: () => toSchema(def.t, next, depth + 1, inner), part: PARTS[node.p ?? ''] };
     }
     case 'param': {
       const arg = node.n ? params.get(node.n) : undefined;

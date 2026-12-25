@@ -108,7 +108,12 @@ t('pills Minecraft refuses, and pills that may give nothing', () => {
   assert.strictEqual(C.pillProblems('Not An Id', false, { refs: {} }).invalid.length, 1);
   assert.strictEqual(C.pillProblems({ type: 'minecraft:environment_attribute', attribute: 'visual/sky_light_factor' }).warn, undefined);
   assert.ok(C.pillProblems({ type: 'minecraft:environment_attribute', attribute: 'my:unknown' }).warn);
-  assert.strictEqual(C.pillProblems({ condition: 'minecraft:reference', name: 'Bad Name' }, true).invalid.length, 1);
+  // Conditions are told by `type` since 26.3, when providers came; the older way is refused, also inside of others.
+  assert.strictEqual(C.pillProblems({ condition: 'minecraft:random_chance', chance: 0.5 }, true).invalid.length, 1);
+  assert.strictEqual(C.pillProblems({ type: 'minecraft:inverted', term: { condition: 'minecraft:killed_by_player' } }, true).invalid.length, 1);
+  assert.strictEqual(C.pillProblems({ type: 'minecraft:random_chance', chance: 0.5 }, true).invalid.length, 0);
+  assert.strictEqual(C.pillProblems('Bad Name', true).invalid.length, 1);
+  assert.strictEqual(C.pillProblems('my:pred', true).invalid.length, 0);
   for (const p of ['a.b', 'a.b[0].c', 'a[{x:1}].b', '"quoted name".x', 'a{b:1}', 'a[]']) assert.ok(C.nbtPathOk(p), p);
   for (const p of ['a..b', 'a b', '', 'a[', 'a.']) assert.ok(!C.nbtPathOk(p), p);
 });

@@ -344,9 +344,9 @@
           need(1);
           const v = value(a[0]);
           if (typeof v !== 'number') throw new ParseError(tr('p.chanceNum'), pos);
-          return { k: 'cond', v: { condition: T('random_chance'), chance: v }, pos };
+          return { k: 'cond', v: { type: T('random_chance'), chance: v }, pos };
         }
-        case 'not': need(1); return { k: 'cond', v: { condition: T('inverted'), term: condOf(a[0]) }, pos };
+        case 'not': need(1); return { k: 'cond', v: { type: T('inverted'), term: condOf(a[0]) }, pos };
       }
       throw new ParseError(tr('p.unknownFn', name), pos);
     }
@@ -494,8 +494,8 @@
 
   function condText(c) {
     if (pillMode) return JSON.stringify(c);
-    if (isObj(c) && strip(c.condition) === 'random_chance' && typeof c.chance === 'number' && Object.keys(c).length === 2) return `chance(${c.chance})`;
-    if (isObj(c) && strip(c.condition) === 'inverted' && Object.keys(c).length === 2) return `not(${condText(c.term)})`;
+    if (isObj(c) && strip(c.type) === 'random_chance' && typeof c.chance === 'number' && Object.keys(c).length === 2) return `chance(${c.chance})`;
+    if (isObj(c) && strip(c.type) === 'inverted' && Object.keys(c).length === 2) return `not(${condText(c.term)})`;
     if (typeof c === 'string') return nameText(c);
     return JSON.stringify(c);
   }
@@ -582,10 +582,10 @@
   }
 
   function condHtml(c) {
-    if (isObj(c) && strip(c.condition) === 'random_chance' && typeof c.chance === 'number') return `<span class="m-chip cond">${tr('m.chance', Math.round(c.chance * 1000) / 10)}</span>`;
-    if (isObj(c) && strip(c.condition) === 'inverted') return `<span class="m-op">not </span>${condHtml(c.term)}`;
+    if (isObj(c) && strip(c.type ?? c.condition) === 'random_chance' && typeof c.chance === 'number') return `<span class="m-chip cond">${tr('m.chance', Math.round(c.chance * 1000) / 10)}</span>`;
+    if (isObj(c) && strip(c.type ?? c.condition) === 'inverted') return `<span class="m-op">not </span>${condHtml(c.term)}`;
     if (typeof c === 'string') return `<span class="m-chip cond">${short(c)}</span>`;
-    return `<span class="m-chip cond">${short(isObj(c) ? c.condition : tr('m.condition'))}</span>`;
+    return `<span class="m-chip cond">${short(isObj(c) ? c.type ?? c.condition : tr('m.condition'))}</span>`;
   }
 
   return { parse, print, tex, same, setTypePrefix, ParseError, tokenize, FUNCS };

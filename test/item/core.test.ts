@@ -153,6 +153,10 @@ test('JSON targets and edits', () => {
 
 	const pred = locateJson('{"predicate":{"items":"minecraft:apple","components":{"minecraft:damage":0}}}', known).targets;
 	assert.strictEqual(pred[0].predicate, true);
+	// Empty yet: still to be filled in the editor.
+	const [empty] = locateJson('{"item":{"components":{}}}', known).targets;
+	assert.ok(empty.predicate);
+	assert.strictEqual(apply('{"item":{"components":{}}}', writeComponents('{"item":{"components":{}}}', empty, { 'minecraft:damage': 0 })).includes('"minecraft:damage"'), true);
 	assert.strictEqual(locateJson('{"components":{"foo":{}}, "id":"x"}', known).targets.length, 0);
 	const crlf = text.replace(/\n/g, '\r\n');
 	const o2 = apply(crlf, writeComponents(crlf, locateJson(crlf, known).targets[0], { 'minecraft:food': { nutrition: 1, saturation: 2 } }));

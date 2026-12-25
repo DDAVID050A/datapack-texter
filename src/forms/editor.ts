@@ -13,13 +13,17 @@ import { lockActiveGroup } from '../groupLock.ts';
 import { joinNames, packFileIds, projectNames } from '../projectLists.ts';
 import type { ProjectIndex } from '../text/projectIndex.ts';
 import { htmlLang, language, t, textsFor } from '../lang.ts';
+import { commandSources, type CommandSource } from '../computer/commandSource.ts';
 import { editJson } from '../computer/jsonEdit.ts';
+import { followPart, partName, valueAt, withValue } from '../computer/part.ts';
 import type { RawData } from '../item/core/data.ts';
 import { namespacedIds } from '../namespacedIds.ts';
 import { attachTabIcon, type EditorKind } from '../tabIcons.ts';
 import { setVersion, versionFor } from '../text/definitions.ts';
 import { maximizeDelay, type Maximizer } from '../text/maximize.ts';
 import { addFormRegistries } from './registries.ts';
+import { draftKey, drafts } from '../drafts.ts';
+import { conditionPlace, conditionUri, isCondition, type ConditionPlace } from './part.ts';
 import type { FileState, ToExtension, ToPage } from './protocol.ts';
 
 /** What one editor has of its own. `M`: messages of its page beside those all pages send. */
@@ -41,8 +45,8 @@ export interface FormEditorSpec<M = any> {
   /** The keys of lang/ its page asks for, beside those of the forms. */
   prefixes: string[];
   texts(): { tabTitle: string; removed: string; removedSave: string; notJson: string; saveFailed: string; askSave(id: string): string };
-  /** `saved` saves what is unsaved, and says whether the file is as the page has it. */
-  receive?(message: M, file: { uri: vscode.Uri; saved(): Promise<boolean> }): Promise<void>;
+  /** `saved` saves what is unsaved, and says whether the file is as the page has it. `path`: where in the file it is, or in the command of the line. */
+  receive?(message: M, file: { uri: vscode.Uri; path: (string | number)[]; line?: number; item?: number; saved(): Promise<boolean> }): Promise<void>;
 }
 
 let raw: RawData | undefined;
@@ -68,6 +72,9 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
   try { return Buffer.from(await vscode.workspace.fs.readFile(uri)).toString('utf8'); } catch { return undefined; }
 }
 
+/** Where the unsaved changes of the editor around a condition are told. */
+const keyOf = (p: ConditionPlace) => draftKey(p.file, p.line) + (p.item === undefined ? '' : `/${p.item}`);
+
 class FormDocument {
   panel!: vscode.WebviewPanel;
   file!: FileState;
@@ -79,18 +86,33 @@ class FormDocument {
   /** Being written by the editor itself: what changes in the file meanwhile is its own save. */
   saving = false;
   closed = false;
+  /** Counts what was told of its unsaved changes. */
+  turn = 0;
   refreshIcon?: () => void;
-  constructor(public uri: vscode.Uri, private readonly spec: FormEditorSpec) {}
-  get title() { return this.spec.id(this.uri.path) + ' - ' + this.spec.texts().tabTitle; }
+  /** Of a condition in another file: what was there when it was read last, to find it again after the file changed. */
+  known: unknown;
+  /** The command the condition is in. */
+  source?: CommandSource;
+  /** `uri`: the file itself, or that of the file a condition is in. */
+  constructor(readonly uri: vscode.Uri, private readonly spec: FormEditorSpec, readonly place?: ConditionPlace) {}
+  get id() {
+    if (!this.place) return this.spec.id(this.uri.path);
+    return `${this.uri.path.split('/').pop() ?? ''}${this.place.line === undefined ? '' : ':' + (this.place.line + 1)} ${partName(this.place.path)}`;
+  }
+  get address() { return (this.place ? conditionUri(this.place) : this.uri).toString(); }
+  get title() { return this.id + ' - ' + this.spec.texts().tabTitle; }
 }
 
 export class FormEditor<M = never> {
   private readonly docs = new Map<string, FormDocument>();
   private questions: Promise<void> = Promise.resolve();
+  /** How many conditions of other files were opened, so that each has its own key. */
+  private opened = 0;
 
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly maximizer: Maximizer, private readonly project: ProjectIndex, private readonly spec: FormEditorSpec<M>) {
     const watcher = vscode.workspace.createFileSystemWatcher(spec.files);
     ctx.subscriptions.push(
+      drafts.onDidChange((key) => { for (const d of this.docs.values()) if (d.place && keyOf(d.place) === key) void this.refresh(d); }),
       watcher,
       // New names in the functions, new files: the forms suggest them.
       project.onDidChange(() => { this.names = undefined; for (const d of this.docs.values()) if (!d.closed) void this.sendNames(d); }),
@@ -102,8 +124,10 @@ export class FormEditor<M = never> {
   }
 
   async open(uri: vscode.Uri, opts: { restored?: vscode.WebviewPanel; pending?: unknown; base?: string } = {}) {
-    const key = uri.toString();
-    const existing = this.docs.get(key);
+    const place = conditionPlace(uri);
+    // A condition is found by where it is now, which may be another place than its address says.
+    const key = place ? `${uri.toString()}#${++this.opened}` : uri.toString();
+    const existing = place ? (opts.restored ? undefined : this.showing(place)) : this.docs.get(key);
     if (existing && !existing.closed) {
       opts.restored?.dispose();
       existing.panel.reveal(undefined, false);
@@ -113,7 +137,10 @@ export class FormEditor<M = never> {
     const shared = opts.restored ? undefined : editorColumn();
     const newWindow = !opts.restored && shared === undefined && inWindow;
 
-    const doc = new FormDocument(uri, this.spec);
+    const doc = new FormDocument(place?.file ?? uri, this.spec, place);
+    if (place?.line !== undefined) doc.source = place.item === undefined ? commandSources.make?.(place.file, place.line, place.lineText) : commandSources.item?.(place.file, place.line, place.item, place.lineText);
+    // Kept from before a restart: found by what it was then.
+    if (place && opts.base) try { doc.known = JSON.parse(opts.base); } catch { /* found by its place */ }
     await this.load(doc);
     if (opts.pending !== undefined) {
       doc.pending = opts.pending;
@@ -127,6 +154,11 @@ export class FormEditor<M = never> {
     const panel = opts.restored ?? vscode.window.createWebviewPanel(this.spec.viewType, doc.title, { viewColumn: column, preserveFocus: false }, options);
     if (opts.restored) panel.webview.options = options;
     doc.panel = panel;
+    // Files of other kinds, which may also be written by programs outside.
+    const watcher = place && vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.joinPath(place.file, '..'), place.file.path.split('/').pop()!));
+    watcher?.onDidChange((u) => void this.fileChanged(u));
+    watcher?.onDidCreate((u) => void this.fileChanged(u));
+    watcher?.onDidDelete((u) => void this.fileChanged(u));
     this.docs.set(key, doc);
     this.setTitle(doc);
     doc.refreshIcon = attachTabIcon(panel, this.spec.icon, () => doc.uri);
@@ -134,9 +166,11 @@ export class FormEditor<M = never> {
     panel.webview.onDidReceiveMessage((m: ToExtension | M) => void this.receive(doc, m).catch((e) => vscode.window.showErrorMessage(String(e instanceof Error ? e.message : e))));
     panel.onDidDispose(() => {
       doc.closed = true;
-      if (this.docs.get(doc.uri.toString()) === doc) this.docs.delete(doc.uri.toString());
+      if (this.docs.get(key) === doc) this.docs.delete(key);
+      watcher?.dispose();
+      drafts.set(doc, {});
       // As the other editors do: asked after the tab is gone, one question at a time.
-      if (doc.dirty) this.questions = this.questions.then(() => this.askToSave(doc)).catch(console.error);
+      this.questions = this.questions.then(() => (doc.dirty ? this.askToSave(doc) : undefined)).catch(console.error).then(() => doc.source?.dispose());
     });
     if (shared !== undefined) {
       panel.reveal(shared, false);
@@ -150,9 +184,10 @@ export class FormEditor<M = never> {
   }
 
   private async load(doc: FormDocument) {
+    if (doc.place) return this.loadCondition(doc, doc.place);
     const text = await readText(doc.uri);
     const choice = versionFor(doc.uri);
-    const base = { text: text ?? '', file: vscode.workspace.asRelativePath(doc.uri), id: this.spec.id(doc.uri.path), version: choice.version, choice: { setting: choice.setting, auto: choice.auto } };
+    const base = { uri: doc.address, text: text ?? '', file: vscode.workspace.asRelativePath(doc.uri), id: this.spec.id(doc.uri.path), version: choice.version, choice: { setting: choice.setting, auto: choice.auto } };
     if (text === undefined) { doc.file = { ...base, empty: false, error: this.spec.texts().removed }; return; }
     if (!text.trim()) { doc.file = { ...base, empty: true }; return; }
     const errors: jsonc.ParseError[] = [];
@@ -160,6 +195,38 @@ export class FormEditor<M = never> {
     doc.file = errors.length || !this.spec.accepts(saved)
       ? { ...base, empty: false, error: this.spec.texts().notJson }
       : { ...base, empty: false, saved };
+  }
+
+  /** Reads the condition out of the file it is in. The text of the page is that of the condition alone. */
+  private async loadCondition(doc: FormDocument, place: ConditionPlace) {
+    let root: unknown, error: string | undefined;
+    if (doc.source) {
+      const read = await doc.source.read();
+      if ('error' in read) error = read.error; else root = read.json;
+      Object.assign(place, doc.source.where());
+    } else {
+      const text = await readText(doc.uri);
+      const errors: jsonc.ParseError[] = [];
+      if (text === undefined) error = this.spec.texts().removed;
+      else root = jsonc.parse(text, errors, { allowTrailingComma: true });
+      if (errors.length) error = t('predicate.partLost');
+    }
+    if (!error) {
+      const at = followPart(root, place.path, doc.known, isCondition(place.root));
+      if (at) { place.path = at; doc.known = valueAt(root, at); } else error = t('predicate.partLost');
+      if (at && drafts.gone(keyOf(place), at, doc.known, isCondition(place.root), doc)) error = t('predicate.partLostUnsaved');
+    }
+    const choice = versionFor(doc.uri);
+    doc.file = {
+      uri: doc.address, text: error ? doc.file?.text ?? '' : JSON.stringify(doc.known), file: vscode.workspace.asRelativePath(doc.uri) + (place.line === undefined ? '' : `:${place.line + 1}`), id: doc.id,
+      version: choice.version, choice: { setting: choice.setting, auto: choice.auto }, root: place.root, inCommand: !!doc.source, empty: false, ...(error ? { error } : { saved: doc.known }),
+    };
+  }
+
+  /** The tab that already shows this condition, wherever it was when it was opened. */
+  private showing(place: ConditionPlace): FormDocument | undefined {
+    const at = (p: ConditionPlace) => JSON.stringify([p.file.toString(), p.path, p.line ?? null, p.item ?? null]);
+    return [...this.docs.values()].find((d) => !d.closed && !d.file.error && d.place && at(d.place) === at(place));
   }
 
   private setTitle(doc: FormDocument) {
@@ -174,7 +241,7 @@ export class FormEditor<M = never> {
     const m = message as ToExtension;
     switch (m.type) {
       case 'ready':
-        this.post(doc, { type: 'init', uri: doc.uri.toString(), texts: pageTexts(this.spec.prefixes), raw: formData(this.ctx.extensionPath), namespacedIds: namespacedIds(), pending: doc.dirty ? doc.pending : undefined, conflict: doc.conflict, ...doc.file });
+        this.post(doc, { type: 'init', texts: pageTexts(this.spec.prefixes), raw: formData(this.ctx.extensionPath), namespacedIds: namespacedIds(), pending: doc.dirty ? doc.pending : undefined, conflict: doc.conflict, ...doc.file });
         void this.sendNames(doc);
         break;
       case 'dirty':
@@ -183,20 +250,34 @@ export class FormEditor<M = never> {
         doc.pending = m.dirty ? m.json : undefined;
         if (!m.dirty) doc.conflict = false;
         this.setTitle(doc);
+        void this.publish(doc);
         break;
       case 'save':
         await this.save(doc);
         break;
       case 'showSource':
-        await vscode.window.showTextDocument(doc.uri, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+        await this.showSource(doc);
         break;
       case 'version':
         await setVersion(doc.uri, String(m.version)).then(undefined, (e) => vscode.window.showErrorMessage(String(e instanceof Error ? e.message : e)));
         await this.versionsChanged();
         break;
       default:
-        await this.spec.receive?.(message as M, { uri: doc.uri, saved: async () => !doc.dirty || this.save(doc) });
+        await this.spec.receive?.(message as M, { uri: doc.uri, path: doc.place?.path ?? [], line: doc.place?.line, item: doc.place?.item, saved: async () => !doc.dirty || this.save(doc) });
     }
+  }
+
+  /** The file as text; of a condition in it, that is selected. */
+  private async showSource(doc: FormDocument) {
+    const ed = await vscode.window.showTextDocument(doc.uri, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+    if (!doc.place) return;
+    const { line, path: at } = doc.place;
+    const tree = line === undefined ? jsonc.parseTree(ed.document.getText(), [], { allowTrailingComma: true }) : undefined;
+    const node = tree && jsonc.findNodeAtLocation(tree, at);
+    const range = line !== undefined ? new vscode.Range(line, 0, line, 0) : node && new vscode.Range(ed.document.positionAt(node.offset), ed.document.positionAt(node.offset + node.length));
+    if (!range) return;
+    ed.selection = new vscode.Selection(range.start, range.end);
+    ed.revealRange(range, vscode.TextEditorRevealType.InCenter);
   }
 
   private names?: Promise<Record<string, string[]>>;
@@ -209,12 +290,40 @@ export class FormEditor<M = never> {
 
   /** The file changed on disk or in a text editor: the page follows it, unless it has unsaved changes. */
   private async fileChanged(uri: vscode.Uri) {
-    const doc = this.docs.get(uri.toString());
-    // Its own save: the save reads the file again and tells the page itself.
-    if (!doc || doc.closed || doc.saving) return;
+    const at = uri.toString();
+    // After the calculators, which follow the line of a command.
+    await Promise.resolve();
+    for (const doc of [...this.docs.values()]) {
+      // Its own save: the save reads the file again and tells the page itself.
+      if (doc.uri.toString() !== at || doc.closed || doc.saving) continue;
+      await this.refresh(doc);
+      if (doc.dirty) void this.publish(doc);
+    }
+  }
+
+  /** Reads the file again and tells the page. */
+  private async refresh(doc: FormDocument) {
+    if (doc.closed || doc.saving) return;
+    const before = JSON.stringify(doc.file);
     await this.load(doc);
+    // Something else in the file changed.
+    if (doc.place && JSON.stringify(doc.file) === before) return;
     if (doc.dirty) doc.conflict = doc.base !== doc.file.text;
+    this.setTitle(doc);
     this.post(doc, { type: 'update', conflict: doc.conflict, ...doc.file });
+  }
+
+  /** Tells the editors of something in the file what is not saved yet. */
+  private async publish(doc: FormDocument) {
+    const turn = ++doc.turn;
+    if (!doc.dirty || doc.closed || doc.file.error) { drafts.set(doc, {}); return; }
+    let json = doc.pending;
+    if (doc.place) {
+      const read = doc.source ? await doc.source.read() : { json: jsonc.parse((await readText(doc.uri)) ?? '', [], { allowTrailingComma: true }) as unknown };
+      if (turn !== doc.turn || 'error' in read) return;
+      json = withValue(read.json, doc.place.path, json);
+    }
+    drafts.set(doc, { [doc.place ? keyOf(doc.place) : draftKey(doc.uri)]: json });
   }
 
   /** The version of the game may be another now. */
@@ -237,7 +346,7 @@ export class FormEditor<M = never> {
         if (doc.file.error === this.spec.texts().removed) throw new Error(this.spec.texts().removedSave);
         const problem = this.spec.refuses?.(sent);
         if (problem) throw new Error(problem);
-        await this.write(doc.uri, sent);
+        if (doc.place) await this.writeCondition(doc, doc.place, sent); else await this.write(doc.uri, sent);
       }
       const newer = doc.dirty && doc.pending !== sent;
       doc.dirty = newer;
@@ -245,6 +354,7 @@ export class FormEditor<M = never> {
       doc.conflict = false;
       await this.load(doc);
       if (newer) doc.base = doc.file.text;
+      void this.publish(doc);
       this.setTitle(doc);
       this.post(doc, { type: 'saved', ...doc.file });
       return true;
@@ -255,6 +365,19 @@ export class FormEditor<M = never> {
     } finally {
       doc.saving = false;
     }
+  }
+
+  /** Changes only the condition in its file. */
+  private async writeCondition(doc: FormDocument, place: ConditionPlace, json: unknown) {
+    await this.loadCondition(doc, place);
+    if (doc.file.error) throw new Error(doc.file.error);
+    const before = doc.known;
+    const read = doc.source ? await doc.source.read() : { json: jsonc.parse((await readText(doc.uri)) ?? '', [], { allowTrailingComma: true }) as unknown };
+    if ('error' in read) throw new Error(read.error);
+    const next = withValue(read.json, place.path, json);
+    // As it will be: our own change finds it so.
+    doc.known = json;
+    try { await (doc.source ? doc.source.write(next) : this.write(doc.uri, next)); } catch (e) { doc.known = before; throw e; }
   }
 
   /** Changes only what differs, so that comments and the layout of the rest stay. */
@@ -277,7 +400,7 @@ export class FormEditor<M = never> {
   /** A file with unsaved changes was closed: Save or Don't Save. */
   private async askToSave(doc: FormDocument) {
     const save: vscode.MessageItem = { title: t('enchant.save') };
-    const answer = await vscode.window.showWarningMessage(this.spec.texts().askSave(this.spec.id(doc.uri.path)), { modal: true, detail: t('enchant.lostDetail') },
+    const answer = await vscode.window.showWarningMessage(this.spec.texts().askSave(doc.id), { modal: true, detail: t('enchant.lostDetail') },
       save, { title: t('enchant.dontSave'), isCloseAffordance: true });
     if (answer === save) await this.save(doc);
   }

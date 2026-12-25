@@ -122,15 +122,18 @@ function redo() {
   report();
   render();
 }
-function save() {
-  // A value typed that the form could not take (an empty or wrong number): it is not in the JSON, so say so, as the advancement editor does.
+/** A value typed that the form could not take (an empty or wrong number) is not in the JSON, so say so, as the advancement editor does. */
+function complete(): boolean {
   const bad = body.querySelector<HTMLElement>('.invalid');
-  if (bad && !saving) {
-    showProblem(tr('enchant.invalidInputs'));
-    bad.scrollIntoView({ block: 'center' });
-    bad.focus();
-    return;
-  }
+  if (!bad) return true;
+  showProblem(tr('enchant.invalidInputs'));
+  bad.scrollIntoView({ block: 'center' });
+  bad.focus();
+  return false;
+}
+function save() {
+  if (file.error) return;
+  if (!saving && !complete()) return;
   if (saving || !dirty()) return;
   saving = true;
   savedDraft = json(draft);
@@ -163,6 +166,7 @@ const host: FormHost = {
     // The form is drawn again when its shape changed (a choice, a list); typing keeps it.
     if (rerender) setTimeout(renderBody);
   },
+  editPredicate(path, root) { if (complete()) send({ type: 'editPredicate', path, root }); },
 };
 
 /** The object at `at` made to fit its type: unknown keys removed, missing required values added (the fixes of the check). */
@@ -196,10 +200,12 @@ const top = h('header', { id: 'top' });
 const tabs = h('div', { class: 'tabs', role: 'tablist' });
 const issuesBox = h('div', { id: 'issues' });
 const banner = h('div', { class: 'banner', hidden: true });
+/** Why the enchantment cannot be edited now: what is written stays, but cannot be changed until it is back. */
+const lostBar = h('div', { class: 'banner lostbar', role: 'alert', hidden: true });
 const problemBar = h('div', { class: 'banner error', role: 'alert', hidden: true });
 const body = h('main', { id: 'body' });
 const output = h('pre', { class: 'output' });
-app.append(top, tabs, issuesBox, problemBar, banner, body, h('details', { class: 'output-box' }, h('summary', {}, 'JSON'), output));
+app.append(top, tabs, issuesBox, lostBar, problemBar, banner, body, h('details', { class: 'output-box' }, h('summary', {}, 'JSON'), output));
 
 function render() {
   renderTop();
@@ -247,7 +253,12 @@ function renderIssues() {
 function renderBody() {
   banner.hidden = !conflict && compareVersions(file.version, FIRST) >= 0;
   banner.textContent = conflict ? tr('enchant.conflict') : tr('enchant.beforeVersion', file.version);
-  if (file.error) { body.replaceChildren(h('div', { class: 'empty' }, file.error)); return; }
+  lostBar.textContent = file.error ?? '';
+  lostBar.hidden = !file.error;
+  document.body.classList.toggle('is-lost', !!file.error);
+  body.inert = !!file.error;
+  // Never read: nothing to show.
+  if (file.error && !Object.keys(draft).length) { body.replaceChildren(); return; }
   const r = rootFields();
   if (!r) { body.replaceChildren(rawInput(host, [], draft)); return; }
   // The effects with the list of those there are beside them, as the components of the item component editor.
@@ -439,6 +450,8 @@ function receive(data: ToPage) {
     case 'update': {
       file = data;
       conflict = data.conflict;
+      // What was there stays on the page until it is back.
+      if (file.error) { render(); break; }
       // Without unsaved changes the page follows the file.
       if (!dirty() || !conflict) {
         const wasDirty = dirty();

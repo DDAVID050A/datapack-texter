@@ -19,6 +19,16 @@ export interface FormHost {
 	set(path: Path, value: Val | undefined, rerender: boolean, typing?: boolean): void;
 	/** Opens a text component in the text component editor; only when the item is in a file. */
 	editText?(path: Path): void;
+	/** Opens a number provider (26.3 and later) in the calculator. */
+	editProvider?(path: Path, kind: 'int' | 'float'): void;
+	/** Opens a predicate in the predicate editor; `ref` where also the ID of one may stand. */
+	editPredicate?(path: Path, root: 'predicate' | 'ref' | 'item' | 'components'): void;
+	/** Which of them open there; all of them when it is not said. */
+	predicateRoots?: string[];
+	/** Opens the components an item, a block or an entity has to have in the item component editor. */
+	editComponents?(path: Path): void;
+	/** Opens an item inside of the item in an editor of its own. */
+	editItem?(path: Path): void;
 }
 
 const TEXT = '::java::util::text::Text';
@@ -87,8 +97,31 @@ function pagesButton(host: FormHost, path: Path, pages: Val[]): HTMLElement {
 		h('small', { class: 'hint' }, `(${pages.length})`));
 }
 
+const EXACT = '::java::world::component::DataComponentExactPredicate';
+const ITEMS = new Set(['::java::world::item::ItemStackTemplate', '::java::world::item::ItemStack']);
+const PREDICATES: Record<string, 'predicate' | 'ref' | 'item' | 'components'> = { '::java::world::component::DataComponentPredicate': 'components', '::java::data::advancement::predicate::ItemPredicate': 'item', '::java::data::predicate::Predicate': 'predicate', '::java::data::predicate::PredicateRef': 'ref' };
+
 export function form(host: FormHost, ref: Ref, path: Path, depth = 0): HTMLElement {
+	const type = host.engine.named(ref) ?? '';
+	const found = host.editPredicate ? PREDICATES[type] : undefined;
+	const root = found && host.predicateRoots?.includes(found) !== false ? found : undefined;
+	const v = root && host.get(path);
+	// Conditions are edited in the predicate editor alone.
+	if (root && (isObj(v) || Array.isArray(v))) return h('div', { class: 'union-row' },
+		h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInPredicatERTip'), onclick: () => host.editPredicate?.(path, root) }, tr('component.editInPredicatER')),
+		root === 'components' ? h('small', { class: 'hint' }, `(${Object.keys(v as Obj).length})`) : undefined);
 	const value = host.get(path);
+	// The same components as those of an item: edited as those are.
+	if (host.editComponents && type === EXACT && isObj(value)) return h('div', { class: 'union-row' },
+		h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInItemComponentERTip'), onclick: () => host.editComponents?.(path) }, tr('component.editInItemComponentER')),
+		h('small', { class: 'hint' }, `(${Object.keys(value).length})`));
+	if (host.editItem && ITEMS.has(type) && (isObj(value) || typeof value === 'string')) {
+		const stack: Obj = isObj(value) ? value : { id: value };
+		const count = num(stack.count) ?? 1, more = isObj(stack.components) ? Object.keys(stack.components).length : 0;
+		return h('div', { class: 'union-row' },
+			h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInItemComponentERTip'), onclick: () => host.editItem?.(path) }, tr('component.editInItemComponentER')),
+			h('small', { class: 'hint' }, short(typeof stack.id === 'string' ? stack.id : '?') + (count !== 1 ? ` ×${count}` : '') + (more ? ` (${more})` : '')));
+	}
 	const r = host.engine.resolve(ref, value);
 	if (value !== undefined && isOpaque(value) && !isObj(value)) return rawInput(host, path, value);
 	switch (r.kind) {
@@ -234,7 +267,19 @@ function unionInput(host: FormHost, r: Extract<Resolved, { kind: 'union' }>, pat
 	if (!cur) return mismatch(host, path, value ?? {}, () => host.engine.generate(host.engine.canonical(r.members)!));
 	const sel = h('select', { class: 'union', title: tr('component.typeOfTheValue'), 'aria-label': tr('component.typeOfTheValue'), 'data-path': id([...path, '%type']) }, ...r.members.map((m, i) => h('option', { value: String(i), selected: m === cur }, memberLabel(host, m))));
 	sel.addEventListener('change', () => host.set(path, convert(host, value, r.members[Number(sel.value)]), true));
-	return h('div', { class: 'union-wrap' }, sel, form(host, cur, path, depth));
+	const kind = host.editProvider && providerKind(host, r.members, cur);
+	if (!kind) return h('div', { class: 'union-wrap' }, sel, form(host, cur, path, depth));
+	const row = h('div', { class: 'union-row' }, sel,
+		h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInComputERTip'), onclick: () => host.editProvider?.(path, kind) }, tr('component.editInComputER')));
+	// A formula is edited in the calculator alone; an ID can be chosen here too.
+	return h('div', { class: 'union-wrap' }, row, isObj(value) ? undefined : form(host, cur, path, depth));
+}
+/** Which providers a choice takes, when its value is an ID or a type: a number needs no calculator, and a range has two. */
+function providerKind(host: FormHost, members: Ref[], cur: Ref): 'int' | 'float' | undefined {
+	const kind = members.map((m) => /^context_(int|float)_provider$/.exec(m.n.k === 'str' ? m.n.at?.id?.registry ?? '' : '')?.[1]).find(Boolean) as 'int' | 'float' | undefined;
+	if (!kind) return undefined;
+	const c = host.engine.resolve(cur);
+	return c.kind === 'string' || (c.kind === 'struct' && c.fields.some((f) => f.key === 'type')) ? kind : undefined;
 }
 /** Keeps what it can when switching between `x`, `[x]` and text forms. */
 function convert(host: FormHost, value: Val | undefined, to: Ref): Val {
@@ -336,8 +381,10 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 		box.append(rest.length > 16 ? h('details', { class: 'chips-more' }, h('summary', {}, tr('component.optionalValues', rest.length)), h('div', { class: 'chips' }, ...chips)) : h('div', { class: 'chips' }, ...chips));
 	}
 	if (r.dyn.length) {
-		// As the advancement editor shows them: the keys that may be added, when they are a few, as chips.
-		const options = keyOptions(host, r, obj);
+		// The keys the game has, when they are a few, as chips. Names of the project (scoreboard objectives) are only
+		// suggested in the field below.
+		const fixed = r.dyn.some((d) => host.engine.resolve(d.keyType).kind === 'enum');
+		const options = keyOptions(host, r, obj).filter((o) => fixed || o.value.includes(':'));
 		if (options.length && options.length <= 40) {
 			box.append(h('div', { class: 'chips' }, ...options.map((o) => h('button', {
 				type: 'button', class: 'chip', title: o.value,

@@ -71,6 +71,8 @@ export type FromPage =
   | { type: 'complete'; id: number; question: Question }
   /** Opens the icon of the advancement in the item component editor; after the save sent just before. */
   | { type: 'editIcon'; id: string }
+  /** Opens conditions in the predicate editor, or exact components in the item component editor; after the save sent just before. */
+  | { type: 'editPredicate'; id: string; path: (string | number)[]; root: 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'exact' }
   /** Pictures of these tab backgrounds. */
   | { type: 'backgroundImages'; values: string[] }
   /** The tab background of a minecraft: advancement that is not in the datapack: that of its root in the game. */

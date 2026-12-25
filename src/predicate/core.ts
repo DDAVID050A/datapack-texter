@@ -8,9 +8,18 @@ import { clone, get, isObj, num, set, type Obj, type Path, type Val } from '../i
 
 const CONDITION = '::java::data::loot::LootCondition';
 const PREDICATE = '::java::data::predicate::Predicate';
+const ITEM = '::java::data::advancement::predicate::ItemPredicate';
+const COMPONENTS = '::java::world::component::DataComponentPredicate';
+const PREDICATE_REF = '::java::data::predicate::PredicateRef';
 const ref = (p: string): Ref => ({ n: { k: 'ref', p }, e: {} });
 export const conditionRef = () => ref(CONDITION);
 export const predicateRef = () => ref(PREDICATE);
+
+/** What may stand where the predicate is: in a file a predicate; in another file also the ID of one, only a list, what an item has to be, or what its components have to be. */
+export function rootRef(root?: 'predicate' | 'ref' | 'list' | 'item' | 'components'): Ref {
+  if (root === 'list') return { n: { k: 'list', i: { k: 'ref', p: CONDITION } }, e: {} };
+  return ref(root === 'ref' ? PREDICATE_REF : root === 'item' ? ITEM : root === 'components' ? COMPONENTS : PREDICATE);
+}
 
 /** Since 26.3, conditions are told apart by `type`, may be IDs of other predicates, and a predicate is no list. */
 export const isNew = (e: Engine) => e.data.atLeast('26.3');

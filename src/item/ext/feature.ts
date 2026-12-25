@@ -1,3 +1,5 @@
+import { commandSources } from '../../computer/commandSource.ts';
+import { itemSource } from './source.ts';
 import { tr } from '../core/i18n.ts';
 import * as vscode from 'vscode';
 import { complete, componentDoc, cursorAt, hover } from '../core/assist.ts';
@@ -23,6 +25,7 @@ const applyOps = (c: Obj, ops: FixOp[]) => ops.reduce((o, op) => set(o, op.path,
 /** The item component editor, which came from Item ComponentER. */
 export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Shared) {
 	const wb = new Workbench(ctx, shared.project);
+	commandSources.item = (file, line, item, lineText) => itemSource(wb, file, line, item, lineText);
 	EditorPanel.maximizer = shared.maximizer;
 	setNamespacedIds(namespacedIds());
 	// Resource packs, the game folder or the language may have changed.

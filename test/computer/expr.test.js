@@ -142,7 +142,7 @@ t('functions and game data', () => {
   assert.deepStrictEqual(P('storage(dda.pvp:abilities/knight/temp, shieldDashFallingBlockMax)'),
     { type: 'minecraft:storage', storage: 'dda.pvp:abilities/knight/temp', path: 'shieldDashFallingBlockMax' });
   assert.deepStrictEqual(P('storage(a:b, "list[0].x", 1)').path, 'list[0].x');
-  assert.deepStrictEqual(P('if(chance(0.25), 4, 0)'), { type: 'minecraft:conditional', condition: { condition: 'minecraft:random_chance', chance: 0.25 }, on_true: 4, on_false: 0 });
+  assert.deepStrictEqual(P('if(chance(0.25), 4, 0)'), { type: 'minecraft:conditional', condition: { type: 'minecraft:random_chance', chance: 0.25 }, on_true: 4, on_false: 0 });
   assert.deepStrictEqual(P('case(my:pred, 1, chance(0.5), 2, 3)').default, 3);
   assert.deepStrictEqual(P('pick(1, 5, 3, 10)').distribution, [{ weight: 1, data: 5 }, { weight: 3, data: 10 }]);
   assert.deepStrictEqual(P('ench(1.5, 0.5)').amount, { type: 'minecraft:linear', base: 1.5, per_level_above_first: 0.5 });
@@ -175,7 +175,7 @@ t('round-trip of tricky shapes', () => {
     { type: 'minecraft:constant', value: 2.5 },
     { type: 'minecraft:something_new', foo: 1 },
     { type: 'minecraft:score', target: { type: 'minecraft:context', target: 'attacker' }, score: 'max' },
-    { type: 'minecraft:conditional', condition: { condition: 'minecraft:weather_check', raining: true }, on_true: 1 },
+    { type: 'minecraft:conditional', condition: { type: 'minecraft:weather_check', raining: true }, on_true: 1 },
     'foo',
     1e-7,
   ];
@@ -201,7 +201,7 @@ t('pill mode prints game data as JSON literals', () => {
   const j = P('from_int(score(this, luck, 3)) * 2 + if(chance(0.25), example:x, 0)');
   const s = E.print(j, { pills: true });
   assert.ok(s.startsWith('from_int({"type":"minecraft:score"'), s);
-  assert.ok(s.includes('conditional({"condition":"minecraft:random_chance","chance":0.25}, "example:x", 0)'), s);
+  assert.ok(s.includes('conditional({"type":"minecraft:random_chance","chance":0.25}, "example:x", 0)'), s);
   assert.ok(E.same(P(s), j));
   assert.ok(E.same(P(E.print(P('max("#my:tag")'), { pills: true })), { type: 'max', inputs: '#my:tag' }));
 });

@@ -15,8 +15,10 @@ export interface ItemState {
 	lang: Language;
 	/** where the version comes from */
 	source: string;
-	/** bound to a document */
+	/** bound to a document, or to the item it is in */
 	bound: boolean;
+	/** It is in a file, itself or in another item, so that the other editors find it there. */
+	inFile?: boolean;
 	predicate: boolean;
 	format: TargetKind;
 	label?: string;
@@ -55,5 +57,9 @@ export type ToExtension =
 	| { type: 'looks'; id: number; items: { itemId?: string; components: Obj }[]; gui?: string }
 	/** Opens the item of a slot of the container in a tab of its own. */
 	| { type: 'openSlot'; slot: number }
+	/** Opens an item inside of this one, or the components something has to have, in a tab of its own. */
+	| { type: 'openPart'; path: (string | number)[]; kind: 'item' | 'components' }
+	/** Opens what an item (the key of a lock) or the components of a block have to be in the predicate editor. */
+	| { type: 'editPredicate'; path: (string | number)[]; root: string }
 	/** Opens the text component at `path` of the components in the text component editor. */
 	| { type: 'editText'; path: (string | number)[] };

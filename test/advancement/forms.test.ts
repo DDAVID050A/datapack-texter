@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Json } from '../../src/advancement/core/model.ts';
-import { caseValue, defaultOf, inVersion, makeChoice, resolve, type S } from '../../src/advancement/core/schema.ts';
+import { caseValue, defaultOf, inVersion, makeChoice, predicateRoot, resolve, type S } from '../../src/advancement/core/schema.ts';
 import { newCriterion, triggerConditions, triggerIds } from '../../src/advancement/core/mcdoc.ts';
 import { validateAdvancement, validateConditions } from '../../src/advancement/core/validate.ts';
 import { TRIGGERS, fieldsFor, triggerFor, triggersFor } from '../../src/advancement/core/triggers.ts';
@@ -158,4 +158,51 @@ test('terms of all_of and any_of start as a list and take several conditions', (
 test('an empty ID is said', () => {
   const issues = validateConditions('allay_drop_item_on_block', { player: { type: 'minecraft:random_chance_with_enchanted_bonus', unenchanted_chance: 0, enchanted_chance: 0, enchantment: '' } } as never, '26.4');
   assert.ok(issues.some((i) => tr(i.message) === tr(L('advancement.issue.empty'))), issues.map((i) => i.path + ': ' + tr(i.message)).join('; '));
+});
+
+test('conditions of a criterion that the predicate editor can edit', () => {
+  const one = { type: 'minecraft:random_chance', chance: 0.5 }, before = { condition: 'minecraft:random_chance', chance: 0.5 };
+  const player = (version: string) => {
+    const s = triggerConditions('minecraft:tick', version)!;
+    const r = resolve(s, version);
+    assert.equal(r.k, 'struct');
+    return r.k === 'struct' ? r.fields.find(f => f.key === 'player')!.s : s;
+  };
+  assert.equal(predicateRoot(player('26.4'), one, '26.4'), 'ref');
+  assert.equal(predicateRoot(player('26.4'), 'my:pred', '26.4'), undefined);
+  assert.equal(predicateRoot(player('1.21.5'), [before], '1.21.5'), 'list');
+  // The description of an entity, which is no condition.
+  assert.equal(predicateRoot(player('1.21.5'), { type: 'minecraft:pig' }, '1.21.5'), undefined);
+});
+
+test('what an item has to be is edited in the predicate editor, wherever a criterion asks for it', () => {
+  const field = (trigger: string, key: string, version: string) => {
+    const r = resolve(triggerConditions('minecraft:' + trigger, version)!, version);
+    return r.k === 'struct' ? r.fields.find(f => f.key === key)!.s : r;
+  };
+  for (const version of ['1.21', '1.21.11', '26.4']) {
+    assert.equal(predicateRoot(field('consume_item', 'item', version), {}, version), 'item');
+    assert.equal(predicateRoot(field('consume_item', 'item', version), undefined, version), undefined);
+    const items = resolve(field('inventory_changed', 'items', version), version);
+    assert.equal(items.k, 'list');
+    if (items.k === 'list') assert.equal(predicateRoot(items.of, { items: 'minecraft:apple' }, version), 'item');
+    assert.equal(predicateRoot(field('inventory_changed', 'slots', version), {}, version), undefined);
+  }
+});
+
+test('components an entity or a block has to have are edited in the other editors before 26.3 too', () => {
+  const at = (s: S, version: string, ...keys: string[]): S => {
+    if (!keys.length) return s;
+    const r = resolve(s, version);
+    const [key, ...rest] = keys;
+    const structs = r.k === 'choice' ? r.options.map(o => resolve(o.s, version)) : [r];
+    for (const x of structs) if (x.k === 'struct') { const f = x.fields.find(y => y.key === key); if (f) return at(f.s, version, ...rest); }
+    throw new Error('no ' + key);
+  };
+  const v = '1.21.11', conditions = triggerConditions('minecraft:tick', v)!;
+  assert.equal(predicateRoot(at(conditions, v, 'player', 'predicates'), {}, v), 'components');
+  assert.equal(predicateRoot(at(conditions, v, 'player', 'components'), {}, v), 'exact');
+  assert.equal(predicateRoot(at(conditions, v, 'player', 'location', 'block', 'predicates'), {}, v), 'components');
+  assert.equal(predicateRoot(at(conditions, v, 'player', 'location', 'block', 'components'), {}, v), 'exact');
+  assert.equal(predicateRoot(at(conditions, v, 'player', 'location'), {}, v), undefined);
 });

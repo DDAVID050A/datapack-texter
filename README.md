@@ -158,6 +158,8 @@ PredicatER edits the predicates of a datapack (JSON in a `predicate` folder, `pr
 | Change a condition | Click it: its values are on the right, and those it may also have below them under **Optional properties**. The type can be changed, and values both types have stay |
 | Group conditions | **AND**, **OR** and **NOT** put the chosen condition into a new group; **Ungroup** takes the only one out of it |
 | Move conditions | Drag them before, after or into others, or Alt+↑ / Alt+↓. The arrow keys choose, Delete deletes |
+| Write a number as a formula | Choose the object with a `type` for a score, a chance or another number (26.3 and later); **Edit in ComputER** beside it opens it in the calculator, which saves it into the predicate |
+| Edit a condition of another file | **Edit in PredicatER** in the advancement editor, the enchantment editor (requirements) and the calculator (conditions); it is saved into that file |
 | Use another predicate | **Another predicate** in the list; **Open this predicate** opens it |
 
 - What the game would refuse is marked in the tree and told beside the value, with fixes. **Valid** or the number of problems is at the top.
@@ -394,6 +396,8 @@ PredicatER는 데이터팩의 조건식(`predicate` 폴더의 JSON, 1.21 전에�
 | 조건 바꾸기 | 클릭하면 오른쪽에 값이 나오고, 더 넣을 수 있는 값은 그 아래 **선택 속성**에 있음. 종류를 바꾸면 양쪽에 다 있는 값은 남음 |
 | 조건 묶기 | **AND**, **OR**, **NOT**은 고른 조건을 새 묶음에 넣고, **묶음 풀기**는 하나뿐인 조건을 꺼냄 |
 | 조건 옮기기 | 다른 조건의 앞, 뒤, 안으로 끌어다 놓거나 Alt+↑ / Alt+↓. 화살표 키로 고르고 Delete로 삭제 |
+| 숫자를 식으로 쓰기 | 점수, 확률 등의 숫자를 **객체 { type }** 으로 바꾸면 옆에 나오는 **ComputER에서 수정**(26.3 이상). 계산기에서 저장하면 조건식 파일에 들어감 |
+| 다른 파일의 조건 편집 | 발전과제, 인챈트(`requirements`), 계산기의 조건에 있는 **PredicatER에서 수정**. 저장하면 그 파일에 들어감 |
 | 다른 조건식 쓰기 | 목록의 **다른 조건식**. **이 조건식 열기**로 그 파일을 엶 |
 
 - 게임이 거부할 내용은 트리에 표시하고 해당 값 옆에 고치는 방법과 함께 알려 줍니다. 위쪽에는 **유효함** 또는 문제 수가 나옵니다.

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import path from 'node:path';
 import * as jsonc from 'jsonc-parser';
-import { CalculatorEditorProvider, VIEW_TYPE, commandUri, loadModules, type Value } from './calculatorEditor.ts';
+import { CalculatorEditorProvider, VIEW_TYPE, commandUri, partUri, loadModules, type Value } from './calculatorEditor.ts';
 import { ProviderIndex, ProviderTree } from './providerIndex.ts';
 import { PROVIDER_SELECTOR, type ProviderKind, detectKind, isProviderDoc, providerId } from './detect.ts';
 import { applyLanguage, tr } from './i18n.ts';
@@ -174,6 +174,8 @@ export function registerCalculator(ctx: vscode.ExtensionContext, shared: Shared)
     vscode.commands.registerCommand('datapackTexter.openCalculator', open('default')),
     vscode.commands.registerCommand('datapackTexter.openCalculatorBeside', open('beside')),
     vscode.commands.registerCommand('datapackTexter.openCalculatorWindow', open('window')),
+    // From the forms of other editors: a provider at a path of a JSON file.
+    vscode.commands.registerCommand('datapackTexter.editProviderAt', (file: string, at: Path, kind: 'float' | 'int') => calc.open(partUri(vscode.Uri.parse(file), at, kind))),
     vscode.commands.registerCommand('datapackTexter.refreshProviders', () => index.scan()),
     vscode.commands.registerCommand('datapackTexter.newProvider', () => newProvider(calc, index)),
   );

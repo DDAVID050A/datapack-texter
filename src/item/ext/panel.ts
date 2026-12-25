@@ -4,9 +4,12 @@ import * as vscode from 'vscode';
 import { lockActiveGroup } from '../../groupLock.ts';
 import type { ToExtension, ToWebview, ItemState } from '../webview/protocol.ts';
 import { targetAt, writeComponents, writeItem, type Target } from '../core/locate.ts';
-import { equal, get, isObj, items as listOf, num, type Obj } from '../core/value.ts';
+import { equal, get, isObj, items as listOf, num, set, type Obj, type Path, type Val } from '../core/value.ts';
+import * as jsonc from 'jsonc-parser';
 import { short } from '../core/data.ts';
 import type { Workbench } from './context.ts';
+import { placeOf } from './source.ts';
+import { draftKey, drafts } from '../../drafts.ts';
 import { maximizeDelay, type Maximizer } from '../../text/maximize.ts';
 import { editorColumn } from '../../editorTabs.ts';
 import { itemSetting } from './settings.ts';
@@ -17,6 +20,11 @@ import { attachTabIcon } from '../../tabIcons.ts';
 import { look, texturesOf } from '../core/look.ts';
 
 export const VIEW_TYPE = 'datapackTexter.items';
+
+/** Where an item is in another: in a slot of its container, or at a path of its components (`components`: not an item, but the components something has to have). */
+type Place = { slot: number } | { path: Path; kind: 'item' | 'components' };
+/** can_break[0] */
+const placeName = (path: Path) => path.map((k, i) => (typeof k === 'number' ? `[${k}]` : (i ? '.' : '') + short(k))).join('');
 
 interface Show { viewColumn: vscode.ViewColumn; preserveFocus: boolean }
 
@@ -94,9 +102,9 @@ export class EditorPanel {
 		return this.panel.active;
 	}
 
-	private constructor(readonly wb: Workbench, private doc?: vscode.TextDocument, target?: Target, show: Show = { viewColumn: doc ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active, preserveFocus: !!doc }, load = true, nest?: { parent: EditorPanel; slot: number }) {
+	private constructor(readonly wb: Workbench, private doc?: vscode.TextDocument, target?: Target, show: Show = { viewColumn: doc ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active, preserveFocus: !!doc }, load = true, nest?: { parent: EditorPanel; place: Place }) {
 		this.parent = nest?.parent;
-		this.slot = nest?.slot ?? 0;
+		this.place = nest?.place ?? { slot: 0 };
 		const media = this.media = vscode.Uri.joinPath(wb.ctx.extensionUri, 'dist');
 		this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, tr('component.itemComponents'), show, {
 			enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media],
@@ -119,6 +127,7 @@ export class EditorPanel {
 		vscode.workspace.onDidChangeTextDocument((e) => this.documentChanged(e), undefined, this.subs);
 		vscode.workspace.onDidSaveTextDocument((d) => { if (d === this.doc) this.postDirty(); }, undefined, this.subs);
 		vscode.workspace.onDidCloseTextDocument((d) => { if (d === this.doc) void this.reopen(); }, undefined, this.subs);
+		this.subs.push(new vscode.Disposable(drafts.onDidChange((key) => { if (this.doc && draftKey(this.doc.uri) === key) this.refresh(); }).dispose));
 		wb.onDidChange(() => { this.post({ type: 'ids', workspace: wb.workspaceIds }); this.refresh(); }, undefined, this.subs);
 		if (load) this.load();
 	}
@@ -178,48 +187,87 @@ export class EditorPanel {
 
 	// ---- items in the slots of a container --------------------------------------------------------
 
-	/** The editor whose container this item is in, and its slot. */
+	/** The editor of the item this one is in, and where. */
 	private parent?: EditorPanel;
-	private slot = 0;
+	private place: Place;
 	private readonly children = new Set<EditorPanel>();
 	/** The editor of the item in the document, at the top of the containers. */
 	private root(): EditorPanel { return this.parent ? this.parent.root() : this; }
 	private static containerKey(c: Obj): string { return Object.keys(c).find((k) => short(k) === 'container') ?? 'minecraft:container'; }
 
-	/** The item of the slot, as the editor of the container has it now. */
-	private readSlot(): ItemState {
-		const p = this.parent!;
-		const v = this.versionInfo();
-		const list = listOf(p.state.components[EditorPanel.containerKey(p.state.components)]) ?? [];
-		const entry = list.find((e) => num(get(e, ['slot'])) === this.slot);
-		const item = isObj(entry) && isObj(entry.item) ? entry.item : undefined;
-		const file = tr('component.itemSlot', p.panel.title, this.slot);
-		if (!item) return { ...(this.state ?? { components: {}, count: 1 }), ...v, bound: true, nested: true, predicate: false, format: p.state.format, file, broken: tr('component.slotIsEmptyNow', this.slot) };
-		const itemId = typeof item.id === 'string' ? item.id : undefined;
-		const title = `${short(itemId ?? 'air')} - ${tr('component.slotNumber', this.slot)}`;
-		if (this.panel && this.panel.title !== title) this.panel.title = title;
-		return { ...v, bound: true, nested: true, components: isObj(item.components) ? item.components : {}, itemId, count: num(item.count) ?? 1, predicate: false, format: p.state.format, file, canChangeItem: true };
+	/** Where a place is in the components of this editor; undefined when it is empty. */
+	private pathOf(place: Place): Path | undefined {
+		if (!('slot' in place)) return get(this.state.components, place.path) === undefined ? undefined : place.path;
+		const key = EditorPanel.containerKey(this.state.components);
+		const i = (listOf(this.state.components[key]) ?? []).findIndex((e) => num(get(e, ['slot'])) === place.slot);
+		return i >= 0 && get(this.state.components, [key, i, 'item']) !== undefined ? [key, i, 'item'] : undefined;
+	}
+	/** Where the components of this editor are in those of the item in the document. */
+	private pathInRoot(): Path | undefined {
+		if (!this.parent) return [];
+		const up = this.parent.pathInRoot(), at = this.parent.pathOf(this.place);
+		return up && at && [...up, ...at, ...('kind' in this.place && this.place.kind === 'components' ? [] : ['components'])];
 	}
 
-	/** The item of a slot changed in its editor: it goes into the container, and from there to the document. */
-	private applyChild(slot: number, item: { itemId?: string; components: Obj; count: number }) {
-		const key = EditorPanel.containerKey(this.state.components);
-		const list = [...(listOf(this.state.components[key]) ?? [])];
-		const i = list.findIndex((e) => num(get(e, ['slot'])) === slot);
-		const old: Obj = i >= 0 && isObj(list[i]) ? list[i] as Obj : { slot };
-		const next: Obj = { ...(isObj(old.item) ? old.item : {}), id: item.itemId ?? 'minecraft:stone', count: item.count };
-		if (Object.keys(item.components).length) next.components = item.components; else delete next.components;
-		const entry: Obj = { ...old, item: next };
-		if (i >= 0) list[i] = entry; else list.push(entry);
-		this.state = { ...this.state, components: { ...this.state.components, [key]: list } };
+	/** The item at the place, as the editor of the item around it has it now. */
+	private readPlace(): ItemState {
+		const p = this.parent!, place = this.place;
+		const v = this.versionInfo();
+		const slot = 'slot' in place ? place.slot : undefined;
+		const where = 'slot' in place ? tr('component.slotNumber', place.slot) : placeName(place.path);
+		const file = slot !== undefined ? tr('component.itemSlot', p.panel.title, slot) : `${p.panel.title}, ${where}`;
+		const at = p.pathOf(place);
+		const value = at && get(p.state.components, at);
+		const base = { ...v, bound: true, inFile: p.state.inFile, nested: true, format: p.state.format, file, ...(p.state.broken ? { broken: p.state.broken } : {}) };
+		const setTitle = (title: string) => { if (this.panel && this.panel.title !== title) this.panel.title = title; };
+		if ('kind' in place && place.kind === 'components') {
+			if (!isObj(value)) return { ...(this.state ?? { components: {}, count: 1 }), ...base, predicate: true, broken: tr('component.partGone') };
+			setTitle(where);
+			return { ...base, components: value, count: 1, predicate: true, label: placeName(place.path.slice(0, -1)) };
+		}
+		const item: Obj | undefined = isObj(value) ? value : typeof value === 'string' ? { id: value } : undefined;
+		if (!item) return { ...(this.state ?? { components: {}, count: 1 }), ...base, predicate: false, broken: slot !== undefined ? tr('component.slotIsEmptyNow', slot) : tr('component.partGone') };
+		const itemId = typeof item.id === 'string' ? item.id : undefined;
+		setTitle(`${short(itemId ?? 'air')} - ${where}`);
+		return { ...base, components: isObj(item.components) ? item.components : {}, itemId, count: num(item.count) ?? 1, predicate: false, canChangeItem: true };
+	}
+
+	/** An item inside of this one changed in its editor: it goes into this one, and from there to the document. */
+	private applyChild(child: EditorPanel) {
+		const { place, state: item } = child;
+		const stack = (old: Val | undefined): Val => {
+			const id = item.itemId ?? 'minecraft:stone', has = Object.keys(item.components).length > 0;
+			// An ID alone stays one while there is nothing else to say.
+			if (typeof old === 'string' && !has && item.count === 1) return id;
+			const next: Obj = { ...(isObj(old) ? old : {}), id };
+			if (item.count !== 1 || 'count' in next || 'slot' in place) next.count = item.count;
+			if (has) next.components = item.components; else delete next.components;
+			return next;
+		};
+		let components: Obj;
+		if ('slot' in place) {
+			const key = EditorPanel.containerKey(this.state.components);
+			const list = [...(listOf(this.state.components[key]) ?? [])];
+			const i = list.findIndex((e) => num(get(e, ['slot'])) === place.slot);
+			const old: Obj = i >= 0 && isObj(list[i]) ? list[i] as Obj : { slot: place.slot };
+			const entry: Obj = { ...old, item: stack(isObj(old.item) || typeof old.item === 'string' ? old.item : undefined) };
+			if (i >= 0) list[i] = entry; else list.push(entry);
+			components = { ...this.state.components, [key]: list };
+		} else {
+			// Gone from the item around it: nothing to put it into.
+			const old = get(this.state.components, place.path);
+			if (old === undefined) return;
+			components = set(this.state.components, place.path, place.kind === 'components' ? item.components : stack(old)) as Obj;
+		}
+		this.state = { ...this.state, components };
 		this.post({ type: 'state', state: this.state });
 		this.sendLook();
 		void this.commit();
-		for (const c of this.children) if (c.slot !== slot) c.parentChanged();
+		for (const c of this.children) if (c !== child) c.parentChanged();
 	}
-	/** The editor of the container changed: the item of the slot may have too. */
+	/** The editor of the item around it changed: this one may have too. */
 	private parentChanged() {
-		const next = this.readSlot();
+		const next = this.readPlace();
 		if (equal(next as any, this.state as any)) return;
 		this.state = next;
 		this.post({ type: 'state', state: next });
@@ -228,16 +276,16 @@ export class EditorPanel {
 	}
 	/** Writes what this editor has: into the container it is in, or into the document. */
 	private async commit() {
-		if (this.parent) { this.parent.applyChild(this.slot, { itemId: this.state.itemId, components: this.state.components, count: this.state.count }); return; }
+		if (this.parent) { this.parent.applyChild(this); return; }
 		if (this.doc) {
 			this.queued = { components: this.state.components, itemId: this.state.itemId };
 			await this.flush();
 		}
 	}
-	private openSlot(slot: number) {
-		const open = [...this.children].find((c) => c.slot === slot);
+	private openPlace(place: Place) {
+		const open = [...this.children].find((c) => JSON.stringify(c.place) === JSON.stringify(place));
 		if (open) { open.panel.reveal(undefined, false); return; }
-		const p = new EditorPanel(this.wb, undefined, undefined, { viewColumn: this.panel.viewColumn ?? vscode.ViewColumn.Active, preserveFocus: false }, true, { parent: this, slot });
+		const p = new EditorPanel(this.wb, undefined, undefined, { viewColumn: this.panel.viewColumn ?? vscode.ViewColumn.Active, preserveFocus: false }, true, { parent: this, place });
 		p.inWindow = this.inWindow;
 	}
 
@@ -268,7 +316,7 @@ export class EditorPanel {
 		return this.versionOverride ? { ...v, version: this.versionOverride, source: tr('component.selectedInTheEditor') } : v;
 	}
 	private read(t?: Target): ItemState {
-		if (this.parent) return this.readSlot();
+		if (this.parent) return this.readPlace();
 		const v = this.versionInfo();
 		if (!this.doc) return { ...(this.state ?? { components: {}, itemId: 'minecraft:stick', count: 1 }), ...v, bound: false, predicate: false, format: 'command' };
 		const name = vscode.workspace.asRelativePath(this.doc.uri);
@@ -277,9 +325,17 @@ export class EditorPanel {
 		const err = t.errors[0] ?? (t.closed ? undefined : { message: tr('component.aBracketIsNotClosed') });
 		this.panelTitle(t);
 		return {
-			...v, bound: true, components: t.components, itemId: t.itemId, count: t.count ?? 1, predicate: t.predicate, format: t.kind, label: t.itemId ? undefined : t.label,
-			file: `${name}:${this.doc.positionAt(t.start).line + 1}`, canChangeItem: !!t.itemRange, broken: err && tr('component.theDocumentContainsASyntax', err.message),
+			...v, bound: true, inFile: true, components: t.components, itemId: t.itemId, count: t.count ?? 1, predicate: t.predicate, format: t.kind, label: t.itemId ? undefined : t.label,
+			file: `${name}:${this.doc.positionAt(t.start).line + 1}`, canChangeItem: !!t.itemRange, broken: err ? tr('component.theDocumentContainsASyntax', err.message) : this.goneUnsaved(t) ? tr('component.itemLostUnsaved') : undefined,
 		};
+	}
+	/** Whether the item is gone in what the editor of the whole file, such as the predicate editor, has not saved yet. */
+	private goneUnsaved(t: Target): boolean {
+		const key = draftKey(this.doc!.uri);
+		if (t.kind !== 'json' || !drafts.has(key)) return false;
+		const tree = jsonc.parseTree(this.doc!.getText(), [], { allowTrailingComma: true });
+		const node = tree && jsonc.findNodeAtOffset(tree, t.start);
+		return !!node && drafts.gone(key, jsonc.getNodePath(node), jsonc.getNodeValue(node), (v) => isObj(v as Val));
 	}
 	private panelTitle(t: Target) {
 		const doc = this.doc!;
@@ -387,16 +443,40 @@ export class EditorPanel {
 				await this.looksFor(m.id, m.items, m.gui);
 				break;
 			case 'openSlot':
-				this.openSlot(m.slot);
+				this.openPlace({ slot: m.slot });
 				break;
+			case 'openPart':
+				if (this.pathOf({ path: m.path, kind: m.kind })) this.openPlace({ path: m.path, kind: m.kind });
+				break;
+			case 'editPredicate': {
+				const doc = this.root().doc;
+				if (!doc) break;
+				// What was changed last is in the file before the predicate editor reads it.
+				await this.commit();
+				await EditorPanel.writing;
+				const t = this.root().target(), inside = this.pathInRoot();
+				if (!t?.range || !inside) { void vscode.window.showWarningMessage(tr('component.textNotFound')); break; }
+				const path = [...inside, ...m.path];
+				if (t.kind === 'json') {
+					// Found by its place in the file.
+					const tree = jsonc.parseTree(doc.getText(), [], { allowTrailingComma: true });
+					const node = tree && jsonc.findNodeAtOffset(tree, t.range[0]);
+					if (node) await vscode.commands.executeCommand('datapackTexter.predicates.editAt', doc.uri.toString(), [...jsonc.getNodePath(node), ...path], m.root);
+				} else {
+					const { line, item } = placeOf(this.wb, doc, t);
+					await vscode.commands.executeCommand('datapackTexter.predicates.editAt', doc.uri.toString(), path, m.root, line, item);
+				}
+				break;
+			}
 			case 'editText': {
-				if (!this.doc || this.parent) break;
+				const doc = this.root().doc;
+				if (!doc) break;
 				// What was changed last is in the file before TextER reads it.
 				await this.commit();
 				await EditorPanel.writing;
-				const t = this.target();
-				if (!t) { void vscode.window.showWarningMessage(tr('component.textNotFound')); break; }
-				await vscode.commands.executeCommand('datapackTexter.editTextComponentAt', this.doc.uri.toString(), t.start, t.end, m.path);
+				const t = this.root().target(), inside = this.pathInRoot();
+				if (!t || !inside) { void vscode.window.showWarningMessage(tr('component.textNotFound')); break; }
+				await vscode.commands.executeCommand('datapackTexter.editTextComponentAt', doc.uri.toString(), t.start, t.end, [...inside, ...m.path]);
 				break;
 			}
 			case 'version':

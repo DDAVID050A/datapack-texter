@@ -273,10 +273,15 @@
   // ───────────────────────────── formula ─────────────────────────────
   // A formula is { path, kind, cls, parts: (string | formula | {sup: formula} | {pred, path})[] }
 
+  /** What a condition is: told by `type`, as providers came with 26.3; by `condition` where it was written the older way. */
+  const condName = (c) => (isObj(c) ? stripNs(c.type ?? c.condition) : undefined);
+  /** Written the older way, which the game refuses in a provider. */
+  const isOldCond = (c) => (Array.isArray(c) ? c.some(isOldCond) : isObj(c) && ((c.type === undefined && c.condition !== undefined) || isOldCond(c.term) || isOldCond(c.terms)));
+
   function predText(c) {
     if (typeof c === 'string') return shortId(c);
     if (isObj(c)) {
-      const t = shortId(c.condition || '?');
+      const t = shortId(c.type || c.condition || '?');
       if (t === 'random_chance' && typeof c.chance === 'number') return `${Math.round(c.chance * 1000) / 10}%`;
       return t;
     }
@@ -420,12 +425,12 @@
   }
 
   function isRandomChance(c) {
-    return isObj(c) && stripNs(c.condition) === 'random_chance' && typeof c.chance === 'number';
+    return condName(c) === 'random_chance' && typeof c.chance === 'number';
   }
 
   function testPred(c, env) {
     if (isRandomChance(c)) return env.rng() < c.chance;
-    if (isObj(c) && stripNs(c.condition) === 'inverted') return !testPred(c.term, env);
+    if (condName(c) === 'inverted') return !testPred(c.term, env);
     if (Array.isArray(c)) return c.every((x) => testPred(x, env));
     const v = env.vars[varKey('pred', null, c)];
     return v === undefined ? true : !!v;
@@ -613,7 +618,7 @@
     const add = (key, v) => { if (!out.has(key)) out.set(key, Object.assign({ key }, v)); };
     const predWalk = (c) => {
       if (isRandomChance(c)) return;
-      if (isObj(c) && stripNs(c.condition) === 'inverted') return predWalk(c.term);
+      if (condName(c) === 'inverted') return predWalk(c.term);
       if (Array.isArray(c)) return c.forEach(predWalk);
       if (c === undefined) return;
       add(varKey('pred', null, c), { type: 'bool', label: tr('var.cond', predText(c)), def: true });
@@ -647,7 +652,7 @@
   }
 
   // ───────────────────────────── editing ─────────────────────────────
-  function defaultPred() { return { condition: T('random_chance'), chance: 0.5 }; }
+  function defaultPred() { return { type: T('random_chance'), chance: 0.5 }; }
 
   function convertSeed(slotKind, node, nodeKind) {
     if (node === undefined) return 0;
@@ -801,7 +806,8 @@
     let warn;
     const known = (list, x) => !facts || !Array.isArray(list) || !list.length || list.includes(x);
     if (cond) {
-      if (isObj(v) && stripNs(v.condition) === 'reference' && (typeof v.name !== 'string' || !RL.test(v.name))) invalid.push(tr('pp.badId', v.name ?? ''));
+      if (isOldCond(v)) invalid.push(tr('pp.oldCondition'));
+      else if (typeof v === 'string' && !MACRO.test(v) && !RL.test(v)) invalid.push(tr('pp.badId', v));
       return { invalid, warn };
     }
     if (typeof v === 'string') {

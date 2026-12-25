@@ -107,6 +107,7 @@ function report() {
   vscode.setState({ uri, pending: d ? draft : undefined, base: file?.text });
 }
 function travel(from: Step[], to: Step[]) {
+  if (file.error) return;
   const s = from.pop();
   if (!s) return;
   to.push({ draft: clone(draft), selected });
@@ -117,15 +118,18 @@ function travel(from: Step[], to: Step[]) {
 const undo = () => travel(undoStack, redoStack);
 const redo = () => travel(redoStack, undoStack);
 
-function save() {
-  // A value typed that the form could not take is not in the JSON, so say so.
+/** A value typed that the form could not take is not in the JSON, so say so. */
+function complete(): boolean {
   const bad = props.querySelector<HTMLElement>('.invalid');
-  if (bad && !saving) {
-    showProblem(tr('enchant.invalidInputs'));
-    bad.scrollIntoView({ block: 'center' });
-    bad.focus();
-    return;
-  }
+  if (!bad) return true;
+  showProblem(tr('enchant.invalidInputs'));
+  bad.scrollIntoView({ block: 'center' });
+  bad.focus();
+  return false;
+}
+function save() {
+  if (file.error) return;
+  if (!saving && !complete()) return;
   if (saving || !dirty()) return;
   if (draft === null) { showProblem(tr('predicate.needsOne')); return; }
   saving = true;
@@ -138,7 +142,13 @@ function showProblem(text: string | undefined) {
   problemBar.hidden = !text;
 }
 
+const editProvider: FormHost['editProvider'] = (path, kind) => { if (complete()) send({ type: 'editProvider', path, kind }); };
+const editComponents: FormHost['editComponents'] = (path) => { if (complete()) send({ type: 'editComponents', path }); };
+const editPart: FormHost['editPredicate'] = (path) => { if (complete()) send({ type: 'editPart', path }); };
 const host: FormHost = {
+  // What components have to be has a tab of its own, but in that tab.
+  predicateRoots: ['components'],
+  get editPredicate() { return file.root === 'components' ? undefined : editPart; },
   get engine() { return getEngine(); },
   snbt: false,
   get: (path) => get(root(), path),
@@ -157,13 +167,15 @@ const host: FormHost = {
     check();
     if (rerender && !typing) setTimeout(renderProps);
   },
+  get editProvider() { return file.inCommand ? undefined : editProvider; },
+  get editComponents() { return file.inCommand ? undefined : editComponents; },
 };
 
 /** The object at `at` made to fit its type: unknown keys removed, missing required values added (the fixes of the check). */
 function fitTo(value: Val, at: Path): Val {
   let next = value;
   for (let pass = 0; pass < 3; pass++) {
-    const issues = getEngine().validate(P.predicateRef(), next).filter((i) =>
+    const issues = getEngine().validate(P.rootRef(file.root), next).filter((i) =>
       (i.code === 'missing' && P.samePath(i.path, at)) || ((i.code === 'unknown' || i.code === 'key') && i.path.length === at.length + 1 && P.startsWith(i.path, at)));
     if (!issues.length) break;
     for (const i of issues) {
@@ -196,13 +208,15 @@ function remove(at: Path) { apply(P.remove(root(), at)); }
 const top = h('header', { id: 'top' });
 const issuesBox = h('div', { id: 'issues', hidden: true });
 const banner = h('div', { class: 'banner', hidden: true });
+/** Why the predicate cannot be edited now: what is written stays, but cannot be changed until it is back. */
+const lostBar = h('div', { class: 'banner lostbar', role: 'alert', hidden: true });
 const problemBar = h('div', { class: 'banner error', role: 'alert', hidden: true });
 const tree = h('div', { class: 'tree', role: 'tree', tabIndex: 0 });
 const left = h('section', { class: 'pane conditions' });
 const props = h('section', { class: 'pane properties' });
 const body = h('main', { id: 'body' }, left, props);
 const output = h('pre', { class: 'output' });
-app.append(top, issuesBox, problemBar, banner, body, h('details', { class: 'output-box' }, h('summary', {}, 'JSON'), output));
+app.append(top, issuesBox, lostBar, problemBar, banner, body, h('details', { class: 'output-box' }, h('summary', {}, 'JSON'), output));
 
 const button = (cls: string, title: string, onclick: (e: Event) => void, ...content: (Node | string)[]) =>
   h('button', { type: 'button', class: cls, title, 'aria-label': title, onclick }, ...content);
@@ -211,9 +225,16 @@ function render() {
   if (get(root(), selected) === undefined) selected = root() === undefined ? [] : P.ownerOf(root(), selected);
   renderTop();
   renderBanner();
-  const usable = !file.error;
+  lostBar.textContent = file.error ?? '';
+  lostBar.hidden = !file.error;
+  document.body.classList.toggle('is-lost', !!file.error);
+  body.inert = !!file.error;
+  // Never read: nothing to show.
+  const usable = !file.error || root() !== undefined;
   body.hidden = !usable;
-  if (!usable) { showProblem(file.error); return; }
+  // What an item or its components have to be is no tree of conditions: only the values are shown.
+  left.hidden = file.root === 'item' || file.root === 'components';
+  if (!usable) return;
   renderLeft();
   renderProps();
 }
@@ -225,19 +246,19 @@ function renderTop() {
   h('option', { value: 'Auto' }, `Auto (${file.choice.auto.version})`), ...versions.map((v) => h('option', { value: v }, v)));
   pick.value = file.choice.setting;
   const d = dirty();
-  issues = root() === undefined || file.error ? [] : getEngine().validate(P.predicateRef(), draft as Val).filter((i) => i.severity !== 'info');
+  issues = root() === undefined || file.error ? [] : getEngine().validate(P.rootRef(file.root), draft as Val).filter((i) => i.severity !== 'info');
   const errors = issues.some((i) => i.severity === 'error');
   top.replaceChildren(
     h('div', { class: 'title-block' },
       h('h1', {}, file.id, d ? h('span', { class: 'dot', title: tr('enchant.unsaved'), 'aria-label': tr('enchant.unsaved') }, '●') : undefined),
       h('button', { type: 'button', class: 'idchip', title: tr('enchant.showSource'), onclick: () => send({ type: 'showSource' }) }, file.file)),
     h('span', { class: 'grow' }),
-    root() === undefined ? '' : h('button', { type: 'button', class: `state ${!issues.length ? 'good' : errors ? 'bad' : 'warn'}`, disabled: !issues.length, 'aria-expanded': String(showIssues && issues.length > 0),
+    root() === undefined || file.error ? '' : h('button', { type: 'button', class: `state ${!issues.length ? 'good' : errors ? 'bad' : 'warn'}`, disabled: !issues.length, 'aria-expanded': String(showIssues && issues.length > 0),
       onclick: () => { showIssues = !showIssues; renderTop(); } }, issues.length ? tr('enchant.problems', issues.length) : tr('predicate.valid')),
     h('label', { class: 'versionpick' }, 'Minecraft', pick),
-    h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length, onclick: undo }, '↶'),
-    h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length, onclick: redo }, '↷'),
-    h('button', { type: 'button', class: 'save-button', disabled: !d || saving, title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
+    h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length || !!file.error, onclick: undo }, '↶'),
+    h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length || !!file.error, onclick: redo }, '↷'),
+    h('button', { type: 'button', class: 'save-button', disabled: !d || saving || !!file.error, title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
   output.textContent = draft === null ? '' : JSON.stringify(draft, null, 2);
   issuesBox.hidden = !showIssues || !issues.length;
   issuesBox.replaceChildren(h('ul', { class: 'issue-list' }, ...issues.slice(0, 30).map((i) => h('li', { class: 'sev-' + i.severity },
@@ -298,7 +319,8 @@ function renderTree() {
     const row = h('div', {
       class: `node ${kind}${isSelected ? ' selected' : ''}${mark ? ' has-' + mark : ''}`, id: 'node-' + n, role: 'treeitem', draggable: path.length > 0, 'data-node': id(path),
       'aria-level': String(depth + 1), 'aria-selected': String(isSelected), 'aria-expanded': kids ? String(!isFolded) : undefined,
-      onclick: () => select(path),
+      // The keys go on from here.
+      onclick: () => { select(path); tree.focus({ preventScroll: true }); },
     },
     kids ? button('icon fold', isFolded ? tr('component.expand') : tr('component.collapse'), (e) => { e.stopPropagation(); if (isFolded) folded.delete(id(path)); else folded.add(id(path)); renderTree(); }, icon(isFolded ? 'right' : 'down')) : h('span', { class: 'fold' }),
     icon(iconOf(v)),
@@ -353,7 +375,6 @@ tree.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowUp') go(list[i - 1]?.path);
   else if (e.key === 'ArrowRight' && kids) { if (folded.delete(key)) renderTree(); else go(list[i + 1]?.path); }
   else if (e.key === 'ArrowLeft') { if (kids && !folded.has(key)) { folded.add(key); renderTree(); } else go(P.parentOf(selected)); }
-  else if (e.key === 'Delete') remove(selected);
   else return;
   e.preventDefault();
 });
@@ -442,7 +463,20 @@ function renderProps() {
   check();
 }
 
+/** What an item has to be, as a condition such as match_tool asks for it. */
+function itemProperties(v: Val): HTMLElement[] {
+  const out = [h('div', { class: 'prop-head' }, icon('match_tool'), h('h3', {}, tr('predicate.item'))), h('p', { class: 'hint' }, tr('predicate.itemHint')), h('div', { class: 'card-issues' })];
+  const r = isObj(v) ? getEngine().resolve(P.rootRef('item'), v) : undefined;
+  if (r?.kind !== 'struct') return [...out, rawInput(host, [], v)];
+  const more: More[] = [];
+  const rows = fieldsOf(r, v as Obj, [], new Set(), more, false);
+  return [...out, ...(rows.length ? [h('div', { class: 'props-list' }, ...rows)] : []), ...(more.length ? optional(more) : [])];
+}
+
 function propertiesOf(v: Val): HTMLElement[] {
+  if (file.root === 'item') return itemProperties(v);
+  if (file.root === 'components') return [h('div', { class: 'prop-head' }, icon('match_tool'), h('h3', {}, tr('predicate.field.predicates'))), h('p', { class: 'hint' }, tr('predicate.componentsHint')), h('div', { class: 'card-issues' }),
+    h('div', { class: 'props-list' }, form(host, P.rootRef('components'), []))];
   const kind = P.kindOf(v);
   const type = kind === 'ref' ? REF : P.typeOf(v);
   const doc = type && type !== REF ? docOf(type) : '';
@@ -596,7 +630,7 @@ function check() {
 
 // ---- messages --------------------------------------------------------------------------------------------
 
-const fromFile = (next: FileState): Val | null => (typeof next.saved === 'object' && next.saved !== null ? clone(next.saved as Val) : null);
+const fromFile = (next: FileState): Val | null => ((typeof next.saved === 'object' && next.saved !== null) || (next.root === 'ref' && typeof next.saved === 'string') ? clone(next.saved as Val) : null);
 
 window.addEventListener('message', ({ data }: MessageEvent<ToPage>) => {
   try {
@@ -635,10 +669,12 @@ function receive(data: ToPage) {
       render();
       break;
     case 'update': {
-      const wasDirty = dirty(), hadError = !!file.error;
+      const wasDirty = dirty();
       file = data;
+      uri = data.uri;
       conflict = data.conflict;
-      if (hadError && !file.error) showProblem(undefined);
+      // What was there stays on the page until it is back.
+      if (file.error) { render(); break; }
       // Without unsaved changes the page follows the file.
       if (!wasDirty || !conflict) {
         baseline = fromFile(data);
@@ -651,6 +687,7 @@ function receive(data: ToPage) {
     case 'saved':
       saving = false;
       file = data;
+      uri = data.uri;
       conflict = false;
       baseline = fromFile(data);
       // Changed while it was written: those changes stay, unsaved.
@@ -672,6 +709,8 @@ document.addEventListener('keydown', (e) => {
   const typing = (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') || e.target instanceof HTMLTextAreaElement;
   if (mod && !typing && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
   else if (mod && !typing && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
+  // The chosen condition, wherever the focus is; in a field, Delete is for its text.
+  else if (e.key === 'Delete' && !mod && !e.altKey && !e.shiftKey && !typing && !file.error && !left.hidden && root() !== undefined) { e.preventDefault(); remove(selected); }
 });
 
 send({ type: 'ready' });

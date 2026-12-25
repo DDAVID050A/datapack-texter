@@ -374,7 +374,7 @@ function render() {
   ui.bench.hidden = !shown;
   ui.hint.hidden = !shown;
   // The file changed, or cannot be read, while there are unsaved changes: they stay, and saving replaces it.
-  banner(ui.banner, typeof v === 'string' ? v : saveProblem ?? (d && (conflict || file.error) ? tr('recipe.changedInFile') : undefined), typeof v === 'string' || saveProblem ? 'error' : 'warning');
+  banner(ui.banner, typeof v === 'string' ? v : saveProblem ?? (d && (conflict || file.error) ? tr('recipe.changedInFile') : undefined), (typeof v === 'string' && v !== file.error) || saveProblem ? 'error' : 'warning');
   renderTypes(shown);
   if (!shown) {
     ui.title.textContent = tr('recipe.title');

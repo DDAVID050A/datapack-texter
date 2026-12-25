@@ -166,6 +166,7 @@ dialog .buttons button { height: 28px; padding: 0 14px; border: 1px solid var(--
 dialog .primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
 dialog .primary:hover { background: var(--vscode-button-hoverBackground); }
 dialog .secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+dialog .predicater { align-self: flex-start; justify-self: start; height: 26px; padding: 0 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; }
 dialog .secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
 dialog .remove { margin-right: auto; }
 .modes { display: flex; gap: 4px; }
@@ -176,6 +177,12 @@ dialog .remove { margin-right: auto; }
 
 /* Like the text component editor: what is written stays, read-only, until the command is back. */
 .lost main .page { opacity: .5; }
+.banner {
+  margin: 10px 16px 0; padding: 8px 10px; border-radius: 2px;
+  background: var(--vscode-inputValidation-warningBackground); border: 1px solid var(--vscode-inputValidation-warningBorder);
+  color: var(--vscode-inputValidation-warningForeground, inherit);
+}
+.banner[hidden] { display: none; }
 
 /* As in the text component editor: Minecraft refuses it, and the whole provider or function with it. */
 .atom.invalid { border-color: #8b0000; background: #8b0000; color: #fff; box-shadow: 0 0 0 1px #ff4d4d; }

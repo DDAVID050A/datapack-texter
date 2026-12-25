@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { lockActiveGroup } from '../../groupLock.ts';
 import { joinNames, packFileIds, projectNames } from '../../projectLists.ts';
+import { draftKey, drafts } from '../../drafts.ts';
 import type { ProjectIndex } from '../../text/projectIndex.ts';
 import type { Change, FromPage, ToPage } from '../core/protocol.ts';
 import type { Point } from '../core/model.ts';
@@ -238,6 +239,18 @@ export class GraphPanel {
         await vscode.commands.executeCommand('datapackTexter.editTextComponentAt', vscode.Uri.file(file).toString(), 0, Number.MAX_SAFE_INTEGER, ['display', m.key]);
         return;
       }
+      case 'editPredicate': {
+        await this.saving;
+        const file = this.files.get(m.id);
+        if (!file) return;
+        const uri = vscode.Uri.file(file);
+        if (m.root !== 'exact') { await vscode.commands.executeCommand('datapackTexter.predicates.editAt', uri.toString(), m.path, m.root); return; }
+        // The item component editor finds them by the object that has them.
+        const tree = jsonc.parseTree((await vscode.workspace.openTextDocument(uri)).getText());
+        const owner = tree && jsonc.findNodeAtLocation(tree, m.path.slice(0, -1));
+        if (owner) await vscode.commands.executeCommand('datapackTexter.items.editAt', uri, owner.offset + 1);
+        return;
+      }
       case 'editIcon': {
         await this.saving;
         const file = this.files.get(m.id);
@@ -256,7 +269,7 @@ export class GraphPanel {
         this.post({ type: 'completions', id: m.id, answer: { items: listCompletions(list, String(q.text), Number(q.cursor), namespacedIds(), ',') } });
         return;
       }
-      case 'dirty': this.dirty = m.dirty; this.unsaved = m.changes ?? []; this.updateTitle(); return;
+      case 'dirty': this.dirty = m.dirty; this.unsaved = m.changes ?? []; this.updateTitle(); this.publish(); return;
       case 'positions': return this.context.workspaceState.update(this.positionsKey, m.positions);
       case 'openAdvancement': {
         if (!ID_PATTERN.test(m.id)) return;
@@ -287,6 +300,16 @@ export class GraphPanel {
       case 'copy': await vscode.env.clipboard.writeText(m.text); return;
       case 'error': void vscode.window.showErrorMessage(m.message); return;
     }
+  }
+
+  /** Tells the editors of something in the files what is not saved yet. */
+  private publish() {
+    const files: Record<string, unknown> = {};
+    for (const c of this.dirty ? this.unsaved : []) {
+      const file = this.files.get(c.from ?? c.id);
+      if (file) files[draftKey(vscode.Uri.file(file))] = c.text === null ? undefined : jsonc.parse(c.text);
+    }
+    drafts.set(this, files);
   }
 
   /** The file of this window was renamed. */
@@ -438,6 +461,7 @@ export class GraphPanel {
     clearTimeout(this.timer);
     for (const s of this.subscriptions) s.dispose();
     this.closed = true;
+    drafts.set(this, {});
     // As the other editors do: asked after the tab is gone, one question at a time.
     if (this.dirty && this.unsaved.length) GraphPanel.questions = GraphPanel.questions.then(() => this.askToSave()).catch(console.error);
   }

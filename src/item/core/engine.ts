@@ -104,6 +104,12 @@ export class Engine {
 		return typeof v === 'string' ? v : undefined;
 	}
 
+	/** The name of a type in the definitions, also when it is the only choice there is in this version. */
+	named(ref: Ref): string | undefined {
+		let n: MNode | undefined = ref.n;
+		while (n?.k === 'union') { const m: MNode[] = n.m!.filter((x) => this.data.active(x)); n = m.length === 1 ? m[0] : undefined; }
+		return n?.k === 'ref' ? n.p : undefined;
+	}
 	/** Resolves a type; `value` is the current value (needed for dispatched struct fields). */
 	resolve(ref: Ref, value?: Val): Resolved {
 		return this.res(ref.n, ref.e, value, {}, 0);

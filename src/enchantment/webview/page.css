@@ -53,3 +53,6 @@
 
 .banner.error { margin: 8px 14px 0; padding: 8px 10px; border-radius: 2px; background: var(--vscode-inputValidation-errorBackground, #5a1d1d); border: 1px solid var(--vscode-inputValidation-errorBorder, #be1100); color: var(--vscode-inputValidation-errorForeground, inherit); }
 .banner[hidden] { display: none; }
+/* As in the text component editor. */
+.banner.lostbar { flex: none; margin: 10px 16px 0; padding: 8px 10px; border: 1px solid var(--vscode-inputValidation-warningBorder, #b89500); border-radius: 2px; color: var(--vscode-inputValidation-warningForeground, inherit); }
+.is-lost #body { opacity: .5; }

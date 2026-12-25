@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import * as path from 'node:path';
 import type { FormEditorSpec } from '../forms/editor.ts';
 import { t } from '../lang.ts';
-import type { EditDescription } from './protocol.ts';
+import type { EditDescription, EditPredicate } from './protocol.ts';
 
 export const VIEW_TYPE = 'datapackTexter.enchantments';
 /** Enchantment files: JSON in an enchantment folder of a namespace. */
@@ -19,7 +19,7 @@ export function enchantmentId(file: string): string {
   return m ? `${m[1]}:${m[2]}` : path.basename(file, '.json');
 }
 
-export const enchantments: FormEditorSpec<EditDescription> = {
+export const enchantments: FormEditorSpec<EditDescription | EditPredicate> = {
   viewType: VIEW_TYPE,
   section: 'datapackTexter.enchantments',
   icon: 'enchantments',
@@ -32,7 +32,11 @@ export const enchantments: FormEditorSpec<EditDescription> = {
     tabTitle: t('enchant.tabTitle'), removed: t('enchant.removed'), removedSave: t('enchant.removedSave'), notJson: t('enchant.notJson'), saveFailed: t('enchant.saveFailed'),
     askSave: (id) => t('enchant.askSave', id),
   }),
-  async receive(_message, file) {
+  async receive(message, file) {
+    if (message.type === 'editPredicate') {
+      if (await file.saved()) await vscode.commands.executeCommand('datapackTexter.predicates.editAt', file.uri.toString(), message.path, message.root);
+      return;
+    }
     // The text component editor finds the description in the file.
     if (await file.saved()) await vscode.commands.executeCommand('datapackTexter.editTextComponentAt', file.uri.toString(), 0, Number.MAX_SAFE_INTEGER, ['description']);
   },

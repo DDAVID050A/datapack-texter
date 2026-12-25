@@ -268,3 +268,18 @@ test('the advancement editor finds the title and the description of the display'
   assert.deepEqual(at('title'), ['"새 발전과제"', true]);
   assert.deepEqual(at('description'), ['""', true]);
 });
+
+test('texts of items inside of an item are found from the item component editor', () => {
+  const inner = { id: 'minecraft:bowl', components: { 'minecraft:custom_name': 'IN', 'minecraft:lore': ['a', 'b'] } };
+  const components = { 'minecraft:custom_name': 'OUT', 'minecraft:use_remainder': inner, 'minecraft:bundle_contents': ['minecraft:apple', inner], 'minecraft:container': [{ slot: 3, item: inner }] };
+  const command = `give @s minecraft:bundle[${Object.entries(components).map(([k, v]) => k + '=' + JSON.stringify(v)).join()}]`;
+  const file = JSON.stringify({ type: 'minecraft:crafting_shapeless', ingredients: ['minecraft:stick'], result: { id: 'minecraft:bundle', components } });
+  for (const [source, found] of [[command, detect(command, 'function', schema)], [file, detect(file, fileKind('/w/data/a/recipe/x.json', schema)!, schema)]] as const) {
+    const at = (...path: (string | number)[]) => { const f = componentAt(found, 0, source.length, path); return f && source.slice(f.start, f.end); };
+    assert.equal(at('minecraft:custom_name'), '"OUT"');
+    for (const place of [['minecraft:use_remainder'], ['minecraft:bundle_contents', 1], ['minecraft:container', 0, 'item']]) {
+      assert.equal(at(...place, 'components', 'minecraft:custom_name'), '"IN"');
+      assert.equal(at(...place, 'components', 'minecraft:lore', 1), '["a","b"]');
+    }
+  }
+});

@@ -36,7 +36,8 @@ export type S =
   /** A value of any kind, chosen as it is written: true/false, a number, text, a list, an object (custom data). */
   | { k: 'free' }
   /** Made when needed: for recursion and for what differs by version. */
-  | { k: 'lazy'; get: (version: string) => S };
+  /** `part`: what another editor edits, whatever its fields are. */
+  | { k: 'lazy'; get: (version: string) => S; part?: Part };
 
 export interface F { key: string; s: S; doc?: Text; since?: string; until?: string; required?: boolean }
 export interface Choice { label: Text; s: S; test: (v: Json | undefined) => boolean; /** A new value; null for the default of `s`. */ make: (version: string) => Json | null; sub?: string[] }
@@ -123,4 +124,24 @@ export function setAt(root: { [k: string]: Json }, path: Path, value: Json | und
     if (value === undefined) v.splice(Number(last), 1); else v[Number(last)] = value;
   } else if (value === undefined) delete (v as { [k: string]: Json })[String(last)];
   else (v as { [k: string]: Json })[String(last)] = value;
+}
+
+/**
+ * What an item (`item`) or its components (`components`) have to be, for the predicate editor; the components
+ * something has to have exactly (`exact`), for the item component editor.
+ */
+export type Part = 'item' | 'components' | 'exact';
+export type PredicateRoot = 'predicate' | 'ref' | 'list' | Part;
+
+/** Whether a value is one another editor edits: a loot condition, a list of them, or a part as above; and what else may stand there. */
+export function predicateRoot(s: S, value: Json | undefined, version: string): PredicateRoot | undefined {
+  const isList = Array.isArray(value);
+  if (isObj(value)) for (let x = s, i = 0; i < 8 && x.k === 'lazy'; i++, x = x.get(version)) if (x.part) return x.part;
+  if (typeof value !== 'object' || value === null || (!Array.isArray(value) && typeof (value.type ?? value.condition) !== 'string')) return undefined;
+  const r = resolve(s, version);
+  const kinds = r.k === 'choice' ? r.options.map(o => resolve(o.s, version)) : [r];
+  const isCondition = (x: S) => x.k === 'dispatch' && x.registry === 'minecraft:loot_condition';
+  const one = kinds.some(isCondition), list = kinds.some(x => x.k === 'list' && isCondition(resolve(x.of, version)));
+  if (isList ? !list : !one) return undefined;
+  return !one ? 'list' : kinds.some(x => x.k === 'string' && x.registry === 'predicate') ? 'ref' : 'predicate';
 }

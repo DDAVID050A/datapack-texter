@@ -188,7 +188,7 @@ ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` fold
 | Setting | Description |
 |---|---|
 | `datapackTexter.language` | The language of the editor: Auto (by default; the language of VS Code if `lang/` has a file for it, otherwise English), or one of the files in `lang/` (`en_us` English, `ko_kr` 한국어, `ja_jp` 日本語, `zh_cn` 简体中文, `es_es` Español) |
-| `datapackTexter.telemetry` | Send [usage statistics](#usage-statistics) once a day (false by default, until you agree) |
+| `datapackTexter.telemetry` | Send [usage statistics](#usage-statistics) once a day while VS Code's telemetry is on (true by default) |
 | `datapackTexter.minecraftVersion` | The Minecraft version you are making a datapack for: Auto (by default) or 1.20.5 to 26.4 |
 | `datapackTexter.textEditor.openIn` | Open the editor in a new window or beside the text editor |
 | `datapackTexter.calculator.openIn` | Open the calculator in a new window or beside the text editor |
@@ -265,7 +265,7 @@ Every shortcut can be changed in the settings. Write it like `Ctrl+Shift+B`, sep
 
 ## Usage statistics
 
-To see which editors are worth more work, Datapack TextER sends this once a day it is used, **only if you agree**, and nothing else:
+To see which editors are worth more work, Datapack TextER sends this once a day it is used, **while the telemetry of VS Code is on**, and nothing else:
 
 ```json
 { "version": "1.9.0", "language": "en_us", "editors": { "text": { "opens": 5, "minutes": 32 } } }
@@ -274,7 +274,7 @@ To see which editors are worth more work, Datapack TextER sends this once a day 
 - The server adds the **country** the request came from (told by Cloudflare) and the day. Reports are added to the sums of the day and not kept, and the sums are **deleted after a year**. Countries, languages, versions and editors are summed apart, so that no combination that may be yours is kept.
 - The code of the server **neither reads nor stores IP addresses**, and its logs are off. Cloudflare, which runs it, sees the address of every request, as any server does ([its privacy policy](https://www.cloudflare.com/privacypolicy/)).
 - There is **no ID** of you or your computer, and nothing of your files, their names or paths, your settings or your projects.
-- You are asked once, when an editor opens for the first time. Until you agree, nothing is counted or sent; closing the question is no agreement. Change your answer at any time with `datapackTexter.telemetry`. Nothing is counted or sent either while the telemetry of VS Code (`telemetry.telemetryLevel`) is not `all`. What was counted but not sent is deleted when it is turned off. What was sent cannot be found again to delete it, as nothing tells whose it is.
+- It follows the telemetry setting of VS Code: nothing is counted or sent while `telemetry.telemetryLevel` is not `all`. A notice says so once, before anything is sent. To send nothing while VS Code's telemetry is on, turn off `datapackTexter.telemetry`. If you declined or closed the question that 1.9.0 asked, nothing is sent. What was counted but not sent is deleted when it is turned off. What was sent cannot be found again to delete it, as nothing tells whose it is.
 - The code: [`src/usage`](https://github.com/DDAVID050A/datapack-texter/tree/main/src/usage) and the server in [`telemetry`](https://github.com/DDAVID050A/datapack-texter/tree/main/telemetry).
 
 ## Acknowledgements
@@ -460,7 +460,7 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 | 설정 | 설명 |
 |---|---|
 | `datapackTexter.language` | 편집창의 언어: Auto(기본값; VS Code의 언어로 하되, `lang/`에 그 언어 파일이 없으면 영어) 또는 `lang/`의 파일 중 하나(`en_us` English, `ko_kr` 한국어, `ja_jp` 日本語, `zh_cn` 简体中文, `es_es` Español) |
-| `datapackTexter.telemetry` | 하루에 한 번 [사용 통계](#사용-통계) 보내기 (기본값 false, 동의하면 켜짐) |
+| `datapackTexter.telemetry` | 하루에 한 번 [사용 통계](#사용-통계) 보내기. VS Code의 원격 분석이 켜져 있을 때만 (기본값 true) |
 | `datapackTexter.minecraftVersion` | 데이터팩을 만들 마인크래프트 버전: Auto(기본값) 또는 1.20.5~26.4 |
 | `datapackTexter.textEditor.openIn` | 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.calculator.openIn` | 계산기를 새 창 또는 텍스트 편집기 옆에 열기 |
@@ -538,7 +538,7 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 
 ### 사용 통계
 
-어떤 편집 창에 더 힘을 쏟을지 알기 위해, Datapack TextER는 **동의한 경우에만** 쓴 날마다 하루에 한 번 아래 내용만 보냅니다.
+어떤 편집 창에 더 힘을 쏟을지 알기 위해, Datapack TextER는 **VS Code의 원격 분석이 켜져 있을 때** 쓴 날마다 하루에 한 번 아래 내용만 보냅니다.
 
 ```json
 { "version": "1.9.0", "language": "ko_kr", "editors": { "text": { "opens": 5, "minutes": 32 } } }
@@ -547,7 +547,7 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 - 서버는 요청이 온 **국가**(Cloudflare가 알려 줌)와 날짜를 더합니다. 보고는 그날의 합계에 더한 뒤 남기지 않고, 합계는 **1년이 지나면 지웁니다**. 국가, 언어, 버전, 편집 창을 따로따로 더하므로, 한 사람의 것일 수 있는 조합은 남지 않습니다.
 - 서버 코드는 **IP 주소를 읽지도 저장하지도 않으며**, 로그도 꺼 두었습니다. 서버를 운영하는 Cloudflare는 다른 모든 서버처럼 요청의 IP를 보게 됩니다([Cloudflare 개인정보처리방침](https://www.cloudflare.com/privacypolicy/)).
 - 사용자나 컴퓨터를 구분하는 **ID가 없고**, 파일 내용·이름·경로, 설정, 프로젝트에 관한 것은 보내지 않습니다.
-- 처음 편집 창을 열 때 한 번 동의를 묻습니다. 동의하기 전에는 세거나 보내지 않으며, 알림을 그냥 닫으면 동의하지 않은 것으로 봅니다. 답은 `datapackTexter.telemetry`로 언제든 바꿀 수 있습니다. VS Code의 원격 분석(`telemetry.telemetryLevel`)이 `all`이 아닐 때도 세거나 보내지 않습니다. 끄면 아직 보내지 않은 기록은 지워집니다. 이미 보낸 것은 누구 것인지 알 수 없어 따로 찾아 지울 수 없습니다.
+- VS Code의 원격 분석 설정을 따릅니다. `telemetry.telemetryLevel`이 `all`이 아니면 세거나 보내지 않습니다. 보내기 전에 한 번 알림으로 알려 줍니다. VS Code의 원격 분석은 켜 두고 이것만 끄려면 `datapackTexter.telemetry`를 끄세요. 1.9.0에서 동의하지 않았거나 질문을 그냥 닫았다면 보내지 않습니다. 끄면 아직 보내지 않은 기록은 지워집니다. 이미 보낸 것은 누구 것인지 알 수 없어 따로 찾아 지울 수 없습니다.
 - 코드: [`src/usage`](https://github.com/DDAVID050A/datapack-texter/tree/main/src/usage), 서버는 [`telemetry`](https://github.com/DDAVID050A/datapack-texter/tree/main/telemetry)
 
 ### 감사의 말

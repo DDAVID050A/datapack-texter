@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -471,7 +471,7 @@
         },
         "datapackTexter.telemetry": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "description": "%cfg.telemetry%",
           "scope": "application",
           "tags": [

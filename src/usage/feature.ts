@@ -1,7 +1,7 @@
 /**
  * Usage statistics: the country, the language and how much each editor is used, once a day, without anything that tells
- * who sent them. Only of those who agreed (`datapackTexter.telemetry`), and not while the telemetry of VS Code is off:
- * nothing is counted before.
+ * who sent them. Follows the telemetry of VS Code: nothing is counted or sent while that is off, or while
+ * `datapackTexter.telemetry` is.
  */
 import * as vscode from 'vscode';
 import { editorKind } from '../editorTabs.ts';
@@ -17,25 +17,26 @@ export function registerUsage(ctx: vscode.ExtensionContext) {
   // What is tried out while the extension is developed is no use of it.
   if (!SERVER || ctx.extensionMode !== vscode.ExtensionMode.Production) return;
   const setting = () => vscode.workspace.getConfiguration('datapackTexter');
-  const allowed = () => vscode.env.isTelemetryEnabled && setting().get<boolean>('telemetry', false) === true;
+  /** What the user set, if anything. */
+  const chosen = () => setting().inspect<boolean>('telemetry')?.globalValue;
+  // 1.9.0 asked first, and said that closing the question is no yes: that still holds.
+  const allowed = () => vscode.env.isTelemetryEnabled && (chosen() ?? !ctx.globalState.get('usageAsked'));
   const usage = new Usage(ctx.globalState, () => ({ version: String(ctx.extension.packageJSON.version), language: language() }), async (report) => {
     const answer = await fetch(SERVER, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(report), signal: AbortSignal.timeout(10_000) });
     // Refused as it is: sending it again would not help.
     return answer.ok || answer.status === 400;
   });
 
-  /** Asked once, when an editor opens for the first time. Closing the question is no yes. */
-  const ASKED = 'usageAsked';
-  async function ask() {
-    if (!vscode.env.isTelemetryEnabled || ctx.globalState.get(ASKED) || setting().inspect('telemetry')?.globalValue !== undefined) return;
-    await ctx.globalState.update(ASKED, true);
-    const yes = t('usage.agree'), no = t('usage.decline'), more = t('usage.more');
-    let answer: string | undefined;
-    do {
-      answer = await vscode.window.showInformationMessage(t('usage.ask'), yes, no, more);
-      if (answer === more) await vscode.env.openExternal(vscode.Uri.parse(ABOUT));
-    } while (answer === more);
-    if (answer) await setting().update('telemetry', answer === yes, vscode.ConfigurationTarget.Global);
+  /** Said once, when an editor opens for the first time, and before anything is sent. */
+  const NOTICE = 'usageNotice';
+  const told = () => chosen() === true || !!ctx.globalState.get(NOTICE);
+  async function notice() {
+    if (told()) return;
+    await ctx.globalState.update(NOTICE, true);
+    const more = t('usage.more'), off = t('usage.turnOff');
+    const answer = await vscode.window.showInformationMessage(t('usage.notice'), more, off);
+    if (answer === more) await vscode.env.openExternal(vscode.Uri.parse(ABOUT));
+    if (answer === off) await setting().update('telemetry', false, vscode.ConfigurationTarget.Global);
   }
 
   const count = () => {
@@ -51,8 +52,9 @@ export function registerUsage(ctx: vscode.ExtensionContext) {
       const before = open;
       open = count();
       const opened = [...open].map(([editor, n]) => [editor, n - (before.get(editor) ?? 0)] as const).filter(([, n]) => n > 0);
-      if (!allowed()) { if (opened.length) void ask(); return; }
+      if (!allowed()) return;
       for (const [editor, n] of opened) await usage.add(editor, n, 0);
+      if (opened.length) void notice();
     }, 1000);
   };
 
@@ -66,7 +68,7 @@ export function registerUsage(ctx: vscode.ExtensionContext) {
     if (editor) spent.set(editor, (spent.get(editor) ?? 0) + STEP);
     if (++steps % (60 / STEP)) return;
     for (const [e, seconds] of [...spent]) { spent.delete(e); await usage.add(e, 0, seconds); }
-    await usage.sendPast();
+    if (told()) await usage.sendPast();
   };
   const timer = setInterval(() => void tick().catch(console.error), STEP * 1000);
 
@@ -77,6 +79,11 @@ export function registerUsage(ctx: vscode.ExtensionContext) {
     vscode.window.tabGroups.onDidChangeTabs((e) => { if (e.opened.length || e.closed.length) tabsChanged(); }),
     vscode.window.tabGroups.onDidChangeTabGroups(tabsChanged),
     vscode.env.onDidChangeTelemetryEnabled(forget),
-    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('datapackTexter.telemetry')) forget(); }),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration('datapackTexter.telemetry')) return;
+      // An answer of its own, also when it is the default again.
+      void ctx.globalState.update('usageAsked', undefined);
+      forget();
+    }),
   );
 }

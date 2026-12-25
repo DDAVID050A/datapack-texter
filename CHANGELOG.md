@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1
+
+- The usage statistics follow the telemetry of VS Code: they are sent while that is on, without asking first, and not while it is off. A notice says so once before anything is sent, and `datapackTexter.telemetry` turns them off on their own. Those who declined or closed the question of 1.9.0 still send nothing.
+- The server of the statistics reads no IP address, and sums countries, languages, versions and editors apart.
+
 ## 1.9.0
 
 - Usage statistics, sent once a day by those who agree: country, language, version of the extension, and how often and how long each editor is used. There is no ID of the user or the computer, and nothing of files, names or paths. The question comes once, when an editor opens for the first time; until it is agreed to, nothing is counted or sent. The answer can be changed with `datapackTexter.telemetry`, and nothing is sent while the telemetry of VS Code is off. The server that takes them is in `telemetry/`; it deletes them after a year.

@@ -188,14 +188,6 @@ function fitTo(value: Obj, at: Path): Obj {
 
 // ---- drawing ---------------------------------------------------------------------------------------------
 
-/** A text component as plain text, for the title of the page. */
-function plain(v: Val | undefined): string {
-  if (typeof v === 'string') return v;
-  if (Array.isArray(v)) return v.map(plain).join('');
-  if (isObj(v)) return (typeof v.text === 'string' ? v.text : typeof v.translate === 'string' ? (typeof v.fallback === 'string' ? v.fallback : v.translate) : '') + (Array.isArray(v.extra) ? v.extra.map(plain).join('') : '');
-  return '';
-}
-
 const top = h('header', { id: 'top' });
 const tabs = h('div', { class: 'tabs', role: 'tablist' });
 const issuesBox = h('div', { id: 'issues' });
@@ -213,41 +205,39 @@ function render() {
   renderBody();
 }
 
+let issues: Issue[] = [];
+/** Whether the problems are listed below the header: they are not said beside the values here. */
+let showIssues = true;
 function renderTop() {
-  const name = plain(draft.description as Val) || tr('enchant.tabTitle');
   const versions = raw.registries.versions.map((v) => v.id).filter((v) => compareVersions(v, FIRST) >= 0).reverse();
   const pick = h('select', { class: 'version', title: tr('enchant.minecraftVersion'), 'aria-label': tr('enchant.minecraftVersion'),
     onchange: (e: Event) => send({ type: 'version', version: (e.target as HTMLSelectElement).value }) },
   h('option', { value: 'Auto' }, `Auto (${file.choice.auto.version})`), ...versions.map((v) => h('option', { value: v }, v)));
   pick.value = file.choice.setting;
   const d = dirty();
+  issues = file.error ? [] : getEngine().validate(rootRef(), draft).filter((i) => i.severity !== 'info');
+  const errors = issues.some((i) => i.severity === 'error');
   top.replaceChildren(
     h('div', { class: 'title-block' },
-      h('h1', {}, name, d ? h('span', { class: 'dot', title: tr('enchant.unsaved'), 'aria-label': tr('enchant.unsaved') }, '●') : undefined),
+      h('h1', {}, file.id, d ? h('span', { class: 'dot', title: tr('enchant.unsaved'), 'aria-label': tr('enchant.unsaved') }, '●') : undefined),
       h('button', { type: 'button', class: 'idchip', title: tr('enchant.showSource'), onclick: () => send({ type: 'showSource' }) }, file.file)),
     h('span', { class: 'grow' }),
+    file.error ? '' : h('button', { type: 'button', class: `state ${!issues.length ? 'good' : errors ? 'bad' : 'warn'}`, disabled: !issues.length, 'aria-expanded': String(showIssues && issues.length > 0),
+      onclick: () => { showIssues = !showIssues; renderTop(); } }, issues.length ? tr('enchant.problems', issues.length) : tr('component.noProblems')),
     h('label', { class: 'versionpick' }, 'Minecraft', pick),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length, onclick: undo }, '↶'),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length, onclick: redo }, '↷'),
     h('button', { type: 'button', class: 'save-button', disabled: !d || saving, title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
   output.textContent = JSON.stringify(draft, null, 2);
-  renderIssues();
+  issuesBox.hidden = !showIssues || !issues.length;
+  issuesBox.replaceChildren(h('ul', { class: 'issue-list' }, ...[...issues].sort((a, b) => Number(b.severity === 'error') - Number(a.severity === 'error')).slice(0, 30)
+    .map((i) => h('li', { class: 'sev-' + i.severity }, h('code', {}, i.path.join('.') || '/'), ' ', i.message))));
 }
 
 function renderTabs() {
   const count = Object.keys(isObj(draft.effects) ? draft.effects : {}).length;
   const item = (id: Tab, label: string) => h('button', { type: 'button', role: 'tab', class: 'tab', 'aria-selected': String(tab === id), onclick: () => { tab = id; render(); } }, label);
   tabs.replaceChildren(item('general', tr('enchant.tab.general')), item('costs', tr('enchant.tab.costs')), item('effects', tr('enchant.tab.effects') + (count ? ` (${count})` : '')));
-}
-
-let issues: Issue[] = [];
-function renderIssues() {
-  issues = getEngine().validate(rootRef(), draft);
-  const errors = issues.filter((i) => i.severity === 'error'), warnings = issues.filter((i) => i.severity === 'warning');
-  const list = [...errors, ...warnings];
-  issuesBox.replaceChildren(h('div', { class: 'summary' },
-    list.length ? h('span', { class: errors.length ? 'sev-error' : 'sev-warning' }, tr('enchant.problems', list.length)) : h('span', { class: 'ok' }, tr('component.noProblems'))),
-  ...(list.length ? [h('ul', { class: 'issue-list' }, ...list.slice(0, 12).map((i) => h('li', { class: 'sev-' + i.severity }, h('code', {}, i.path.join('.') || '/'), ' ', i.message)))] : []));
 }
 
 function renderBody() {

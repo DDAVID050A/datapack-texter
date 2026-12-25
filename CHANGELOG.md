@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.8.0
+
+- ModifiER, the item modifier editor: item modifiers of a datapack (JSON in an `item_modifier` folder, `item_modifiers` before 1.21) are edited as the list of functions they apply. The functions of the Minecraft version are at the left, by what they are for and with a search, as the components of the item component editor; a click adds one as a card, in a form made from vanilla-mcdoc. One function is written alone; two or more are put into a `sequence` and applied from the top down. Cards are moved by dragging or with ↑ and ↓, copied, folded and shown as JSON, with undo and redo. The condition for all of them (26.3 and later), the ID of another item modifier, and functions written for another version (`function`, `conditions` and lists before 26.3, `type` and `condition` since), which are rewritten with one click, are supported.
+- In it, numbers open in ComputER (26.3 and later), conditions and item filters in PredicatER, components in Item ComponentER, names and lore in TextER, and the functions inside of a function in a tab of ModifiER.
+- The **Edit Item Modifier** CodeLens (`datapackTexter.modifiers.codeLens`), the explorer's context menu and the button above the text editor open it, in the window of the other editors (`datapackTexter.modifiers.openIn`).
+- Item ComponentER says whether there are problems in its header, as PredicatER, ModifiER and now EnchantER do, and all of them say **No problems** in place of **Valid**.
+- The JSON below the recipe in RecipER changes its height by dragging the bar above it (or with ↑ and ↓ on it), and the window of the game is drawn as large as the rest has room for. The height is kept for all recipes.
+- The output of TextER (JSON and commands), RecipER and ComputER is one line high until another height is chosen; a double-click on the bar in TextER and RecipER goes back to it.
+- EnchantER is titled with the ID of the enchantment (`namespace:path`).
+- A number that is made a number provider starts as a constant of that number, not of 0.
+
 ## 1.7.0
 
 - PredicatER, the predicate editor: predicates of a datapack (JSON in a `predicate` folder, `predicates` before 1.21) are edited as a tree of conditions (AND, OR and NOT with what is in them), with the values of the chosen condition beside it, in the forms made from vanilla-mcdoc for the version of the datapack. Conditions are added from a list that can be searched, dragged before, after or into others, grouped, copied and changed to another type, with undo and redo (Delete removes the chosen one, unless a field is being typed into); what the game would refuse is marked in the tree and told beside the value. Conditions written for another version (`condition` before 26.3, `type` since) are rewritten with one click. The **Edit Predicate** CodeLens (`datapackTexter.predicates.codeLens`), the explorer's context menu and the button above the text editor open it, in the window of the other editors (`datapackTexter.predicates.openIn`).

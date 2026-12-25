@@ -161,7 +161,7 @@ export class RecipeEditorProvider {
   private async receive(doc: RecipeDocument, m: ToExtension) {
     switch (m.type) {
       case 'ready':
-        this.post(doc, { type: 'init', uri: doc.uri.toString(), texts: textsFor('recipe.'), shortcuts: shortcuts(), pending: doc.dirty ? doc.pending : undefined, conflict: doc.conflict, ...doc.file });
+        this.post(doc, { type: 'init', uri: doc.uri.toString(), texts: textsFor('recipe.'), shortcuts: shortcuts(), pending: doc.dirty ? doc.pending : undefined, conflict: doc.conflict, outputLines: this.ctx.globalState.get<number>('recipeOutputLines'), ...doc.file });
         break;
       case 'dirty':
         if (m.dirty && !doc.dirty) doc.base = doc.file.text;
@@ -207,6 +207,11 @@ export class RecipeEditorProvider {
         await vscode.window.showTextDocument(doc.uri, { preview: false, viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One });
         break;
       }
+      case 'outputLines':
+        // Kept for every recipe, as the text component editor keeps the height of its output.
+        await this.ctx.globalState.update('recipeOutputLines', m.lines);
+        for (const d of this.docs.values()) if (d !== doc) this.post(d, { type: 'outputLines', lines: m.lines });
+        break;
       case 'copy':
         await vscode.env.clipboard.writeText(String(m.text));
         this.post(doc, { type: 'copied' });

@@ -2,7 +2,7 @@
 
 **The best tool for editing Minecraft text components — WYSIWYG: what you see is what you get in the game.**
 
-Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, and their predicates as a tree.
+Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, their predicates as a tree, and their item modifiers as a list of functions.
 
 [한국어](#한국어)
 
@@ -162,9 +162,26 @@ PredicatER edits the predicates of a datapack (JSON in a `predicate` folder, `pr
 | Edit a condition of another file | **Edit in PredicatER** in the advancement editor, the enchantment editor (requirements) and the calculator (conditions); it is saved into that file |
 | Use another predicate | **Another predicate** in the list; **Open this predicate** opens it |
 
-- What the game would refuse is marked in the tree and told beside the value, with fixes. **Valid** or the number of problems is at the top.
+- What the game would refuse is marked in the tree and told beside the value, with fixes. **No problems** or the number of them is at the top.
 - Conditions written for another version (`condition` and lists before 26.3, `type` and IDs since) can be rewritten for that of the datapack with one click.
 - It opens and saves as the enchantment editor does (`datapackTexter.predicates.openIn`).
+
+## Item modifiers
+
+ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` folder, `item_modifiers` before 1.21) as the functions they apply. The functions there are in the Minecraft version of the datapack are listed at the left; those of the modifier are cards at the right, with forms made from the definitions of [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc).
+
+| Goal | How |
+|---|---|
+| Edit an item modifier | The **Edit Item Modifier** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Add a function | Click it in the list, which can be searched. Clicking it again adds another one |
+| Apply several functions | Just add them: two or more are put into a `sequence` and applied from the top down |
+| Change their order | Drag a card by its head, or **↑** and **↓** |
+| Apply one only sometimes | **+ condition** in its card (**+ conditions** before 26.3), then **Edit in PredicatER**. **+ Condition for all** is for all of them (26.3 and later) |
+| Edit names, components, numbers | **Edit in TextER**, **Edit in Item ComponentER** and **Edit in ComputER** open them in the editor made for them |
+| Edit the functions inside of a function | **Edit in ModifiER** opens them in a tab of their own |
+
+- Functions written for another version (`function`, `conditions` and lists before 26.3, `type` and `condition` since) can be rewritten for that of the datapack with one click.
+- It opens and saves as the enchantment editor does (`datapackTexter.modifiers.openIn`).
 
 ## Settings
 
@@ -189,6 +206,8 @@ PredicatER edits the predicates of a datapack (JSON in a `predicate` folder, `pr
 | `datapackTexter.enchantments.codeLens` | Show "Edit Enchantment" above enchantment files (true by default) |
 | `datapackTexter.predicates.openIn` | Open the predicate editor in a new window or beside the text editor |
 | `datapackTexter.predicates.codeLens` | Show "Edit Predicate" above predicate files (true by default) |
+| `datapackTexter.modifiers.openIn` | Open the item modifier editor in a new window or beside the text editor |
+| `datapackTexter.modifiers.codeLens` | Show "Edit Item Modifier" above item modifier files (true by default) |
 | `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
@@ -259,7 +278,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 **마인크래프트 텍스트 구성 요소를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
-Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로 편집합니다.
+Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로, 조건식을 트리로, 아이템 수정자를 함수 목록으로 편집합니다.
 
 ▶ [전체 영상 보기 (YouTube)](https://youtu.be/ZB28Wy_q8oI)
 
@@ -400,9 +419,26 @@ PredicatER는 데이터팩의 조건식(`predicate` 폴더의 JSON, 1.21 전에�
 | 다른 파일의 조건 편집 | 발전과제, 인챈트(`requirements`), 계산기의 조건에 있는 **PredicatER에서 수정**. 저장하면 그 파일에 들어감 |
 | 다른 조건식 쓰기 | 목록의 **다른 조건식**. **이 조건식 열기**로 그 파일을 엶 |
 
-- 게임이 거부할 내용은 트리에 표시하고 해당 값 옆에 고치는 방법과 함께 알려 줍니다. 위쪽에는 **유효함** 또는 문제 수가 나옵니다.
+- 게임이 거부할 내용은 트리에 표시하고 해당 값 옆에 고치는 방법과 함께 알려 줍니다. 위쪽에는 **문제 없음** 또는 문제 수가 나옵니다.
 - 다른 버전의 형식으로 쓰인 조건(26.3 전의 `condition`과 목록, 26.3부터의 `type`과 ID)은 한 번에 데이터팩 버전의 형식으로 바꿀 수 있습니다.
 - 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.predicates.openIn`).
+
+### 아이템 수정자
+
+ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 1.21 전에는 `item_modifiers`)를 적용할 함수의 목록으로 편집합니다. 데이터팩의 마인크래프트 버전에 있는 함수가 왼쪽에 나오고, 추가한 함수는 오른쪽에 카드로 쌓입니다. 폼은 [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc)의 정의로 만듭니다.
+
+| 하고 싶은 것 | 방법 |
+|---|---|
+| 아이템 수정자 편집 | 파일 맨 위의 **아이템 수정자 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 함수 추가 | 왼쪽 목록에서 클릭. 검색할 수 있고, 다시 클릭하면 하나 더 추가됨 |
+| 여러 함수 적용 | 그냥 추가하면 됨. 두 개 이상이면 `sequence`로 묶이고 위에서부터 차례로 적용됨 |
+| 순서 바꾸기 | 카드의 머리를 끌어다 놓거나 **↑**, **↓** |
+| 조건을 만족할 때만 적용 | 카드의 **+ condition**(26.3 전에는 **+ conditions**)을 누른 뒤 **PredicatER에서 수정**. **+ 전체 조건**은 모든 함수에 적용(26.3 이상) |
+| 이름, 구성 요소, 숫자 편집 | **TextER에서 수정**, **Item ComponentER에서 수정**, **ComputER에서 수정**이 각각의 편집 창에서 엶 |
+| 함수 안의 함수 편집 | **ModifiER에서 수정**이 따로 탭을 엶 |
+
+- 다른 버전의 형식으로 쓰인 함수(26.3 전의 `function`, `conditions`, 목록과 26.3부터의 `type`, `condition`)는 한 번에 데이터팩 버전의 형식으로 바꿀 수 있습니다.
+- 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.modifiers.openIn`).
 
 ### 설정
 
@@ -427,6 +463,8 @@ PredicatER는 데이터팩의 조건식(`predicate` 폴더의 JSON, 1.21 전에�
 | `datapackTexter.enchantments.codeLens` | 인챈트 파일 위에 "인챈트 수정" 표시 (기본값 true) |
 | `datapackTexter.predicates.openIn` | 조건식 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.predicates.codeLens` | 조건식 파일 위에 "조건식 수정" 표시 (기본값 true) |
+| `datapackTexter.modifiers.openIn` | 아이템 수정자 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.modifiers.codeLens` | 아이템 수정자 파일 위에 "아이템 수정자 수정" 표시 (기본값 true) |
 | `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |

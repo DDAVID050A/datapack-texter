@@ -16,7 +16,7 @@ export const conditionRef = () => ref(CONDITION);
 export const predicateRef = () => ref(PREDICATE);
 
 /** What may stand where the predicate is: in a file a predicate; in another file also the ID of one, only a list, what an item has to be, or what its components have to be. */
-export function rootRef(root?: 'predicate' | 'ref' | 'list' | 'item' | 'components'): Ref {
+export function rootRef(root?: 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'modifier' | 'functions'): Ref {
   if (root === 'list') return { n: { k: 'list', i: { k: 'ref', p: CONDITION } }, e: {} };
   return ref(root === 'ref' ? PREDICATE_REF : root === 'item' ? ITEM : root === 'components' ? COMPONENTS : PREDICATE);
 }

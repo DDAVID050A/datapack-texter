@@ -118,7 +118,7 @@ footer { flex: none; padding: 0 16px 14px; }
 .copy:hover { background: var(--vscode-toolbar-hoverBackground); }
 output {
   display: block;
-  height: 180px;
+  height: calc(1lh + 16px);
   overflow: auto;
   padding: 0 10px;
   border: 0 solid transparent;

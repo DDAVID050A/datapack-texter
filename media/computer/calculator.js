@@ -21,7 +21,7 @@
   const S = {
     kind: 'float', id: '', fileName: '', refs: {}, settings: {},
     root: 0, parsed: undefined, error: null, fileError: null,
-    outH: saved.outH || 180, status: '',
+    outH: saved.outH || 0, status: '',
     history: [], future: [],
   };
   const persist = () => vscode.setState({ ...(vscode.getState() || {}), outH: S.outH });
@@ -984,7 +984,9 @@
 
     // resizer between the page and the output
     const rz = $('#resizer');
-    const setH = (h) => { S.outH = Math.max(60, Math.min(window.innerHeight - 220, h)); $('#out').style.height = S.outH + 'px'; };
+    // One line, with the borders above and below it, while no height is chosen.
+    const oneLine = Math.ceil(parseFloat(getComputedStyle($('#out')).lineHeight) || 20) + 16;
+    const setH = (h) => { S.outH = Math.max(oneLine, Math.min(window.innerHeight - 220, h)); $('#out').style.height = S.outH + 'px'; };
     setH(S.outH);
     rz.addEventListener('pointerdown', (e) => {
       rz.setPointerCapture(e.pointerId);

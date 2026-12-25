@@ -125,7 +125,7 @@ function renderAll() {
 					h('input', { type: 'search', id: 'search', placeholder: tr('component.searchComponents'), 'aria-label': tr('component.searchComponents'), value: ui.search, oninput: (e: Event) => { ui.search = (e.target as HTMLInputElement).value; renderSide(); } }),
 					h('label', { class: 'small-check' }, h('input', { type: 'checkbox', checked: ui.onlySuitable, onchange: (e: Event) => { ui.onlySuitable = (e.target as HTMLInputElement).checked; renderSide(); } }), tr('component.onlyThoseSuitedToThis'))),
 				h('div', { id: 'side-list' })),
-			h('main', { id: 'main' }, h('section', { id: 'issues', 'aria-live': 'polite' }), h('section', { id: 'cards' }))),
+			h('main', { id: 'main' }, h('section', { id: 'cards' }))),
 		h('footer', { id: 'output' }),
 		h('div', { id: 'toasts' }),
 	);
@@ -146,6 +146,8 @@ function renderLook() {
 	el.replaceChildren(...(look ? [preview(look.look, look.textures, look.installed, look.version, look.font)] : []));
 }
 
+/** The state of the item in the header, as in the predicate and the item modifier editor. */
+const issuesBox = h('span', { id: 'issues', 'aria-live': 'polite' });
 function renderTop() {
 	const versions = [...raw.registries.versions].reverse();
 	const version = h('select', { title: tr('component.minecraftVersion', state.source), 'aria-label': tr('component.minecraftVersionLabel'), onchange: (e: Event) => post({ type: 'version', version: (e.target as HTMLSelectElement).value }) },
@@ -163,7 +165,7 @@ function renderTop() {
 		})
 		: h('span', { class: 'item-label' }, state.itemId ?? state.label ?? (state.predicate ? tr('component.itemPredicate') : tr('component.item')));
 	const count = !state.bound || state.nested ? h('input', { type: 'number', min: 1, max: 99, value: String(state.count), title: tr('component.countLabel'), 'aria-label': tr('component.countLabel'), class: 'count', oninput: (e: Event) => { const n = Math.round(Number((e.target as HTMLInputElement).value)); if (n >= 1 && n <= 99) { state = { ...state, count: n }; changed(); } } }) : undefined;
-	$('#top').replaceChildren(item, count ?? '', h('span', { class: 'grow' }), version,
+	$('#top').replaceChildren(item, count ?? '', h('span', { class: 'grow' }), issuesBox, version,
 		state.bound ? h('button', { type: 'button', id: 'dirty', class: 'icon', hidden: !dirty, title: tr('component.unsavedChangesCtrlSTo'), 'aria-label': tr('component.unsavedChangesCtrlSTo'), onclick: save }, '●') : '',
 		state.file ? h('button', { type: 'button', class: 'link', title: tr('component.showInDocument'), onclick: () => post({ type: 'reveal' }) }, state.file) : h('span', { class: 'hint' }, tr('component.newItem')));
 	$('#banner').replaceChildren(...(state.broken ? [h('div', { class: 'broken', role: 'alert' }, state.broken)] : []));
@@ -297,17 +299,15 @@ const ICON = { error: '✖', warning: '▲', info: 'ℹ' } as const;
 function refreshIssues() {
 	issues = validateComponents(engine, ctx());
 	const n = (s: Issue['severity']) => issues.filter((i) => i.severity === s).length;
-	const el = $('#issues');
-	if (!Object.keys(state.components).length) el.replaceChildren();
+	if (!Object.keys(state.components).length) issuesBox.replaceChildren();
 	else {
 		const fixable = issues.filter((i) => i.severity !== 'info' && i.fixes?.some((f) => f.preferred)).length;
-		el.replaceChildren(h('div', { class: 'summary' },
-			n('error') + n('warning') === 0 ? h('span', { class: 'ok' }, tr('component.noProblems')) : undefined,
-			n('error') ? h('span', { class: 'sev-error' }, tr('component.errors', n('error'))) : undefined,
-			n('warning') ? h('span', { class: 'sev-warning' }, tr('component.warnings', n('warning'))) : undefined,
-			n('info') ? h('span', { class: 'sev-info' }, tr('component.hints', n('info'))) : undefined,
-			h('span', { class: 'grow' }),
-			fixable ? h('button', { type: 'button', class: 'primary small', onclick: () => { state = { ...state, components: fixAll(engine, ctx()) }; renderSide(); renderCards(); changed(); } }, tr('component.fixAll', fixable)) : undefined));
+		issuesBox.replaceChildren(...[
+			n('error') + n('warning') === 0 ? h('span', { class: 'state good' }, tr('component.noProblems')) : undefined,
+			n('error') ? h('span', { class: 'state bad' }, tr('component.errors', n('error'))) : undefined,
+			n('warning') ? h('span', { class: 'state warn' }, tr('component.warnings', n('warning'))) : undefined,
+			n('info') ? h('span', { class: 'state info' }, tr('component.hints', n('info'))) : undefined,
+			fixable ? h('button', { type: 'button', class: 'primary small', onclick: () => { state = { ...state, components: fixAll(engine, ctx()) }; renderSide(); renderCards(); changed(); } }, tr('component.fixAll', fixable)) : undefined].filter((x) => x !== undefined));
 	}
 	paintIssues();
 }

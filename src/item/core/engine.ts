@@ -104,10 +104,15 @@ export class Engine {
 		return typeof v === 'string' ? v : undefined;
 	}
 
-	/** The name of a type in the definitions, also when it is the only choice there is in this version. */
-	named(ref: Ref): string | undefined {
+	/** A type as it is written in the definitions, or the only choice there is in this version. */
+	single(ref: Ref): MNode | undefined {
 		let n: MNode | undefined = ref.n;
 		while (n?.k === 'union') { const m: MNode[] = n.m!.filter((x) => this.data.active(x)); n = m.length === 1 ? m[0] : undefined; }
+		return n;
+	}
+	/** Its name, when it has one. */
+	named(ref: Ref): string | undefined {
+		const n = this.single(ref);
 		return n?.k === 'ref' ? n.p : undefined;
 	}
 	/** Resolves a type; `value` is the current value (needed for dispatched struct fields). */

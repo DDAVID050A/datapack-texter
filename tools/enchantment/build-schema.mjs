@@ -1,5 +1,5 @@
-// Generates data/enchantment/schema.json from SpyglassMC/vanilla-mcdoc: the enchantment of a data pack
-// (minecraft:resource[enchantment]) and everything it refers to, in the form of data/item/schema.json, so that
+// Generates data/enchantment/schema.json from SpyglassMC/vanilla-mcdoc: the enchantment and the item modifier of a
+// data pack (minecraft:resource[enchantment] and [item_modifier]) and everything they refer to, in the form of data/item/schema.json, so that
 // the form engine of the item component editor draws it.
 //   node tools/enchantment/build-schema.mjs [--mcdoc <checkout>]
 // Without arguments the checkout of tools/item/build-data.mjs is used (.cache/item/vanilla-mcdoc).
@@ -21,7 +21,8 @@ if (!mcdocDir) {
 const defs = new Map();
 const disp = {};
 (function walk(dir, mod) {
-	for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+	// In the same order on every system, so that the file made is the same too.
+	for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
 		const p = path.join(dir, e.name);
 		if (e.isDirectory()) walk(p, `${mod}::${e.name}`);
 		else if (e.name.endsWith('.mcdoc')) {
@@ -64,6 +65,7 @@ function keepOne(r, key) {
 	visit(e);
 }
 keepOne('minecraft:resource', 'enchantment');
+keepOne('minecraft:resource', 'item_modifier');
 
 // Enchantments are data from 1.21; nothing from before the first version of the item data is kept.
 const cmp = (a, b) => {
@@ -87,7 +89,7 @@ fs.mkdirSync(out, { recursive: true });
 const s = JSON.stringify({ commit, defs: keepDefs, disp: keepDisp });
 fs.writeFileSync(path.join(out, 'schema.json'), s);
 console.log('schema.json', (s.length / 1024).toFixed(0) + ' KiB', 'defs', Object.keys(keepDefs).length,
-	'effect components', Object.keys(keepDisp['minecraft:effect_component'] ?? {}).length, 'unresolved:', [...missing].join(' ') || 'none');
+	'effect components', Object.keys(keepDisp['minecraft:effect_component'] ?? {}).length, 'item functions', Object.keys(keepDisp['minecraft:loot_function'] ?? {}).length, 'unresolved:', [...missing].join(' ') || 'none');
 
 // ---- registries ------------------------------------------------------------------------------------------
 // The registries the enchantment refers to that the item data has not (the types of conditions, providers,

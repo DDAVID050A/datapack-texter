@@ -254,7 +254,7 @@ function renderTop() {
       h('button', { type: 'button', class: 'idchip', title: tr('enchant.showSource'), onclick: () => send({ type: 'showSource' }) }, file.file)),
     h('span', { class: 'grow' }),
     root() === undefined || file.error ? '' : h('button', { type: 'button', class: `state ${!issues.length ? 'good' : errors ? 'bad' : 'warn'}`, disabled: !issues.length, 'aria-expanded': String(showIssues && issues.length > 0),
-      onclick: () => { showIssues = !showIssues; renderTop(); } }, issues.length ? tr('enchant.problems', issues.length) : tr('predicate.valid')),
+      onclick: () => { showIssues = !showIssues; renderTop(); } }, issues.length ? tr('enchant.problems', issues.length) : tr('component.noProblems')),
     h('label', { class: 'versionpick' }, 'Minecraft', pick),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length || !!file.error, onclick: undo }, '↶'),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length || !!file.error, onclick: redo }, '↷'),

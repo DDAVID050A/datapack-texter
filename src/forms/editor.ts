@@ -44,7 +44,7 @@ export interface FormEditorSpec<M = any> {
   refuses?(json: unknown): string | undefined;
   /** The keys of lang/ its page asks for, beside those of the forms. */
   prefixes: string[];
-  texts(): { tabTitle: string; removed: string; removedSave: string; notJson: string; saveFailed: string; askSave(id: string): string };
+  texts(): { tabTitle: string; removed: string; removedSave: string; notJson: string; saveFailed: string; askSave(id: string): string; /** Of a part of a file. */ partLost?: string; partLostUnsaved?: string };
   /** `saved` saves what is unsaved, and says whether the file is as the page has it. `path`: where in the file it is, or in the command of the line. */
   receive?(message: M, file: { uri: vscode.Uri; path: (string | number)[]; line?: number; item?: number; saved(): Promise<boolean> }): Promise<void>;
 }
@@ -209,12 +209,12 @@ export class FormEditor<M = never> {
       const errors: jsonc.ParseError[] = [];
       if (text === undefined) error = this.spec.texts().removed;
       else root = jsonc.parse(text, errors, { allowTrailingComma: true });
-      if (errors.length) error = t('predicate.partLost');
+      if (errors.length) error = this.spec.texts().partLost;
     }
     if (!error) {
       const at = followPart(root, place.path, doc.known, isCondition(place.root));
-      if (at) { place.path = at; doc.known = valueAt(root, at); } else error = t('predicate.partLost');
-      if (at && drafts.gone(keyOf(place), at, doc.known, isCondition(place.root), doc)) error = t('predicate.partLostUnsaved');
+      if (at) { place.path = at; doc.known = valueAt(root, at); } else error = this.spec.texts().partLost;
+      if (at && drafts.gone(keyOf(place), at, doc.known, isCondition(place.root), doc)) error = this.spec.texts().partLostUnsaved!;
     }
     const choice = versionFor(doc.uri);
     doc.file = {

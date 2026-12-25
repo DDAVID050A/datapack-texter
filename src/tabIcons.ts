@@ -10,10 +10,10 @@ import { VERSIONS } from './text/versions.ts';
  * items, each editor has an item of the installed game.
  */
 
-export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments' | 'predicates';
+export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments' | 'predicates' | 'modifiers';
 type Icon = vscode.Uri | { light: vscode.Uri; dark: vscode.Uri } | undefined;
 
-/** Textures of the game for each editor: a book and quill, a diamond pickaxe, redstone dust, a crafting table, a grass block, an enchanted book, a comparator. */
+/** Textures of the game for each editor: a book and quill, a diamond pickaxe, redstone dust, a crafting table, a grass block, an enchanted book, a comparator, a smithing table. */
 const ITEMS: Record<EditorKind, string> = {
   text: 'assets/minecraft/textures/item/writable_book.png',
   items: 'assets/minecraft/textures/item/diamond_pickaxe.png',
@@ -24,6 +24,7 @@ const ITEMS: Record<EditorKind, string> = {
   advancements: 'assets/minecraft/textures/block/grass_block_side.png',
   enchantments: 'assets/minecraft/textures/item/enchanted_book.png',
   predicates: 'assets/minecraft/textures/item/comparator.png',
+  modifiers: 'assets/minecraft/textures/block/smithing_table_front.png',
 };
 
 interface Entry { panel: vscode.WebviewPanel; kind: EditorKind; file: () => vscode.Uri | undefined }

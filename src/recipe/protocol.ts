@@ -24,7 +24,7 @@ export interface FileState {
 }
 
 export type ToPage =
-  | ({ type: 'init'; uri: string; texts: { lang: string; own: Record<string, string>; english: Record<string, string> }; shortcuts: ShortcutSettings; pending?: unknown; conflict: boolean } & FileState)
+  | ({ type: 'init'; uri: string; texts: { lang: string; own: Record<string, string>; english: Record<string, string> }; shortcuts: ShortcutSettings; pending?: unknown; conflict: boolean; outputLines?: number } & FileState)
   | ({ type: 'update'; conflict: boolean } & FileState)
   | ({ type: 'saved' } & FileState)
   | { type: 'saveFailed' }
@@ -32,7 +32,9 @@ export type ToPage =
   | ({ type: 'pictures' } & Pictures)
   /** Answers a question of the completion of TextER. */
   | { type: 'completions'; id: number; answer: Completions }
-  | { type: 'copied' };
+  | { type: 'copied' }
+  /** The height of the JSON in lines, chosen in another recipe; undefined is the default. */
+  | { type: 'outputLines'; lines?: number };
 
 export type ToExtension =
   | { type: 'ready' }
@@ -47,4 +49,5 @@ export type ToExtension =
   | { type: 'version'; version: string }
   /** Opens the item component editor on the result, at this path of the JSON; saved first if need be. */
   | { type: 'editResult'; path: string[] }
-  | { type: 'copy'; text: string };
+  | { type: 'copy'; text: string }
+  | { type: 'outputLines'; lines?: number };

@@ -26,6 +26,9 @@ const builds = [
   // PredicatER, the predicate editor, with the same forms.
   { ...common, entryPoints: ['src/predicate/webview/main.ts'], outfile: 'dist/predicate.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/predicate/webview/page.css'], outfile: 'dist/predicate.css' },
+  // ModifiER, the item modifier editor, with the same forms.
+  { ...common, entryPoints: ['src/modifier/webview/main.ts'], outfile: 'dist/modifier.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/modifier/webview/page.css'], outfile: 'dist/modifier.css' },
 ];
 for (const b of builds) {
   if (watch) await (await esbuild.context(b)).watch();

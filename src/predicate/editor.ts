@@ -42,7 +42,7 @@ export const predicates: FormEditorSpec<OpenPredicate | EditProvider | EditCompo
   prefixes: ['enchant.', 'predicate.'],
   texts: () => ({
     tabTitle: t('predicate.tabTitle'), removed: t('predicate.removed'), removedSave: t('predicate.removedSave'), notJson: t('predicate.notJson'), saveFailed: t('predicate.saveFailed'),
-    askSave: (id) => t('predicate.askSave', id),
+    askSave: (id) => t('predicate.askSave', id), partLost: t('predicate.partLost'), partLostUnsaved: t('predicate.partLostUnsaved'),
   }),
   async receive(message, file) {
     if (message.type === 'editProvider') {

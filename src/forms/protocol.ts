@@ -6,7 +6,7 @@ export interface FileState {
   /** Its address, which the page keeps to be opened again after a restart. */
   uri: string;
   /** What may stand there, when it is a condition inside of another file. */
-  root?: 'predicate' | 'ref' | 'list' | 'item' | 'components';
+  root?: 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'modifier' | 'functions';
   /** The condition is in a command, whose parts the other editors cannot open. */
   inCommand?: boolean;
   /** The JSON of the file; undefined when it is empty or cannot be read. */

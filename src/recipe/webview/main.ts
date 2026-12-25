@@ -17,6 +17,7 @@ import { AUTO, VERSIONS } from '../../text/versions.ts';
 // The completion of the text component editor, which asks the extension through the same connection.
 import { vscode as host } from '../../../webview/host.ts';
 import { receiveCompletions, suggest } from '../../../webview/suggest.ts';
+import { resizer } from '../../../webview/resizer.ts';
 
 type Json = any;
 const vscode = host as unknown as { postMessage(m: ToExtension): void; setState(s: unknown): void };
@@ -46,7 +47,7 @@ const WINDOWS: Record<Station, Window> = {
   brewing: { tex: T('brewing_stand'), cut: 77, places: { 0: [56, 51], 2: [102, 51], 3: [79, 17] }, title: 'center', fixed: [[79, 58], [17, 17]] },
 };
 /** Pixels of the screen for a pixel of the window, in halves: as large as the page allows, so that it fits beside a text editor too. */
-const scale = () => Math.max(1, Math.min(4, Math.floor(((document.documentElement.clientWidth - 80) / 176) * 2) / 2));
+const scale = (height: number) => Math.max(1, Math.min(4, Math.floor(Math.min((document.documentElement.clientWidth - 80) / 176, (ui.bench.offsetHeight - 48) / height) * 2) / 2));
 
 // ---- the page ----------------------------------------------------------------------------------
 
@@ -94,6 +95,7 @@ function build() {
     status: el('span', { class: 'status', role: 'status' }),
     banner: el('div', { class: 'banner', role: 'alert', hidden: '' }),
     note: el('div', { class: 'banner', role: 'note', hidden: '' }),
+    pagebox: el('div', { class: 'pagebox' }),
     bench: el('section', { class: 'page', hidden: '' }),
     window: el('div', { class: 'mc-window' }),
     back: canvas(176, 166),
@@ -121,20 +123,32 @@ function build() {
     el('div', { class: 'buttons' }, ui.clear, ui.dialogComponents, ui.cancel, ui.apply));
   ui.dialog.append(ui.form);
   ui.bench.append(ui.window);
+  ui.pagebox.append(ui.bench, ui.fields);
   const app = document.getElementById('app')!;
+  const sizer = resizer(ui.output, tr('recipe.dragToChangeTheHeight'), (lines) => { outputLines = lines; send({ type: 'outputLines', lines }); });
+  sizeOutput = () => {
+    // As high as the window has room for, beside 240 pixels for the page.
+    const line = parseFloat(getComputedStyle(ui.output).lineHeight);
+    const room = ui.output.offsetHeight + ui.pagebox.offsetHeight - (app.scrollHeight - app.clientHeight) - 240;
+    sizer.set(Math.max(3, Math.floor((room - 16) / line)), 1, outputLines);
+  };
   app.replaceChildren(
     // The Minecraft version, chosen as in the text component editor.
     el('header', {}, ui.title, ui.dot, ui.detail, ui.type, ui.format, el('label', { class: 'versionpick' }, el('span', {}, 'Minecraft'), ui.version)),
     el('div', { class: 'toolbar', role: 'toolbar', 'aria-label': tr('recipe.title') },
       el('div', { class: 'group' }, ui.save), el('div', { class: 'group' }, ui.undo, ui.redo), el('div', { class: 'group' }, ui.components), el('div', { class: 'group' }, ui.hint), ui.status),
     ui.banner, ui.formatAsk, ui.note,
-    el('div', { class: 'pagebox' }, ui.bench, ui.fields),
+    ui.pagebox,
+    sizer.dom,
     el('footer', {}, el('div', { class: 'label' }, 'JSON', ui.copied, ui.copy), ui.output),
     ui.dialog,
   );
   return ui;
 }
 let ui: ReturnType<typeof build>;
+/** The height of the JSON in lines, as far as the window has room; one while none is chosen. */
+let outputLines: number | undefined;
+let sizeOutput = () => {};
 
 // ---- what is shown -------------------------------------------------------------------------------
 
@@ -476,8 +490,8 @@ let windowShown = '';
 /** Draws the window of the station: its texture, or slots drawn as the game draws them. */
 function renderWindow(v: View) {
   const w = WINDOWS[v.station];
-  const S = scale();
   const height = w.cut + 7;
+  const S = scale(height);
   const key = JSON.stringify([v.station, S, !!(w.tex && known.textures[w.tex]), [...v.places.keys()]]);
   if (key !== windowShown) {
     windowShown = key;
@@ -612,7 +626,8 @@ setInterval(() => {
   const v = ui && view();
   if (typeof v === 'object') for (const [place, b] of slotButtons) { const p = v.places.get(place); if (p) renderSlot(b, p); }
 }, 1000);
-window.addEventListener('resize', () => { if (ui) { windowShown = ''; render(); } });
+const redraw = () => { if (ui) { windowShown = ''; render(); } };
+window.addEventListener('resize', () => { if (ui) { sizeOutput(); redraw(); } });
 
 // ---- the fields that are no items ----------------------------------------------------------------------
 
@@ -961,7 +976,15 @@ window.addEventListener('message', ({ data }: MessageEvent<ToPage>) => {
   switch (data.type) {
     case 'init': {
       setTexts(data.texts.lang, data.texts.own, data.texts.english);
-      if (!ui) { ui = build(); wire(); }
+      if (!ui) {
+        ui = build();
+        wire();
+        // The window of the game takes the room the JSON leaves.
+        let height = 0;
+        new ResizeObserver(() => { const h = ui.bench.offsetHeight; if (h !== height) { height = h; requestAnimationFrame(redraw); } }).observe(ui.bench);
+      }
+      outputLines = data.outputLines;
+      sizeOutput();
       uri = data.uri;
       shortcuts = readShortcuts(data.shortcuts);
       setFile(data);
@@ -975,6 +998,10 @@ window.addEventListener('message', ({ data }: MessageEvent<ToPage>) => {
       render();
       break;
     }
+    case 'outputLines':
+      outputLines = data.lines;
+      sizeOutput();
+      break;
     case 'update':
       setFile(data);
       conflict = data.conflict;

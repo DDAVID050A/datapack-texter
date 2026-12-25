@@ -11,7 +11,7 @@ import type { ShortcutSettings } from './shortcuts.ts';
 export interface OutputLines { inline?: number; json?: number }
 export const MAX_OUTPUT_LINES = 8;
 /** How far it grows with its content while no height is chosen. */
-export const AUTO_OUTPUT_LINES: Required<OutputLines> = { inline: 4, json: 6 };
+export const AUTO_OUTPUT_LINES: Required<OutputLines> = { inline: 1, json: 1 };
 
 export interface SpriteList {
   version: string;

@@ -22,13 +22,23 @@ export interface FormHost {
 	/** Opens a number provider (26.3 and later) in the calculator. */
 	editProvider?(path: Path, kind: 'int' | 'float'): void;
 	/** Opens a predicate in the predicate editor; `ref` where also the ID of one may stand. */
-	editPredicate?(path: Path, root: 'predicate' | 'ref' | 'item' | 'components'): void;
+	editPredicate?(path: Path, root: 'predicate' | 'ref' | 'item' | 'components' | 'list'): void;
 	/** Which of them open there; all of them when it is not said. */
 	predicateRoots?: string[];
 	/** Opens the components an item, a block or an entity has to have in the item component editor. */
 	editComponents?(path: Path): void;
 	/** Opens an item inside of the item in an editor of its own. */
 	editItem?(path: Path): void;
+	/** Opens the components a function gives an item in the item component editor. */
+	editPatch?(path: Path): void;
+	/** Opens an item modifier, or a list of functions, in a tab of its own. */
+	editModifier?(path: Path, root: 'modifier' | 'functions'): void;
+	/** Text components are not drawn as forms, but as a button of the text component editor. */
+	textButtons?: boolean;
+	/** What a value starts as, where it is not the least there can be. */
+	fresh?(ref: Ref): Val | undefined;
+	/** A field that is not drawn, such as a type that is said elsewhere. */
+	hidden?(path: Path, key: string): boolean;
 }
 
 const TEXT = '::java::util::text::Text';
@@ -97,13 +107,26 @@ function pagesButton(host: FormHost, path: Path, pages: Val[]): HTMLElement {
 		h('small', { class: 'hint' }, `(${pages.length})`));
 }
 
-const EXACT = '::java::world::component::DataComponentExactPredicate';
+const EXACT = '::java::world::component::DataComponentExactPredicate', PATCH = '::java::world::component::DataComponentPatch', MODIFIER = '::java::data::item_modifier::ItemModifier';
+/** Lists that another editor edits, by what is in them. */
+const LISTS: Record<string, 'conditions' | 'functions'> = {
+	'::java::data::loot::LootCondition': 'conditions', '::java::data::loot::condition::LootCondition': 'conditions',
+	'::java::data::loot::LootFunction': 'functions', '::java::data::loot::function::LootFunction': 'functions',
+};
+/** The words of a text component, for the button that edits it. */
+function wordsOf(v: Val | undefined): string {
+	if (typeof v === 'string') return v;
+	if (Array.isArray(v)) return v.map(wordsOf).join(' ');
+	return isObj(v) ? wordsOf(v.text ?? v.translate ?? '') + (v.extra === undefined ? '' : wordsOf(v.extra)) : '';
+}
 const ITEMS = new Set(['::java::world::item::ItemStackTemplate', '::java::world::item::ItemStack']);
 const PREDICATES: Record<string, 'predicate' | 'ref' | 'item' | 'components'> = { '::java::world::component::DataComponentPredicate': 'components', '::java::data::advancement::predicate::ItemPredicate': 'item', '::java::data::predicate::Predicate': 'predicate', '::java::data::predicate::PredicateRef': 'ref' };
 
 export function form(host: FormHost, ref: Ref, path: Path, depth = 0): HTMLElement {
 	const type = host.engine.named(ref) ?? '';
-	const found = host.editPredicate ? PREDICATES[type] : undefined;
+	const only = host.engine.single(ref);
+	const list = only?.k === 'list' ? LISTS[only.i?.p ?? ''] : undefined;
+	const found = host.editPredicate ? PREDICATES[type] ?? (list === 'conditions' ? 'list' : undefined) : undefined;
 	const root = found && host.predicateRoots?.includes(found) !== false ? found : undefined;
 	const v = root && host.get(path);
 	// Conditions are edited in the predicate editor alone.
@@ -111,6 +134,17 @@ export function form(host: FormHost, ref: Ref, path: Path, depth = 0): HTMLEleme
 		h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInPredicatERTip'), onclick: () => host.editPredicate?.(path, root) }, tr('component.editInPredicatER')),
 		root === 'components' ? h('small', { class: 'hint' }, `(${Object.keys(v as Obj).length})`) : undefined);
 	const value = host.get(path);
+	const opens = (text: string, title: string, onclick: () => void, about: string) => h('div', { class: 'union-row' }, h('button', { type: 'button', class: 'secondary textER', title, onclick }, text), h('small', { class: 'hint' }, about));
+	if (host.textButtons && value !== undefined && isTextComponent(ref)) {
+		const words = wordsOf(value).replace(/\s+/g, ' ').trim();
+		return opens(tr('component.editInTextER'), tr('component.editInTextERTip'), () => host.editText?.(path), words.length > 60 ? words.slice(0, 59) + '…' : words);
+	}
+	if (host.editPatch && type === PATCH && isObj(value)) return opens(tr('component.editInItemComponentER'), tr('component.editInItemComponentERTip'), () => host.editPatch?.(path), `(${Object.keys(value).length})`);
+	if (host.editModifier && ((type === MODIFIER && (isObj(value) || Array.isArray(value))) || (list === 'functions' && Array.isArray(value)))) {
+		// One function, or several in a list or a sequence.
+		const inner = isObj(value) && short(String(value.type ?? value.function ?? '')) === 'sequence' ? value.functions : value;
+		return opens(tr('component.editInModifiER'), tr('component.editInModifiERTip'), () => host.editModifier?.(path, type === MODIFIER ? 'modifier' : 'functions'), `(${Array.isArray(inner) ? inner.length : 1})`);
+	}
 	// The same components as those of an item: edited as those are.
 	if (host.editComponents && type === EXACT && isObj(value)) return h('div', { class: 'union-row' },
 		h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInItemComponentERTip'), onclick: () => host.editComponents?.(path) }, tr('component.editInItemComponentER')),
@@ -290,6 +324,8 @@ function convert(host: FormHost, value: Val | undefined, to: Ref): Val {
 		candidates.push(value, [value]);
 		if (list?.length) candidates.push(list[0]);
 		if (typeof value === 'string') candidates.push({ text: value });
+		// A number stays the number of a constant.
+		if (num(value) !== undefined) { const base = engine.generate(to); if (isObj(base) && 'value' in base) candidates.push({ ...base, value }); }
 		if (isObj(value)) {
 			if (typeof value.text === 'string') candidates.push(value.text);
 			const base = engine.generate(to);
@@ -336,6 +372,7 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 	const box = h('div', { class: depth ? 'struct nested' : 'struct' });
 	const has = (k: string) => Object.prototype.hasOwnProperty.call(obj, k);
 	for (const f of r.fields) {
+		if (host.hidden?.(path, f.key)) continue;
 		if (!has(f.key) && f.optional) continue;
 		const missing = !has(f.key);
 		const p = [...path, f.key];
@@ -350,7 +387,7 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 				f.optional || f.deprecated ? btn('✕', tr('component.removeValue', f.key), () => host.set(p, undefined, true), 'danger') : undefined),
 			f.desc ? h('div', { class: 'desc' }, ...rich(f.desc)) : undefined,
 			missing
-				? h('button', { type: 'button', class: 'primary small', onclick: () => host.set(p, host.engine.generate(f.type), true) }, tr('component.fillInRequiredValue', f.key))
+				? h('button', { type: 'button', class: 'primary small', onclick: () => host.set(p, (host.fresh?.(f.type) ?? host.engine.generate(f.type)), true) }, tr('component.fillInRequiredValue', f.key))
 				: Array.isArray(pages) ? pagesButton(host, p, pages) : form(host, f.type, p, depth + 1),
 			h('div', { class: 'field-issues' }));
 		box.append(el);
@@ -377,7 +414,7 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 	}
 	const rest = r.fields.filter((f) => f.optional && !has(f.key) && !f.deprecated);
 	if (rest.length) {
-		const chips = rest.map((f) => h('button', { type: 'button', class: 'chip', title: `${typeText(host.engine, f.type)}${f.desc ? '\n\n' + f.desc : ''}`, onclick: () => host.set([...path, f.key], host.engine.generate(f.type), true) }, `+ ${f.key}`));
+		const chips = rest.map((f) => h('button', { type: 'button', class: 'chip', title: `${typeText(host.engine, f.type)}${f.desc ? '\n\n' + f.desc : ''}`, onclick: () => host.set([...path, f.key], (host.fresh?.(f.type) ?? host.engine.generate(f.type)), true) }, `+ ${f.key}`));
 		box.append(rest.length > 16 ? h('details', { class: 'chips-more' }, h('summary', {}, tr('component.optionalValues', rest.length)), h('div', { class: 'chips' }, ...chips)) : h('div', { class: 'chips' }, ...chips));
 	}
 	if (r.dyn.length) {

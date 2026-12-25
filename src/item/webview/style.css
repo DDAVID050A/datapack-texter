@@ -93,6 +93,15 @@ button.add:hover, button.link:hover { text-decoration: underline; }
 
 #main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #issues { flex: none; }
+#top > #issues { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-right: 4px; }
+#top > #issues:empty { display: none; }
+/* Whether there are problems, in the header. */
+.state { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 10px; font-size: 0.92em; white-space: nowrap; }
+.state:disabled { cursor: default; }
+.state.good { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.state.warn { color: var(--warning); background: color-mix(in srgb, var(--warning) 16%, transparent); }
+.state.bad { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
+.state.info { color: var(--info); background: color-mix(in srgb, var(--info) 16%, transparent); }
 .summary { display: flex; gap: 12px; align-items: center; padding: 5px 12px; border-bottom: 1px solid var(--border); }
 #cards { flex: 1; overflow: auto; padding: 10px 12px 40px; }
 .empty { padding: 32px 12px; text-align: center; }

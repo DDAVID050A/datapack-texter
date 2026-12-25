@@ -5,6 +5,8 @@
 - PredicatER, the predicate editor: predicates of a datapack (JSON in a `predicate` folder, `predicates` before 1.21) are edited as a tree of conditions (AND, OR and NOT with what is in them), with the values of the chosen condition beside it, in the forms made from vanilla-mcdoc for the version of the datapack. Conditions are added from a list that can be searched, dragged before, after or into others, grouped, copied and changed to another type, with undo and redo; what the game would refuse is marked in the tree and told beside the value. Conditions written for another version (`condition` before 26.3, `type` since) are rewritten with one click. The **Edit Predicate** CodeLens (`datapackTexter.predicates.codeLens`), the explorer's context menu and the button above the text editor open it, in the window of the other editors (`datapackTexter.predicates.openIn`).
 - The top of the enchantment editor shows the path of the file instead of its ID, starting where the title does, with the controls in one row of the same height and no picture on the save button.
 - A component asked for by the predicates of an item (1.21.11 and later) shows only what it can be asked for: its contents, or, for a component without a predicate of its own (such as `food`), that it is there. There is no choice of an empty object any more, which was written as the contents left empty are.
+- Choosing another `type` of a number provider where a range is possible too (such as the scores of `entity_scores`) keeps it a provider, with what that type needs, instead of making it a range of `min` and `max`.
+- Values that take a number or a number provider start as a number, not as the ID of a provider of the game (`minecraft:brewing/uses_default`).
 
 ## 1.6.9
 

@@ -278,13 +278,28 @@ export class Engine {
 		if (value === undefined) return this.canonical(members);
 		let best: Ref | undefined, bs = Infinity;
 		for (const m of members) {
-			const s = this.shapeMatches(m, value) ? score(this.validate(m, value)) : 1e9;
+			const s = this.shapeMatches(m, value) ? score(this.validate(m, value)) + this.untold(m, value) : 1e9;
 			if (s < bs) { bs = s; best = m; }
 		}
 		return best;
 	}
 	canonical(members: Ref[]): Ref | undefined {
-		return members.find((m) => m.n.at?.canonical) ?? members[0];
+		const first = members.find((m) => m.n.at?.canonical) ?? members[0];
+		// A number is a better start than the ID of whichever provider of the game comes first.
+		const provider = first?.n.k === 'str' && /^context_(?:int|float)_provider$/.test(first.n.at?.id?.registry ?? '');
+		return (provider ? members.find((m) => m.n.k === 'num') : undefined) ?? first;
+	}
+	/**
+	 * More than any number of problems, for an object that says what it is to a type that does not ask: right after
+	 * another `type` is chosen, what that needs is still missing, and a type of optional values only (a range of
+	 * min and max) would fit better, though it is not meant.
+	 */
+	private untold(ref: Ref, v: Val): number {
+		if (!isObj(v)) return 0;
+		const told = ['type', 'condition', 'function'].filter((k) => typeof v[k] === 'string');
+		if (!told.length) return 0;
+		const r = this.resolve(ref, v);
+		return r.kind === 'struct' && !r.open && !r.dyn.length && !r.fields.some((f) => told.includes(f.key)) ? 1e6 : 0;
 	}
 	private shapeMatches(ref: Ref, v: Val): boolean {
 		const r = this.resolve(ref, v);
@@ -378,7 +393,7 @@ export class Engine {
 				for (const m of r.members) {
 					if (!this.shapeMatches(m, v)) continue;
 					const is = this.validate(m, v, path, depth + 1);
-					const s = score(is);
+					const s = score(is) + (is.length ? this.untold(m, v) : 0);
 					if (s === 0) return [];
 					if (s < bs) { bs = s; best = is; }
 				}

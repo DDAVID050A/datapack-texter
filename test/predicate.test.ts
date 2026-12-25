@@ -161,3 +161,27 @@ test('components are asked for by their contents, or by being there', () => {
   }
   assert.equal(kind(engine('1.21.5'), 'minecraft:damage'), 'struct');
 });
+
+test('a number provider stays one when its type changes', () => {
+  const at = ['scores', 'hello'];
+  const scores = (hello: Val): Val => ({ type: 'minecraft:entity_scores', entity: 'this', scores: { hello } });
+  const fields = (hello: Val) => {
+    const r = now.resolve(now.at(P.predicateRef(), scores(hello), at)!, hello);
+    const m = r.kind === 'union' ? now.resolve(now.pick(r.members, hello)!, hello) : r;
+    return m.kind === 'struct' ? m.fields.map((f) => f.key).join() : m.kind;
+  };
+  // As it is right after the type was chosen, with the values of the old one.
+  for (const [type, has] of [['add', 'type,inputs'], ['abs', 'type,input'], ['constant', 'type,value']]) {
+    const v = { type: 'minecraft:' + type, value: 0 };
+    assert.equal(fields(v), has);
+    // What is wrong is told of the provider, so that the fixes make it whole.
+    const codes = now.validate(P.predicateRef(), scores(v)).map((i) => i.code + ' ' + i.path.join('.'));
+    assert.deepEqual(codes, type === 'constant' ? [] : ['missing scores.hello', 'unknown scores.hello.value']);
+  }
+  assert.equal(fields({ min: 1 }), 'min,max');
+  assert.equal(fields({}), 'min,max');
+  assert.equal(fields(3), 'number');
+  // What is new starts as a number, not as some provider of the game.
+  const ref = now.at(P.predicateRef(), scores({ type: 'minecraft:sub' }), [...at, 'left'])!;
+  assert.equal(now.generate(ref), 0);
+});

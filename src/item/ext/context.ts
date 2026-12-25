@@ -12,6 +12,7 @@ import { locateFunction, locateJson, type Located, type Target } from '../core/l
 import { validateComponents, type Context } from '../core/rules.ts';
 import { nodeAt } from '../core/value.ts';
 import { onDidChangeLanguage, textsFor } from '../../lang.ts';
+import { spriteName } from './spriteName.ts';
 import { affectsItems, itemSetting } from './settings.ts';
 
 /** The texts of the item component editor in the language set, for the extension. */
@@ -164,6 +165,8 @@ export class Workbench {
 				if (side === 'assets') {
 					const reg = { items: 'item_definition', equipment: 'equipment', models: 'model', textures: 'texture', font: 'font', sounds: 'sound' }[folder];
 					if (reg) add(reg, ns, rest);
+					const sprite = folder === 'textures' ? spriteName(rest) : undefined;
+					if (sprite) add('sprite', ns, sprite);
 					continue;
 				}
 				let prefix = '';

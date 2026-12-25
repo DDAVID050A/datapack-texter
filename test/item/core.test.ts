@@ -7,6 +7,8 @@ import { locateFunction, locateJson, outputs, parseItemArgument, targetAt, write
 import { additionOps, validateComponents, type Context } from '../../src/item/core/rules.ts';
 import { parse, set, toJson, toSnbt, type Obj, type Val } from '../../src/item/core/value.ts';
 import { raw } from './raw.ts';
+import { withExtraRegistries } from '../../src/extraRegistries.ts';
+import { spriteName } from '../../src/item/ext/spriteName.ts';
 import fs from 'node:fs';
 import { setTexts } from '../../src/item/core/i18n.ts';
 
@@ -254,4 +256,21 @@ test('validation is fast and never throws on garbage', () => {
 		}
 	}
 	assert.ok(Date.now() - t0 < 20000);
+});
+
+test('sprites are names in the atlases, not files of textures', () => {
+	const extra = JSON.parse(fs.readFileSync('data/enchantment/registries.json', 'utf8')).reg;
+	const all = { ...raw, registries: { ...raw.registries, reg: withExtraRegistries(raw.registries.reg, extra) } };
+	const lore = (...sprites: string[]) => ({ lore: sprites.map((sprite) => ({ object: 'atlas', sprite, atlas: 'minecraft:gui' })) });
+	for (const [version, tag] of [['26.4', '26.4'], ['1.21.9', '1.21.10']]) {
+		const e = new Engine(new GameData(all, version));
+		assert.deepStrictEqual(codes(e, lore('minecraft:container/furnace/lit_progress', 'hud/heart/full', 'item/apple', 'alban', 'forge:any')), [], version);
+		// All of the game.
+		const names = Object.values(JSON.parse(fs.readFileSync(`definitions/sprites/${tag}.json`, 'utf8')) as Record<string, [string | null, string, string[]][]>).flatMap((g) => g.flatMap(([, start, n]) => n.map((x) => start + x)));
+		assert.ok(names.length > 2000);
+		assert.deepStrictEqual(names.filter((n) => !e.data.registry('sprite')!.has(n)), [], version);
+		const [wrong] = validateComponents(e, { components: lore('minecraft:gui/sprites/container/furnace/lit_progress') });
+		assert.strictEqual(wrong.code, 'registry');
+	}
+	assert.deepStrictEqual(['gui/sprites/hud/a', 'item/x/y', 'painting/p', 'entity/pig'].map(spriteName), ['hud/a', 'item/x/y', 'p', undefined]);
 });

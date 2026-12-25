@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.9
+
+- The sprite of a text component is checked against the sprites of the atlases, not the files of the textures: `container/furnace/lit_progress` and others whose names leave out their folder (of the interface, paintings, particles, …) are no longer said to be missing in the item component, advancement and enchantment editors, and their right names are suggested.
+
 ## 1.6.8
 
 - The color picker of the text component editor (text, shadow and gradient colors) is one of its own: colors can be typed as a hex code (`#ff8800`, `ff8800` or `f80`) beside RGB, and those used last are below, in every tab and after a restart. Gradients that were applied are among them, and in the gradient window: a click puts one on the selected text again. `datapackTexter.recentColors` sets how many are shown (16). Enter or a click elsewhere takes the color, Esc gives it up.

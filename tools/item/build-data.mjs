@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMcdoc } from './mcdoc.mjs';
+import { nameSprites, spritesOf } from './sprites.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? undefined : process.argv[i + 1]; };
@@ -61,6 +62,7 @@ function walk(dir, mod) {
 	}
 }
 walk(path.join(mcdocDir, 'java'), '::java');
+nameSprites(defs);
 
 // Transitive closure from minecraft:data_component
 const keepDefs = {};
@@ -145,6 +147,8 @@ const seen = {};
 const have = {};
 VERSIONS.forEach(([, tag], vi) => {
 	const r = readMeta(tag, 'registries.json');
+	const sprites = spritesOf(root, tag);
+	if (sprites) r.sprite = sprites;
 	for (const reg of Object.keys(r)) {
 		if (!wanted.has(reg)) continue;
 		(have[reg] ??= []).push(vi);

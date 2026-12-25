@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMcdoc } from '../item/mcdoc.mjs';
+import { nameSprites } from '../item/sprites.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? undefined : process.argv[i + 1]; };
@@ -35,6 +36,7 @@ function walk(dir, mod) {
   }
 }
 walk(path.join(mcdocDir, 'java'), '::java');
+nameSprites(defs);
 
 // Everything reachable from an advancement and from item components.
 const keepDefs = {};

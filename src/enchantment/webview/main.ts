@@ -218,12 +218,12 @@ function renderTop() {
   top.replaceChildren(
     h('div', { class: 'title-block' },
       h('h1', {}, name, d ? h('span', { class: 'dot', title: tr('enchant.unsaved'), 'aria-label': tr('enchant.unsaved') }, '●') : undefined),
-      h('button', { type: 'button', class: 'idchip', title: tr('enchant.showSource'), onclick: () => send({ type: 'showSource' }) }, file.id)),
+      h('button', { type: 'button', class: 'idchip', title: tr('enchant.showSource'), onclick: () => send({ type: 'showSource' }) }, file.file)),
     h('span', { class: 'grow' }),
     h('label', { class: 'versionpick' }, 'Minecraft', pick),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length, onclick: undo }, '↶'),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length, onclick: redo }, '↷'),
-    h('button', { type: 'button', class: 'save-button', disabled: !d || saving, title: tr('enchant.saveTip'), onclick: save }, '💾 ' + tr('enchant.save')));
+    h('button', { type: 'button', class: 'save-button', disabled: !d || saving, title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
   output.textContent = JSON.stringify(draft, null, 2);
   renderIssues();
 }

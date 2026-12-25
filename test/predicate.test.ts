@@ -1,0 +1,144 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GameData, type RawData } from '../src/item/core/data.ts';
+import { Engine } from '../src/item/core/engine.ts';
+import { get, type Val } from '../src/item/core/value.ts';
+import { addFormRegistries } from '../src/forms/registries.ts';
+import * as P from '../src/predicate/core.ts';
+import { categoryOf, OTHER } from '../src/predicate/types.ts';
+import { PREDICATE_PATH, predicateId, predicates } from '../src/predicate/editor.ts';
+
+const load = (folder: string, name: string) => JSON.parse(fs.readFileSync(`data/${folder}/${name}.json`, 'utf8'));
+const raw: RawData = { schema: load('enchantment', 'schema'), registries: load('item', 'registries'), items: load('item', 'items'), blocks: load('item', 'blocks') };
+addFormRegistries(raw, load('enchantment', 'registries').reg);
+const engine = (v: string) => new Engine(new GameData(raw, v));
+const now = engine('26.4'), old = engine('1.21.11');
+const errors = (e: Engine, v: Val) => e.validate(P.predicateRef(), v).filter((i) => i.severity === 'error').map((i) => i.path.join('.') + ' ' + i.message);
+const leaf = (name: string) => ({ type: 'minecraft:weather_check', [name]: true });
+const [a, b, c] = ['a', 'b', 'c'].map(leaf);
+const all = (...terms: Val[]) => ({ type: 'minecraft:all_of', terms });
+const any = (...terms: Val[]) => ({ type: 'minecraft:any_of', terms });
+const not = (term: Val) => ({ type: 'minecraft:inverted', term });
+
+test('predicate files', () => {
+  for (const p of ['/w/data/a/predicate/x.json', '/w/data/a/predicates/b/x.json']) assert.ok(PREDICATE_PATH.test(p));
+  for (const p of ['/w/data/a/loot_table/x.json', '/w/predicate/x.json', '/w/data/a/predicate/x.txt']) assert.ok(!PREDICATE_PATH.test(p));
+  assert.equal(predicateId('C:\\w\\data\\a\\predicates\\b\\x.json'), 'a:b/x');
+  assert.deepEqual([{}, [], 'a:b', null].map((x) => predicates.accepts(x)), [true, true, false, false]);
+  assert.ok(predicates.refuses!(null) && !predicates.refuses!({}));
+});
+
+test('every condition of every version starts as the game takes it', () => {
+  for (const { id } of raw.registries.versions) {
+    const e = engine(id);
+    const types = P.conditionTypes(e);
+    assert.ok(types.length >= 18, id);
+    for (const type of types) {
+      const v = P.newCondition(e, type);
+      assert.deepEqual(Object.keys(v)[0], P.isNew(e) ? 'type' : 'condition');
+      // An empty NOT waits for its condition.
+      if (type !== 'inverted') assert.deepEqual(errors(e, v), [], `${id} ${type} ${JSON.stringify(v)}`);
+      assert.notEqual(categoryOf(type), OTHER, type);
+    }
+  }
+  assert.deepEqual(P.newCondition(now, 'random_chance'), { type: 'minecraft:random_chance', chance: 0.5 });
+  assert.deepEqual(P.newCondition(old, 'time_check'), { condition: 'minecraft:time_check', value: { min: 0, max: 12000 }, period: 24000 });
+});
+
+test('the tree of a predicate', () => {
+  const v = all(a, any(b, 'x:other'), not(c));
+  assert.deepEqual(P.walk(v).map((n) => [n.path.join('.'), n.depth, P.kindOf(get(v, n.path))]), [
+    ['', 0, 'all'], ['terms.0', 1, 'leaf'], ['terms.1', 1, 'any'], ['terms.1.terms.0', 2, 'leaf'], ['terms.1.terms.1', 2, 'ref'], ['terms.2', 1, 'not'], ['terms.2.term', 2, 'leaf']]);
+  assert.deepEqual(P.walk([a, b]).map((n) => n.path), [[], [0], [1]]);
+  // From 26.3 on, one condition may stand for the list.
+  assert.deepEqual(P.walk({ type: 'all_of', terms: a }).map((n) => n.path), [[], ['terms']]);
+  assert.deepEqual(P.ownerOf(v, ['terms', 1, 'terms', 0, 'raining']), ['terms', 1, 'terms', 0]);
+  assert.deepEqual(P.parentOf(['terms', 1, 'terms', 0]), ['terms', 1]);
+  assert.deepEqual(P.walk(undefined), []);
+});
+
+test('adding conditions', () => {
+  const go = (root: Val | undefined, at: (string | number)[]) => { const r = P.add(now, root, at, c); assert.equal(get(r.value, r.at), c); return r.value; };
+  assert.deepEqual(go(undefined, []), c);
+  assert.deepEqual(go(a, []), all(a, c));
+  assert.deepEqual(go(all(a), []), all(a, c));
+  assert.deepEqual(go(all(a, b), ['terms', 0]), all(a, c, b));
+  assert.deepEqual(go([a], []), [a, c]);
+  assert.deepEqual(go({ type: 'minecraft:inverted' }, []), not(c));
+  assert.deepEqual(go(not(a), ['term']), not(all(a, c)));
+  assert.deepEqual(go({ type: 'minecraft:any_of', terms: a }, []), any(a, c));
+  // A tag of predicates cannot be in a list.
+  assert.deepEqual(go({ type: 'minecraft:any_of', terms: '#x:t' }, []), any({ type: 'minecraft:all_of', terms: '#x:t' }, c));
+});
+
+test('removing, copying and moving', () => {
+  assert.deepEqual(P.remove(all(a, b), ['terms', 0]), { value: all(b), at: ['terms', 0] });
+  assert.deepEqual(P.remove(all(a, b), ['terms', 1]), { value: all(a), at: ['terms', 0] });
+  assert.deepEqual(P.remove(all(a), ['terms', 0]), { value: all(), at: [] });
+  assert.deepEqual(P.remove(not(a), ['term']), { value: { type: 'minecraft:inverted' }, at: [] });
+  assert.deepEqual(P.remove({ type: 'minecraft:any_of', terms: a }, ['terms']).value, any());
+  assert.equal(P.remove(a, []).value, undefined);
+  assert.deepEqual(P.duplicate(now, all(a, b), ['terms', 0]), { value: all(a, a, b), at: ['terms', 1] });
+  assert.deepEqual(P.duplicate(now, a, []).value, all(a, a));
+  assert.deepEqual(P.shift(all(a, b), ['terms', 0], 1), { value: all(b, a), at: ['terms', 1] });
+  assert.deepEqual(P.shift(all(a, b), ['terms', 0], -1).value, all(a, b));
+  const move = (root: Val, from: (string | number)[], to: (string | number)[], i: number) => { const v = get(root, from); const r = P.move(now, root, from, to, i); assert.deepEqual(get(r.value, r.at), v); return r.value; };
+  assert.deepEqual(move(all(a, b, c), ['terms', 0], [], 3), all(b, c, a));
+  assert.deepEqual(move(all(a, b, c), ['terms', 2], [], 0), all(c, a, b));
+  assert.deepEqual(move(all(a, any(b)), ['terms', 0], ['terms', 1], 0), all(any(a, b)));
+  assert.deepEqual(move(all(any(b), a), ['terms', 0, 'terms', 0], [], 1), all(any(), b, a));
+  assert.deepEqual(move(all('x:y', any()), ['terms', 0], ['terms', 1], 0), all(any('x:y')));
+  assert.deepEqual(move(all(a, { type: 'minecraft:inverted' }), ['terms', 0], ['terms', 1], 0), all(not(a)));
+  // Equal ones are told apart by their places.
+  assert.deepEqual(move(all('x:y', a, 'x:y'), ['terms', 2], [], 0), all('x:y', 'x:y', a));
+  // Not into itself, a full NOT, or what is no group.
+  for (const [from, to] of [[['terms', 0], ['terms', 0]], [['terms', 1], ['terms', 2]], [['terms', 1], ['terms', 0, 'terms', 0]]] as (string | number)[][][]) {
+    const v = all(any(a), b, not(c));
+    assert.deepEqual(P.move(now, v, from, to, 0).value, v);
+  }
+});
+
+test('grouping and other types', () => {
+  assert.deepEqual(P.wrap(now, all(a, b), ['terms', 1], 'any_of').value, all(a, any(b)));
+  assert.deepEqual(P.wrap(now, a, [], 'inverted').value, not(a));
+  // A list means AND: that is how a predicate of an older version becomes one of 26.3.
+  assert.deepEqual(P.wrap(now, [a, b], [], 'all_of').value, all(a, b));
+  assert.deepEqual(P.unwrap(all(any(b)), ['terms', 0]).value, all(b));
+  assert.deepEqual(P.unwrap(all(a, b), []).value, all(a, b));
+  assert.deepEqual(P.changeType(now, all(a, b), [], 'any_of').value, any(a, b));
+  assert.deepEqual(P.changeType(now, a, [], 'all_of').value, all(a));
+  assert.deepEqual(P.changeType(now, all(a, b), [], 'inverted').value, not(all(a, b)));
+  assert.deepEqual(P.changeType(now, not(a), [], 'any_of').value, any(a));
+  // What both have stays.
+  const entity = { type: 'minecraft:entity_properties', entity: 'attacker', predicate: {} };
+  assert.deepEqual(P.changeType(now, entity, [], 'entity_scores').value, { type: 'minecraft:entity_scores', entity: 'attacker', scores: {} });
+  assert.deepEqual(P.changeType(now, entity, [], 'weather_check').value, { type: 'minecraft:weather_check', raining: true });
+});
+
+test('conditions in short', () => {
+  assert.equal(P.summary({ type: 'entity_properties', entity: 'this', predicate: { 'minecraft:entity_type': 'minecraft:player' } }), 'this · player');
+  assert.equal(P.summary({ condition: 'entity_properties', entity: 'this', predicate: { type: 'minecraft:player', flags: { is_baby: true } } }), 'this · player · flags');
+  assert.equal(P.summary({ type: 'weather_check', raining: true }), 'raining: true');
+  assert.equal(P.summary({ type: 'time_check', value: { min: 0, max: 100 }, period: 24000 }), 'value: 0 ~ 100 · period: 24000');
+  assert.equal(P.summary('a:b'), 'a:b');
+  assert.equal(P.summary(all(a)), '');
+});
+
+test('conditions of an older version written for a newer one, and back', () => {
+  const v: Val = [
+    { condition: 'minecraft:any_of', terms: [{ condition: 'minecraft:reference', name: 'a:b' }, { condition: 'minecraft:weather_check', raining: true }] },
+    { condition: 'minecraft:inverted', term: { condition: 'minecraft:value_check', value: 1, range: { min: 1 } } },
+    { condition: 'minecraft:block_state_property', block: 'minecraft:oak_log', properties: { axis: 'x' } },
+  ];
+  assert.ok(P.isWrittenFor(old, v) && !P.isWrittenFor(now, v));
+  const next = P.rewrite(now, v);
+  assert.deepEqual(next, { type: 'minecraft:all_of', terms: [
+    { type: 'minecraft:any_of', terms: ['a:b', { type: 'minecraft:weather_check', raining: true }] },
+    { type: 'minecraft:inverted', term: { type: 'minecraft:int_value_check', value: 1, test: { min: 1 } } },
+    { type: 'minecraft:match_block', blocks: 'minecraft:oak_log', state: { axis: 'x' } },
+  ] });
+  assert.deepEqual(errors(now, next), []);
+  assert.ok(P.isWrittenFor(now, next) && !P.isWrittenFor(old, next));
+  assert.deepEqual(P.rewrite(old, any('a:b', a)), { condition: 'minecraft:any_of', terms: [{ condition: 'minecraft:reference', name: 'a:b' }, { condition: 'minecraft:weather_check', a: true }] });
+});

@@ -2,7 +2,7 @@
 
 **The best tool for editing Minecraft text components — WYSIWYG: what you see is what you get in the game.**
 
-Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, and their enchantments with forms.
+Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, and their predicates as a tree.
 
 [한국어](#한국어)
 
@@ -147,6 +147,23 @@ EnchantER edits the enchantments of a datapack (JSON in an `enchantment` folder,
 - Each effect component is a card with its form, as the components of the item component editor are: entity effects, level-based values and conditions are chosen from what the version has, and **Raw** edits the JSON as it is. What the game would refuse is pointed out at the top.
 - It opens and saves as the other editors do: in their window (`datapackTexter.enchantments.openIn`), changes stay until Ctrl+S with undo and redo, ● marks unsaved changes, closing it with unsaved changes asks whether to save them, and after a restart the tab comes back with them. Saving changes only what differs, so comments and the layout of the rest stay.
 
+## Predicates
+
+PredicatER edits the predicates of a datapack (JSON in a `predicate` folder, `predicates` before 1.21) as a tree of conditions, with the values of the chosen condition beside it. The forms are made from the definitions of [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc) for the Minecraft version of the datapack.
+
+| Goal | How |
+|---|---|
+| Edit a predicate | The **Edit Predicate** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Add a condition | **+** on an AND, OR or empty NOT, or **Add condition** below the tree; the list can be searched. An empty file starts with the first one |
+| Change a condition | Click it: its values are on the right, and those it may also have below them under **Optional properties**. The type can be changed, and values both types have stay |
+| Group conditions | **AND**, **OR** and **NOT** put the chosen condition into a new group; **Ungroup** takes the only one out of it |
+| Move conditions | Drag them before, after or into others, or Alt+↑ / Alt+↓. The arrow keys choose, Delete deletes |
+| Use another predicate | **Another predicate** in the list; **Open this predicate** opens it |
+
+- What the game would refuse is marked in the tree and told beside the value, with fixes. **Valid** or the number of problems is at the top.
+- Conditions written for another version (`condition` and lists before 26.3, `type` and IDs since) can be rewritten for that of the datapack with one click.
+- It opens and saves as the enchantment editor does (`datapackTexter.predicates.openIn`).
+
 ## Settings
 
 | Setting | Description |
@@ -168,6 +185,8 @@ EnchantER edits the enchantments of a datapack (JSON in an `enchantment` folder,
 | `datapackTexter.advancements.codeLens` | Show "Edit Advancement" above advancement files (true by default) |
 | `datapackTexter.enchantments.openIn` | Open the enchantment editor in a new window or beside the text editor |
 | `datapackTexter.enchantments.codeLens` | Show "Edit Enchantment" above enchantment files (true by default) |
+| `datapackTexter.predicates.openIn` | Open the predicate editor in a new window or beside the text editor |
+| `datapackTexter.predicates.codeLens` | Show "Edit Predicate" above predicate files (true by default) |
 | `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
@@ -364,6 +383,23 @@ EnchantER는 데이터팩의 인챈트(`enchantment` 폴더의 JSON, 마인크�
 - 효과 구성 요소마다 아이템 구성 요소 편집 창처럼 폼이 있는 카드로 나옵니다. 엔티티 효과·레벨 기반 값·조건은 그 버전에 있는 것 중에서 고르고, **원본**으로 JSON을 그대로 고칠 수 있습니다. 게임이 거부할 내용은 위쪽에 알려 줍니다.
 - 다른 편집 창처럼 열고 저장합니다: 함께 쓰는 창에 열리고(`datapackTexter.enchantments.openIn`), 바꾼 내용은 Ctrl+S를 누를 때까지 편집 창에만 있으며 실행 취소·다시 실행을 쓸 수 있고, 저장하지 않은 변경은 ●로 표시됩니다. 저장하지 않고 닫으면 저장할지 묻고, 다시 시작해도 그 변경과 함께 탭이 돌아옵니다. 저장할 때는 달라진 곳만 바꾸므로 주석과 나머지 모양은 그대로입니다.
 
+### 조건식
+
+PredicatER는 데이터팩의 조건식(`predicate` 폴더의 JSON, 1.21 전에는 `predicates`)을 조건의 트리로 보여 주고, 고른 조건의 값을 옆에서 편집합니다. 폼은 데이터팩의 마인크래프트 버전에 맞춰 [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc)의 정의로 만듭니다.
+
+| 하고 싶은 것 | 방법 |
+|---|---|
+| 조건식 편집 | 파일 맨 위의 **조건식 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 조건 추가 | AND, OR, 빈 NOT의 **+** 또는 트리 아래의 **조건 추가**. 목록에서 검색할 수 있음. 빈 파일은 첫 조건부터 시작 |
+| 조건 바꾸기 | 클릭하면 오른쪽에 값이 나오고, 더 넣을 수 있는 값은 그 아래 **선택 속성**에 있음. 종류를 바꾸면 양쪽에 다 있는 값은 남음 |
+| 조건 묶기 | **AND**, **OR**, **NOT**은 고른 조건을 새 묶음에 넣고, **묶음 풀기**는 하나뿐인 조건을 꺼냄 |
+| 조건 옮기기 | 다른 조건의 앞, 뒤, 안으로 끌어다 놓거나 Alt+↑ / Alt+↓. 화살표 키로 고르고 Delete로 삭제 |
+| 다른 조건식 쓰기 | 목록의 **다른 조건식**. **이 조건식 열기**로 그 파일을 엶 |
+
+- 게임이 거부할 내용은 트리에 표시하고 해당 값 옆에 고치는 방법과 함께 알려 줍니다. 위쪽에는 **유효함** 또는 문제 수가 나옵니다.
+- 다른 버전의 형식으로 쓰인 조건(26.3 전의 `condition`과 목록, 26.3부터의 `type`과 ID)은 한 번에 데이터팩 버전의 형식으로 바꿀 수 있습니다.
+- 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.predicates.openIn`).
+
 ### 설정
 
 | 설정 | 설명 |
@@ -385,6 +421,8 @@ EnchantER는 데이터팩의 인챈트(`enchantment` 폴더의 JSON, 마인크�
 | `datapackTexter.advancements.codeLens` | 발전과제 파일 위에 "발전과제 수정" 표시 (기본값 true) |
 | `datapackTexter.enchantments.openIn` | 인챈트 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.enchantments.codeLens` | 인챈트 파일 위에 "인챈트 수정" 표시 (기본값 true) |
+| `datapackTexter.predicates.openIn` | 조건식 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.predicates.codeLens` | 조건식 파일 위에 "조건식 수정" 표시 (기본값 true) |
 | `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |

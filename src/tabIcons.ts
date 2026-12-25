@@ -10,10 +10,10 @@ import { VERSIONS } from './text/versions.ts';
  * items, each editor has an item of the installed game.
  */
 
-export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments';
+export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments' | 'predicates';
 type Icon = vscode.Uri | { light: vscode.Uri; dark: vscode.Uri } | undefined;
 
-/** Textures of the game for each editor: a book and quill, a diamond pickaxe, redstone dust, a crafting table, a grass block, an enchanted book. */
+/** Textures of the game for each editor: a book and quill, a diamond pickaxe, redstone dust, a crafting table, a grass block, an enchanted book, a comparator. */
 const ITEMS: Record<EditorKind, string> = {
   text: 'assets/minecraft/textures/item/writable_book.png',
   items: 'assets/minecraft/textures/item/diamond_pickaxe.png',
@@ -23,6 +23,7 @@ const ITEMS: Record<EditorKind, string> = {
   // The icon of minecraft:story/root, the first advancement of the game.
   advancements: 'assets/minecraft/textures/block/grass_block_side.png',
   enchantments: 'assets/minecraft/textures/item/enchanted_book.png',
+  predicates: 'assets/minecraft/textures/item/comparator.png',
 };
 
 interface Entry { panel: vscode.WebviewPanel; kind: EditorKind; file: () => vscode.Uri | undefined }

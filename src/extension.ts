@@ -7,6 +7,7 @@ import { registerItemComponents } from './item/ext/feature.ts';
 import { registerRecipes } from './recipe/feature.ts';
 import { registerAdvancements } from './advancement/ext/feature.ts';
 import { registerEnchantments } from './enchantment/feature.ts';
+import { registerPredicates } from './predicate/feature.ts';
 import { registerTextComponents } from './text/feature.ts';
 import { Maximizer } from './text/maximize.ts';
 import { ProjectIndex } from './text/projectIndex.ts';
@@ -24,6 +25,7 @@ export function activate(context: vscode.ExtensionContext) {
   registerRecipes(context, shared);
   registerAdvancements(context, shared);
   registerEnchantments(context, shared);
+  registerPredicates(context, shared);
 }
 
 export function deactivate() {}

@@ -35,7 +35,12 @@ export const files = {
   all: [] as Uri[],
 };
 
+export const env = { language: 'en' };
+export const commands = { executeCommand: async () => undefined };
+export const window = { showInformationMessage: async () => undefined };
+
 export const workspace = {
+  getConfiguration: () => ({ get: <T>(_name: string, fallback?: T) => fallback }),
   createFileSystemWatcher: () => ({ onDidCreate: files.created.event, onDidChange: files.changed.event, onDidDelete: files.deleted.event, dispose() {} }),
   onDidChangeTextDocument: new EventEmitter<unknown>().event,
   onDidChangeWorkspaceFolders: new EventEmitter<unknown>().event,

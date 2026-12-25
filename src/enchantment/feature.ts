@@ -6,10 +6,11 @@ import * as vscode from 'vscode';
 import { onDidChangeLanguage, t } from '../lang.ts';
 import type { Maximizer } from '../text/maximize.ts';
 import type { ProjectIndex } from '../text/projectIndex.ts';
-import { EnchantmentEditor, ENCHANTMENT_PATH, enchantSetting, VIEW_TYPE } from './editor.ts';
+import { FormEditor } from '../forms/editor.ts';
+import { ENCHANTMENT_PATH, enchantments, enchantSetting, VIEW_TYPE } from './editor.ts';
 
 export function registerEnchantments(ctx: vscode.ExtensionContext, shared: { maximizer: Maximizer; project: ProjectIndex }) {
-  const editor = new EnchantmentEditor(ctx, shared.maximizer, shared.project);
+  const editor = new FormEditor(ctx, shared.maximizer, shared.project, enchantments);
 
   // A tab that was open when VS Code was closed comes back, with its unsaved changes.
   ctx.subscriptions.push(vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, {

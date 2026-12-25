@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GameData, type RawData } from '../src/item/core/data.ts';
 import { Engine, type Ref } from '../src/item/core/engine.ts';
-import { addEnchantmentRegistries, ENCHANTMENT_PATH, enchantmentId } from '../src/enchantment/editor.ts';
+import { ENCHANTMENT_PATH, enchantmentId } from '../src/enchantment/editor.ts';
+import { addFormRegistries } from '../src/forms/registries.ts';
 
 const load = (folder: string, name: string) => JSON.parse(fs.readFileSync(`data/${folder}/${name}.json`, 'utf8'));
 const raw: RawData = { schema: load('enchantment', 'schema'), registries: load('item', 'registries'), items: load('item', 'items'), blocks: load('item', 'blocks') };
-addEnchantmentRegistries(raw, load('enchantment', 'registries').reg);
+addFormRegistries(raw, load('enchantment', 'registries').reg);
 const engine = new Engine(new GameData(raw, '26.4'));
 const root = (value: unknown): Ref => {
   const d = raw.schema.disp['minecraft:resource'].enchantment.find((x) => engine.data.active(x))!;

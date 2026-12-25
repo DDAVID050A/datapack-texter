@@ -23,6 +23,9 @@ const builds = [
   // EnchantER, the enchantment editor, with the forms of the item component editor.
   { ...common, entryPoints: ['src/enchantment/webview/main.ts'], outfile: 'dist/enchantment.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/enchantment/webview/page.css'], outfile: 'dist/enchantment.css' },
+  // PredicatER, the predicate editor, with the same forms.
+  { ...common, entryPoints: ['src/predicate/webview/main.ts'], outfile: 'dist/predicate.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/predicate/webview/page.css'], outfile: 'dist/predicate.css' },
 ];
 for (const b of builds) {
   if (watch) await (await esbuild.context(b)).watch();

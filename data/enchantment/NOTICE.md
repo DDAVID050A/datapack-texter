@@ -1,6 +1,6 @@
 # Third-party data
 
-schema.json in this folder is compiled by tools/enchantment/build-schema.mjs (with the mcdoc parser of Datapack TextER) from the definitions of enchantments, their effect components, entity effects, level-based values, predicates, loot conditions and item components. The enchantment editor uses it with the registries and items of data/item (see the NOTICE there). It comes from:
+schema.json in this folder is compiled by tools/enchantment/build-schema.mjs (with the mcdoc parser of Datapack TextER) from the definitions of enchantments, their effect components, entity effects, level-based values, predicates, loot conditions and item components. The enchantment and the predicate editor use it with the registries and items of data/item (see the NOTICE there). It comes from:
 
 - https://github.com/SpyglassMC/vanilla-mcdoc, under this license:
 

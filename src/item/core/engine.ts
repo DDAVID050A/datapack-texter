@@ -34,6 +34,9 @@ export interface Issue { path: Path; severity: Severity; code: string; message: 
 export const COMPONENT = 'minecraft:data_component';
 export const TRANSIENT = new Set(['creative_slot_lock', 'map_post_processing', 'additional_trade_cost']);
 
+/** Whether an item has a component, whatever is in it: `{}`. The other way to ask for one is by its contents. */
+const PRESENCE = 'minecraft:data_component_existence_predicate', CONTENTS = 'minecraft:data_component_predicate';
+
 const INT_LIMITS: Record<string, [number, number]> = { byte: [-128, 127], short: [-32768, 32767], int: [-2147483648, 2147483647] };
 const isIntType = (t: string) => t !== 'float' && t !== 'double';
 
@@ -133,11 +136,11 @@ export class Engine {
 			case 'disp': {
 				const refs = this.dispRefs(n, e);
 				if (!refs.length) return { kind: 'any', attrs };
-				if (refs.length === 1) return this.res(refs[0].n, refs[0].e, value, attrs, depth + 1);
+				if (refs.length === 1) return this.res(refs[0].n, refs[0].e, value, n.r === PRESENCE ? { ...attrs, presence: true } : attrs, depth + 1);
 				return { kind: 'union', members: refs, attrs };
 			}
 			case 'union': {
-				const members = this.flatUnion({ n, e });
+				const members = this.meant(this.flatUnion({ n, e }));
 				if (members.length === 1) return this.res(members[0].n, members[0].e, value, attrs, depth + 1);
 				if (!members.length) return { kind: 'any', attrs };
 				return { kind: 'union', members, attrs };
@@ -157,6 +160,16 @@ export class Engine {
 	}
 	private dispRefs(n: MNode, e: Env): Ref[] {
 		return n.ix!.flatMap((x) => (x.st !== undefined ? (x.st === '%fallback' ? [] : this.lookup(n.r, x.st, e)) : this.lookup(n.r, this.access(e, x.dy!), e)));
+	}
+	/**
+	 * Of the two ways to ask for a component, the one it has. A component with a predicate for its contents reads
+	 * `{}` as that too, so its presence is no choice of its own; for the others there is nothing but that.
+	 */
+	private meant(members: Ref[]): Ref[] {
+		if (!members.some((m) => m.n.k === 'disp' && m.n.r === PRESENCE)) return members;
+		// `()` in mcdoc: no value at all.
+		const some = members.filter((m) => m.n.k !== 'disp' || !this.dispRefs(m.n, m.e).every((r) => r.n.k === 'union' && !r.n.m?.length));
+		return some.some((m) => m.n.r === CONTENTS) ? some.filter((m) => m.n.r !== PRESENCE) : some;
 	}
 	/** Expands nested unions and aliases to unions, dropping members unavailable in this version. */
 	private flatUnion(ref: Ref, depth = 0): Ref[] {

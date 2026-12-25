@@ -357,7 +357,7 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 		});
 		box.append(adder);
 	}
-	if (!r.fields.length && !r.dyn.length && !Object.keys(obj).length) box.append(h('div', { class: 'hint' }, r.open ? tr('component.freeFormDataUseThe') : tr('component.thereIsNothingToSet')));
+	if (!r.fields.length && !r.dyn.length && !Object.keys(obj).length) box.append(h('div', { class: 'hint' }, r.attrs.presence ? tr('component.onlyPresence') : r.open ? tr('component.freeFormDataUseThe') : tr('component.thereIsNothingToSet')));
 	return box;
 }
 export function keyOptions(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, obj: Obj) {

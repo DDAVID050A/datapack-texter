@@ -756,6 +756,7 @@
   "component.objectFields": "객체 { {0}{1} }",
   "component.objectKeyValue": "객체 { 키: 값 }",
   "component.emptyObject": "빈 객체 { }",
+  "component.onlyPresence": "내용과 상관없이 이 구성 요소가 있는지만 확인합니다.",
   "component.listEllipsis": "목록 [ … ]",
   "component.sNBTString": "SNBT 문자열",
   "component.colorName": "색 이름",

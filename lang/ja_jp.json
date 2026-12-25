@@ -756,6 +756,7 @@
   "component.objectFields": "オブジェクト { {0}{1} }",
   "component.objectKeyValue": "オブジェクト { キー: 値 }",
   "component.emptyObject": "空のオブジェクト { }",
+  "component.onlyPresence": "内容に関係なく、このコンポーネントがあるかどうかだけを確認します。",
   "component.listEllipsis": "リスト [ … ]",
   "component.sNBTString": "SNBT 文字列",
   "component.colorName": "色の名前",

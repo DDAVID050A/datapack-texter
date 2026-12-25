@@ -142,3 +142,22 @@ test('conditions of an older version written for a newer one, and back', () => {
   assert.ok(P.isWrittenFor(now, next) && !P.isWrittenFor(old, next));
   assert.deepEqual(P.rewrite(old, any('a:b', a)), { condition: 'minecraft:any_of', terms: [{ condition: 'minecraft:reference', name: 'a:b' }, { condition: 'minecraft:weather_check', a: true }] });
 });
+
+test('components are asked for by their contents, or by being there', () => {
+  const kind = (e: Engine, id: string, value: Val = {}) => {
+    const map = e.resolve({ n: { k: 'ref', p: '::java::world::component::DataComponentPredicate' }, e: {} }, {});
+    assert.equal(map.kind, 'struct');
+    if (map.kind !== 'struct') return '';
+    const r = e.resolve(e.dynType(e.dynFor(map, id)!, id), value);
+    return r.attrs.presence ? 'presence' : r.kind === 'union' ? r.members.map((m) => e.resolve(m, value).kind).join() : r.kind;
+  };
+  for (const e of [old, now]) {
+    assert.equal(kind(e, 'minecraft:custom_data'), 'struct,string');
+    assert.equal(kind(e, 'minecraft:damage'), 'struct');
+    assert.equal(kind(e, 'minecraft:enchantments', []), 'list');
+    assert.equal(kind(e, 'minecraft:food'), 'presence');
+    const item = (predicates: Val) => ({ ...P.newCondition(e, 'match_tool'), predicate: { predicates } });
+    assert.deepEqual(errors(e, item({ 'minecraft:food': {}, 'minecraft:custom_data': { grade: 'rare' }, 'minecraft:enchantments': [] })), []);
+  }
+  assert.equal(kind(engine('1.21.5'), 'minecraft:damage'), 'struct');
+});

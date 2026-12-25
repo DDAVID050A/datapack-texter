@@ -756,6 +756,7 @@
   "component.objectFields": "object { {0}{1} }",
   "component.objectKeyValue": "object { key: value }",
   "component.emptyObject": "empty object { }",
+  "component.onlyPresence": "Only checks that this component is there, whatever is in it.",
   "component.listEllipsis": "list [ … ]",
   "component.sNBTString": "SNBT string",
   "component.colorName": "color name",

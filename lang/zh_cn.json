@@ -756,6 +756,7 @@
   "component.objectFields": "对象 { {0}{1} }",
   "component.objectKeyValue": "对象 { 键: 值 }",
   "component.emptyObject": "空对象 { }",
+  "component.onlyPresence": "仅检查此组件是否存在,不论其内容。",
   "component.listEllipsis": "列表 [ … ]",
   "component.sNBTString": "SNBT 字符串",
   "component.colorName": "颜色名称",

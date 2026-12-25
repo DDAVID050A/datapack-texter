@@ -1,1 +1,7 @@
-{ "version": "2.0.0", "tasks": [{ "type": "npm", "script": "build", "label": "npm: build", "problemMatcher": [] }] }
+{
+  "version": "2.0.0",
+  "tasks": [
+    // What `npm run build` does, without npm: Windows does not let PowerShell run npm.ps1 unless it is told to.
+    { "label": "build", "type": "process", "command": "node", "args": ["esbuild.mjs"], "options": { "cwd": "${workspaceFolder}" }, "group": "build", "problemMatcher": [] }
+  ]
+}

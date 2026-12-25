@@ -18,10 +18,19 @@
 			"database_id": "e2fb49d2-e416-4909-aad9-8206cbe04b7c"
 		}
 	],
+	// Of all senders together: the code never reads an address.
 	"ratelimits": [
 		{
-			"name": "LIMIT",
+			"name": "REPORTS",
 			"namespace_id": "1001",
+			"simple": {
+				"limit": 600,
+				"period": 60
+			}
+		},
+		{
+			"name": "STATISTICS",
+			"namespace_id": "1002",
 			"simple": {
 				"limit": 20,
 				"period": 60

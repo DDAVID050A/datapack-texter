@@ -271,7 +271,8 @@ To see which editors are worth more work, Datapack TextER sends this once a day 
 { "version": "1.9.0", "language": "en_us", "editors": { "text": { "opens": 5, "minutes": 32 } } }
 ```
 
-- The server adds the **country** the request came from (told by Cloudflare) and the day. Reports are added to the sums of the day and not kept, and the sums are **deleted after a year**. IP addresses are not stored; Cloudflare uses them to deliver the request, and the server to limit how many come in a minute.
+- The server adds the **country** the request came from (told by Cloudflare) and the day. Reports are added to the sums of the day and not kept, and the sums are **deleted after a year**. Countries, languages, versions and editors are summed apart, so that no combination that may be yours is kept.
+- The code of the server **neither reads nor stores IP addresses**, and its logs are off. Cloudflare, which runs it, sees the address of every request, as any server does ([its privacy policy](https://www.cloudflare.com/privacypolicy/)).
 - There is **no ID** of you or your computer, and nothing of your files, their names or paths, your settings or your projects.
 - You are asked once, when an editor opens for the first time. Until you agree, nothing is counted or sent; closing the question is no agreement. Change your answer at any time with `datapackTexter.telemetry`. Nothing is counted or sent either while the telemetry of VS Code (`telemetry.telemetryLevel`) is not `all`. What was counted but not sent is deleted when it is turned off. What was sent cannot be found again to delete it, as nothing tells whose it is.
 - The code: [`src/usage`](https://github.com/DDAVID050A/datapack-texter/tree/main/src/usage) and the server in [`telemetry`](https://github.com/DDAVID050A/datapack-texter/tree/main/telemetry).
@@ -543,7 +544,8 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 { "version": "1.9.0", "language": "ko_kr", "editors": { "text": { "opens": 5, "minutes": 32 } } }
 ```
 
-- 서버는 요청이 온 **국가**(Cloudflare가 알려 줌)와 날짜를 더합니다. 보고는 그날의 합계에 더한 뒤 남기지 않고, 합계는 **1년이 지나면 지웁니다**. IP 주소는 저장하지 않으며, Cloudflare가 요청을 전달할 때와 서버가 1분 동안의 요청 수를 제한할 때만 쓰입니다.
+- 서버는 요청이 온 **국가**(Cloudflare가 알려 줌)와 날짜를 더합니다. 보고는 그날의 합계에 더한 뒤 남기지 않고, 합계는 **1년이 지나면 지웁니다**. 국가, 언어, 버전, 편집 창을 따로따로 더하므로, 한 사람의 것일 수 있는 조합은 남지 않습니다.
+- 서버 코드는 **IP 주소를 읽지도 저장하지도 않으며**, 로그도 꺼 두었습니다. 서버를 운영하는 Cloudflare는 다른 모든 서버처럼 요청의 IP를 보게 됩니다([Cloudflare 개인정보처리방침](https://www.cloudflare.com/privacypolicy/)).
 - 사용자나 컴퓨터를 구분하는 **ID가 없고**, 파일 내용·이름·경로, 설정, 프로젝트에 관한 것은 보내지 않습니다.
 - 처음 편집 창을 열 때 한 번 동의를 묻습니다. 동의하기 전에는 세거나 보내지 않으며, 알림을 그냥 닫으면 동의하지 않은 것으로 봅니다. 답은 `datapackTexter.telemetry`로 언제든 바꿀 수 있습니다. VS Code의 원격 분석(`telemetry.telemetryLevel`)이 `all`이 아닐 때도 세거나 보내지 않습니다. 끄면 아직 보내지 않은 기록은 지워집니다. 이미 보낸 것은 누구 것인지 알 수 없어 따로 찾아 지울 수 없습니다.
 - 코드: [`src/usage`](https://github.com/DDAVID050A/datapack-texter/tree/main/src/usage), 서버는 [`telemetry`](https://github.com/DDAVID050A/datapack-texter/tree/main/telemetry)

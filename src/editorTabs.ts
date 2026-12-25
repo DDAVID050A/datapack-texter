@@ -1,16 +1,18 @@
 import * as vscode from 'vscode';
+import { type Editor, EDITORS } from './usage/core.ts';
 
 /**
  * The editors (text components, the calculator, items and recipes) share one window: whichever opens first makes it,
  * and the other opens its tabs beside.
  */
 
-const VIEW_TYPES = ['datapackTexter.text', 'datapackTexter.calculator', 'datapackTexter.items', 'datapackTexter.recipes', 'datapackTexter.advancements', 'datapackTexter.enchantments', 'datapackTexter.predicates', 'datapackTexter.modifiers'];
-
-export function isEditorTab(tab: vscode.Tab): boolean {
+/** The editor of a tab. */
+export function editorKind(tab: vscode.Tab): Editor | undefined {
   // VS Code puts a prefix of its own before the type.
-  return tab.input instanceof vscode.TabInputWebview && VIEW_TYPES.some(type => (tab.input as vscode.TabInputWebview).viewType.endsWith(type));
+  const input = tab.input;
+  return input instanceof vscode.TabInputWebview ? EDITORS.find(e => input.viewType.endsWith('datapackTexter.' + e)) : undefined;
 }
+export const isEditorTab = (tab: vscode.Tab) => editorKind(tab) !== undefined;
 
 /** Where the tabs of the editors are, if there are any. */
 export function editorColumn(): vscode.ViewColumn | undefined {

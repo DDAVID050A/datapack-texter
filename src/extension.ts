@@ -10,6 +10,7 @@ import { registerEnchantments } from './enchantment/feature.ts';
 import { registerPredicates } from './predicate/feature.ts';
 import { registerModifiers } from './modifier/feature.ts';
 import { registerTextComponents } from './text/feature.ts';
+import { registerUsage } from './usage/feature.ts';
 import { Maximizer } from './text/maximize.ts';
 import { ProjectIndex } from './text/projectIndex.ts';
 
@@ -28,6 +29,7 @@ export function activate(context: vscode.ExtensionContext) {
   registerEnchantments(context, shared);
   registerPredicates(context, shared);
   registerModifiers(context, shared);
+  registerUsage(context);
 }
 
 export function deactivate() {}

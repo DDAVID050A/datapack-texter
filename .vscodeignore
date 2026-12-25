@@ -9,6 +9,7 @@ tsconfig.json
 **/*.map
 .gitignore
 tools/**
+telemetry/**
 dist/test/**
 dist/*.test.cjs
 *.gif

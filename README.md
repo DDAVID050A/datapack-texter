@@ -188,6 +188,7 @@ ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` fold
 | Setting | Description |
 |---|---|
 | `datapackTexter.language` | The language of the editor: Auto (by default; the language of VS Code if `lang/` has a file for it, otherwise English), or one of the files in `lang/` (`en_us` English, `ko_kr` 한국어, `ja_jp` 日本語, `zh_cn` 简体中文, `es_es` Español) |
+| `datapackTexter.telemetry` | Send [usage statistics](#usage-statistics) once a day (false by default, until you agree) |
 | `datapackTexter.minecraftVersion` | The Minecraft version you are making a datapack for: Auto (by default) or 1.20.5 to 26.4 |
 | `datapackTexter.textEditor.openIn` | Open the editor in a new window or beside the text editor |
 | `datapackTexter.calculator.openIn` | Open the calculator in a new window or beside the text editor |
@@ -261,6 +262,19 @@ Every shortcut can be changed in the settings. Write it like `Ctrl+Shift+B`, sep
 - The texts of the extension are in `lang/` (`en_us.json`, `ko_kr.json`, `ja_jp.json`, `zh_cn.json`, `es_es.json`), under keys as Minecraft names them (`text.…`, `computer.…`, `component.…`, `recipe.…`, and `package.…` for the commands and settings). The names of the game (items, enchantments, …) come from the installed game, in the same language.
 - Japanese, Simplified Chinese and Spanish were translated by AI and have not been checked by native speakers yet. If a text is wrong or reads oddly, please report it in the [issues](https://github.com/DDAVID050A/datapack-texter/issues) with the language, the text and a better one.
 - To add a language, copy `lang/en_us.json` to `lang/<code>.json` with the code of the game (`ja_jp`, `de_de`, `zh_cn`, …), translate the texts, set `language.name` (as the language names itself) and `language.code`, and run `npm run build`. The build adds it to the `datapackTexter.language` setting and writes the `package.nls.<locale>.json` of the commands and settings; Auto picks it where VS Code is in that language. Keys left out stay English.
+
+## Usage statistics
+
+To see which editors are worth more work, Datapack TextER sends this once a day it is used, **only if you agree**, and nothing else:
+
+```json
+{ "version": "1.9.0", "language": "en_us", "editors": { "text": { "opens": 5, "minutes": 32 } } }
+```
+
+- The server adds the **country** the request came from (told by Cloudflare) and the day. Reports are added to the sums of the day and not kept, and the sums are **deleted after a year**. IP addresses are not stored; Cloudflare uses them to deliver the request, and the server to limit how many come in a minute.
+- There is **no ID** of you or your computer, and nothing of your files, their names or paths, your settings or your projects.
+- You are asked once, when an editor opens for the first time. Until you agree, nothing is counted or sent; closing the question is no agreement. Change your answer at any time with `datapackTexter.telemetry`. Nothing is counted or sent either while the telemetry of VS Code (`telemetry.telemetryLevel`) is not `all`. What was counted but not sent is deleted when it is turned off. What was sent cannot be found again to delete it, as nothing tells whose it is.
+- The code: [`src/usage`](https://github.com/DDAVID050A/datapack-texter/tree/main/src/usage) and the server in [`telemetry`](https://github.com/DDAVID050A/datapack-texter/tree/main/telemetry).
 
 ## Acknowledgements
 
@@ -445,6 +459,7 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 | 설정 | 설명 |
 |---|---|
 | `datapackTexter.language` | 편집창의 언어: Auto(기본값; VS Code의 언어로 하되, `lang/`에 그 언어 파일이 없으면 영어) 또는 `lang/`의 파일 중 하나(`en_us` English, `ko_kr` 한국어, `ja_jp` 日本語, `zh_cn` 简体中文, `es_es` Español) |
+| `datapackTexter.telemetry` | 하루에 한 번 [사용 통계](#사용-통계) 보내기 (기본값 false, 동의하면 켜짐) |
 | `datapackTexter.minecraftVersion` | 데이터팩을 만들 마인크래프트 버전: Auto(기본값) 또는 1.20.5~26.4 |
 | `datapackTexter.textEditor.openIn` | 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.calculator.openIn` | 계산기를 새 창 또는 텍스트 편집기 옆에 열기 |
@@ -519,6 +534,19 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 - 확장의 글은 마인크래프트처럼 `lang/`의 `en_us.json`, `ko_kr.json`, `ja_jp.json`, `zh_cn.json`, `es_es.json`에 키(`text.…`, `computer.…`, `component.…`, `recipe.…`, 명령·설정 이름은 `package.…`)별로 들어 있습니다. 아이템·인챈트 같은 게임 속 이름은 설치된 게임에서 같은 언어로 읽습니다.
 - 일본어, 간체 중국어, 스페인어는 AI로 번역했으며 아직 원어민의 검토를 거치지 않았습니다. 틀리거나 어색한 번역은 [issues](https://github.com/DDAVID050A/datapack-texter/issues)에 언어, 해당 문장, 고친 문장과 함께 제보해 주세요.
 - 언어를 추가하려면 `lang/en_us.json`을 게임의 언어 코드(`ja_jp`, `de_de`, `zh_cn` 등)로 `lang/<코드>.json`에 복사해 번역하고, `language.name`(그 언어로 쓴 이름)과 `language.code`를 정한 뒤 `npm run build`를 실행하면 됩니다. 빌드가 `datapackTexter.language` 설정에 추가하고 명령·설정 이름의 `package.nls.<로캘>.json`을 만듭니다. VS Code가 그 언어이면 Auto가 고릅니다. 빠진 키는 영어로 나옵니다.
+
+### 사용 통계
+
+어떤 편집 창에 더 힘을 쏟을지 알기 위해, Datapack TextER는 **동의한 경우에만** 쓴 날마다 하루에 한 번 아래 내용만 보냅니다.
+
+```json
+{ "version": "1.9.0", "language": "ko_kr", "editors": { "text": { "opens": 5, "minutes": 32 } } }
+```
+
+- 서버는 요청이 온 **국가**(Cloudflare가 알려 줌)와 날짜를 더합니다. 보고는 그날의 합계에 더한 뒤 남기지 않고, 합계는 **1년이 지나면 지웁니다**. IP 주소는 저장하지 않으며, Cloudflare가 요청을 전달할 때와 서버가 1분 동안의 요청 수를 제한할 때만 쓰입니다.
+- 사용자나 컴퓨터를 구분하는 **ID가 없고**, 파일 내용·이름·경로, 설정, 프로젝트에 관한 것은 보내지 않습니다.
+- 처음 편집 창을 열 때 한 번 동의를 묻습니다. 동의하기 전에는 세거나 보내지 않으며, 알림을 그냥 닫으면 동의하지 않은 것으로 봅니다. 답은 `datapackTexter.telemetry`로 언제든 바꿀 수 있습니다. VS Code의 원격 분석(`telemetry.telemetryLevel`)이 `all`이 아닐 때도 세거나 보내지 않습니다. 끄면 아직 보내지 않은 기록은 지워집니다. 이미 보낸 것은 누구 것인지 알 수 없어 따로 찾아 지울 수 없습니다.
+- 코드: [`src/usage`](https://github.com/DDAVID050A/datapack-texter/tree/main/src/usage), 서버는 [`telemetry`](https://github.com/DDAVID050A/datapack-texter/tree/main/telemetry)
 
 ### 감사의 말
 

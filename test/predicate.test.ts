@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { GameData, type RawData } from '../src/item/core/data.ts';
+import { GameData, setNamespacedIds, writtenKey, type RawData } from '../src/item/core/data.ts';
 import { Engine } from '../src/item/core/engine.ts';
 import { get, type Val } from '../src/item/core/value.ts';
 import { addFormRegistries } from '../src/forms/registries.ts';
@@ -184,4 +184,10 @@ test('a number provider stays one when its type changes', () => {
   // What is new starts as a number, not as some provider of the game.
   const ref = now.at(P.predicateRef(), scores({ type: 'minecraft:sub' }), [...at, 'left'])!;
   assert.equal(now.generate(ref), 0);
+});
+
+test('suggested keys: IDs with their namespace as set, names as they are', () => {
+  assert.deepEqual(['minecraft:food', 'my:thing', 'hello', 'mainhand'].map(writtenKey), ['minecraft:food', 'my:thing', 'hello', 'mainhand']);
+  setNamespacedIds(false);
+  try { assert.deepEqual(['minecraft:food', 'my:thing', 'hello'].map(writtenKey), ['food', 'my:thing', 'hello']); } finally { setNamespacedIds(true); }
 });

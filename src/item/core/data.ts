@@ -26,6 +26,8 @@ let namespaced = true;
 export function setNamespacedIds(on: boolean) { namespaced = on; }
 /** An ID of the game as new ones are written: `minecraft:food` or `food`. */
 export const written = (id: string) => (namespaced ? full(id) : short(id));
+/** A suggested key: an ID has its namespace there; names (scoreboard objectives, slots) have none, and get none. */
+export const writtenKey = (key: string) => (key.includes(':') ? written(key) : key);
 
 export function compareVersions(a: string, b: string): number {
 	const x = a.split('.').map(Number), y = b.split('.').map(Number);

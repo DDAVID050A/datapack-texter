@@ -6,7 +6,7 @@ import { categories, info, type Category } from '../core/info.ts';
 import { outputs } from '../core/locate.ts';
 import { additionOps, fixAll, suitsItem, validateComponents, type Context } from '../core/rules.ts';
 import { clone, equal, get, set, type Obj, type Path, type Val } from '../core/value.ts';
-import { combo, h, rich } from './dom.ts';
+import { combo, h, refocus, rich } from './dom.ts';
 import { form, isTextComponent, rawInput, type FormHost } from './form.ts';
 import type { ItemState, ToExtension, ToWebview } from './protocol.ts';
 import { preview } from './look.ts';
@@ -234,7 +234,7 @@ function renderCard(key: string) {
 	if (focus) {
 		const n = next.querySelector<HTMLInputElement>(`[data-path="${CSS.escape(focus)}"]`);
 		if (n) {
-			n.focus();
+			refocus(n);
 			if (sel && sel[0] !== null) try { n.setSelectionRange(sel[0]!, sel[1]); } catch { /* not a text field */ }
 		}
 	}

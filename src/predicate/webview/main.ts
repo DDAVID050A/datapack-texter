@@ -3,10 +3,10 @@
  * with the forms of the item component editor from the definitions of vanilla-mcdoc.
  */
 import { setTexts, tr } from '../../item/core/i18n.ts';
-import { GameData, setNamespacedIds, short, written, type RawData } from '../../item/core/data.ts';
+import { GameData, setNamespacedIds, short, writtenKey, type RawData } from '../../item/core/data.ts';
 import { Engine, type Issue, type Ref } from '../../item/core/engine.ts';
 import { clone, get, isObj, set, type Obj, type Path, type Val } from '../../item/core/value.ts';
-import { combo, h, rich } from '../../item/webview/dom.ts';
+import { combo, h, refocus, rich } from '../../item/webview/dom.ts';
 import { form, keyOptions, rawInput, type FormHost } from '../../item/webview/form.ts';
 import { compareVersions } from '../../text/versions.ts';
 import * as P from '../core.ts';
@@ -436,7 +436,7 @@ function renderProps() {
   props.scrollTop = scroll;
   if (focus) {
     const n = props.querySelector<HTMLInputElement>(`[data-path="${CSS.escape(focus)}"]`);
-    n?.focus();
+    if (n) refocus(n);
     if (n && caret !== null) try { n.setSelectionRange(caret, caret); } catch { /* not a text field */ }
   }
   check();
@@ -497,7 +497,7 @@ function fieldsOf(r: Struct, v: Obj, at: Path, skip: Set<string>, more: More[], 
   }
   for (const { value: key } of r.dyn.length ? keyOptions(host, r, v) : []) {
     const d = e.dynFor(r, key);
-    if (d) more.push({ key: short(key), add: () => addValue([...at, written(key)], e.dynType(d, key)) });
+    if (d) more.push({ key: short(key), add: () => addValue([...at, writtenKey(key)], e.dynType(d, key)) });
   }
   return rows;
 }

@@ -1,7 +1,7 @@
 // Schema driven forms.
 import { tr } from '../core/i18n.ts';
 import { typeText } from '../core/assist.ts';
-import { full, short, written } from '../core/data.ts';
+import { full, short, writtenKey } from '../core/data.ts';
 import { nameAttribute, rangeText, type Engine, type Ref, type Resolved } from '../core/engine.ts';
 import { info } from '../core/info.ts';
 import { isObj, isOpaque, items, num, parse, suffix, toJson, toSnbt, type Obj, type Path, type Val } from '../core/value.ts';
@@ -343,7 +343,7 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 				type: 'button', class: 'chip', title: o.value,
 				onclick: () => {
 					const d = host.engine.dynFor(r, o.value);
-					if (d) host.set([...path, written(o.value)], host.engine.generate(host.engine.dynType(d, o.value)), true);
+					if (d) host.set([...path, writtenKey(o.value)], host.engine.generate(host.engine.dynType(d, o.value)), true);
 				},
 			}, '+ ' + short(o.value)))));
 		}

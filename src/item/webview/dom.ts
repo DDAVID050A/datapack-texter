@@ -22,6 +22,13 @@ export function rich(text: string): Node[] {
 
 export interface Option { value: string; hint?: string }
 
+let returning = false;
+/** Gives the focus back to a field that was drawn anew. Nobody went into it, so its suggestions stay closed. */
+export function refocus(el: HTMLElement) {
+	returning = true;
+	try { el.focus(); } finally { returning = false; }
+}
+
 /** Text input with a filtered suggestion popup. */
 export function combo(value: string, options: () => Option[], attrs: Attrs & { onvalue: (v: string, done: boolean) => void }): HTMLElement {
 	const { onvalue, ...rest } = attrs;
@@ -71,7 +78,7 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 		opts[active].classList.add('active');
 		opts[active].scrollIntoView({ block: 'nearest' });
 	}
-	input.addEventListener('focus', () => { input.select(); show(''); });
+	input.addEventListener('focus', () => { if (returning) return; input.select(); show(''); });
 	input.addEventListener('click', () => { if (pop.hidden) show(''); });
 	input.addEventListener('input', () => { show(input.value); onvalue(input.value, false); });
 	input.addEventListener('blur', () => { hide(); });

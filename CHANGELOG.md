@@ -7,6 +7,8 @@
 - A component asked for by the predicates of an item (1.21.11 and later) shows only what it can be asked for: its contents, or, for a component without a predicate of its own (such as `food`), that it is there. There is no choice of an empty object any more, which was written as the contents left empty are.
 - Choosing another `type` of a number provider where a range is possible too (such as the scores of `entity_scores`) keeps it a provider, with what that type needs, instead of making it a range of `min` and `max`.
 - Values that take a number or a number provider start as a number, not as the ID of a provider of the game (`minecraft:brewing/uses_default`).
+- The suggestions of a field close when one is chosen, also when the form is drawn again for it.
+- A scoreboard objective added from the suggested keys (`+ hello`) is written as it is, not as `minecraft:hello`.
 
 ## 1.6.9
 

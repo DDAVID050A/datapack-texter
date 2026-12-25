@@ -275,6 +275,7 @@ To see which editors are worth more work, Datapack TextER sends this once a day 
 - The code of the server **neither reads nor stores IP addresses**, and its logs are off. Cloudflare, which runs it, sees the address of every request, as any server does ([its privacy policy](https://www.cloudflare.com/privacypolicy/)).
 - There is **no ID** of you or your computer, and nothing of your files, their names or paths, your settings or your projects.
 - You are asked once, when an editor opens for the first time. Until you agree, nothing is counted or sent; closing the question is no agreement. Change your answer at any time with `datapackTexter.telemetry`. Nothing is counted or sent either while the telemetry of VS Code (`telemetry.telemetryLevel`) is not `all`. What was counted but not sent is deleted when it is turned off. What was sent cannot be found again to delete it, as nothing tells whose it is.
+- What this cannot promise: on a day with a single report, its country and its use are known to be of the same person, though not of whom. The database, which only the developer can open, has countries with few reports too; the page of the statistics shows those with fewer than five as "other". Cloudflare keeps deleted data for up to 30 days to restore the database. And you have to trust that the server runs the code published here.
 - The code: [`src/usage`](https://github.com/DDAVID050A/datapack-texter/tree/main/src/usage) and the server in [`telemetry`](https://github.com/DDAVID050A/datapack-texter/tree/main/telemetry).
 
 ## Acknowledgements
@@ -548,6 +549,7 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 - 서버 코드는 **IP 주소를 읽지도 저장하지도 않으며**, 로그도 꺼 두었습니다. 서버를 운영하는 Cloudflare는 다른 모든 서버처럼 요청의 IP를 보게 됩니다([Cloudflare 개인정보처리방침](https://www.cloudflare.com/privacypolicy/)).
 - 사용자나 컴퓨터를 구분하는 **ID가 없고**, 파일 내용·이름·경로, 설정, 프로젝트에 관한 것은 보내지 않습니다.
 - 처음 편집 창을 열 때 한 번 동의를 묻습니다. 동의하기 전에는 세거나 보내지 않으며, 알림을 그냥 닫으면 동의하지 않은 것으로 봅니다. 답은 `datapackTexter.telemetry`로 언제든 바꿀 수 있습니다. VS Code의 원격 분석(`telemetry.telemetryLevel`)이 `all`이 아닐 때도 세거나 보내지 않습니다. 끄면 아직 보내지 않은 기록은 지워집니다. 이미 보낸 것은 누구 것인지 알 수 없어 따로 찾아 지울 수 없습니다.
+- 보장할 수 없는 것: 보고가 1건뿐인 날은 그날의 국가와 사용량이 같은 사람의 것임을 알 수 있습니다(누구인지는 알 수 없습니다). 데이터베이스에는 보고가 적은 국가도 들어 있으며 개발자만 볼 수 있고, 통계 페이지에서는 5건 미만인 국가를 "기타"로 묶습니다. Cloudflare는 데이터베이스를 되돌릴 수 있도록 지운 데이터를 최대 30일 동안 보관합니다. 서버가 여기에 공개된 코드대로 동작한다는 것은 개발자를 믿으셔야 합니다.
 - 코드: [`src/usage`](https://github.com/DDAVID050A/datapack-texter/tree/main/src/usage), 서버는 [`telemetry`](https://github.com/DDAVID050A/datapack-texter/tree/main/telemetry)
 
 ### 감사의 말

@@ -31,7 +31,7 @@ let created = false;
 
 const removable = (part: string) => ['criterion', 'group', 'rewards', 'parent', 'display'].includes(kindOf(part));
 
-/** Opens the editor of a node as a dialog, as Datapack TextER edits its parts. */
+/** Opens the editor of a node as a dialog, as Datapack EditER edits its parts. */
 export function openEditor(part: string, made = false) {
   if (dialog || !current()) return;
   editing = part;

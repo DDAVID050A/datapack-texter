@@ -1,6 +1,6 @@
 /**
  * EnchantER, the enchantment editor: enchantments of a data pack edited with forms, opened and saved as the
- * other editors of Datapack TextER are.
+ * other editors of Datapack EditER are.
  */
 import * as vscode from 'vscode';
 import { onDidChangeLanguage, t } from '../lang.ts';

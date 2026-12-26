@@ -1,6 +1,6 @@
 /*
  * Datapack ComputER — UI text, from the files of lang/ (en_us.json, ko_kr.json, …) under computer.<key>.
- * The language is Datapack TextER's `datapackTexter.language` setting, a file of lang/ or auto.
+ * The language is Datapack EditER's `datapackTexter.language` setting, a file of lang/ or auto.
  * Used by the extension host (CommonJS) and the webview (global `CalcI18n`).
  */
 (function (root, factory) {

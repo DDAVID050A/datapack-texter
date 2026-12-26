@@ -1,4 +1,4 @@
-/* The frame of the page follows Datapack TextER: header, toolbars, the work space, the output. */
+/* The frame of the page follows Datapack EditER: header, toolbars, the work space, the output. */
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; }
 body {
@@ -266,7 +266,7 @@ dialog .buttons button { height: 28px; padding: 0 14px; }
 button.danger { color: var(--vscode-errorForeground); }
 .node.selected .port { opacity: 1; }
 
-/* ---------- the editor of a node: a dialog, as in Datapack TextER ---------- */
+/* ---------- the editor of a node: a dialog, as in Datapack EditER ---------- */
 dialog.editor { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 16px 18px; }
 dialog.editor form { max-height: calc(100vh - 82px); }
 dialog.editor h2 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
@@ -391,7 +391,7 @@ dialog input:focus, dialog textarea:focus, dialog select:focus, .menu input:focu
 }
 dialog button:focus-visible { outline-offset: -1px; }
 
-/* Completions, as in the other editors of Datapack TextER. */
+/* Completions, as in the other editors of Datapack EditER. */
 .choices {
   overflow-y: auto; overscroll-behavior: contain; border-radius: 2px; max-height: 240px; font-family: var(--vscode-editor-font-family);
   background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent));

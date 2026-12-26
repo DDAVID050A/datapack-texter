@@ -35,7 +35,7 @@ export class Workbench {
 	private changed = new vscode.EventEmitter<void>();
 
 	constructor(readonly ctx: vscode.ExtensionContext, private readonly project?: ProjectIndex) {
-		// The language of Datapack TextER (`datapackTexter.language`), with its texts from lang/.
+		// The language of Datapack EditER (`datapackTexter.language`), with its texts from lang/.
 		useLanguage();
 		const load = (n: string) => JSON.parse(fs.readFileSync(path.join(ctx.extensionPath, 'data', 'item', `${n}.json`), 'utf8'));
 		this.raw = { schema: load('schema'), registries: load('registries'), items: load('items'), blocks: load('blocks') };

@@ -1,6 +1,6 @@
 /**
  * The recipe editor: crafting recipes on a crafting table. It came from RecipER and is now part of
- * Datapack TextER, opened and saved as the text component editor is.
+ * Datapack EditER, opened and saved as the text component editor is.
  */
 import * as vscode from 'vscode';
 import { onDidChangeLanguage, t, textsFor } from '../lang.ts';

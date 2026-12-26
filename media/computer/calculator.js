@@ -1,4 +1,4 @@
-/* Datapack ComputER — expression editor (Datapack TextER style)
+/* Datapack ComputER — expression editor (Datapack EditER style)
  * Top: an editable page where math is typed as plain text and game data (storage, score, …) are pills.
  * Bottom: the JSON output.
  * The editor's content is serialized to an expression string where each pill is its JSON literal,

@@ -8,7 +8,7 @@ let I18n: any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let Core: any;
 
-/** Uses the language of Datapack TextER (`datapackTexter.language`). */
+/** Uses the language of Datapack EditER (`datapackTexter.language`). */
 export function applyLanguage(extensionPath: string): string {
   I18n ??= require(path.join(extensionPath, 'media', 'computer', 'i18n.js'));
   Core ??= require(path.join(extensionPath, 'media', 'computer', 'core.js'));

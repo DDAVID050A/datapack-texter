@@ -1,5 +1,5 @@
 /**
- * IDs of the game by version, from data/item/registries.json (generated for Datapack TextER from misode/mcmeta; see data/NOTICE.md).
+ * IDs of the game by version, from data/item/registries.json (generated for Datapack EditER from misode/mcmeta; see data/NOTICE.md).
  * Each registry lists groups of names by the range of versions (indices of `versions`) they exist in.
  */
 import * as fs from 'node:fs';

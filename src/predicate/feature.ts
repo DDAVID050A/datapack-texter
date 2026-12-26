@@ -1,4 +1,4 @@
-/** PredicatER, the predicate editor, opened and saved as the other editors of Datapack TextER are. */
+/** PredicatER, the predicate editor, opened and saved as the other editors of Datapack EditER are. */
 import * as vscode from 'vscode';
 import { FormEditor } from '../forms/editor.ts';
 import { conditionUri, type ConditionRoot } from '../forms/part.ts';

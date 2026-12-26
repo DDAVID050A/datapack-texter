@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.1
+
+- The extension is now called **Datapack EditER**, as it edits far more than text components. TextER stays the name of the text component editor. Its ID (`ddavid050a.datapack-texter`) and its settings (`datapackTexter.*`) are the same, so nothing has to be set again.
+
 ## 1.11.0
 
 - DialogER, the dialog editor (Minecraft 1.21.6 and later): **Edit Dialog** above a file in a `dialog` folder, or above a `dialog show` command of a function, shows the dialog as the game does, with the parts it is made of at the left and the properties of the chosen part at the right. The five types, bodies, inputs, buttons and all their actions are there, after the definitions of [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc). **Try** makes the buttons and inputs of the preview work and says what a click runs. In a function, `$(name)` can stand for texts, numbers and switches: the line then gets its `$`, loses it with the last macro, and values can be tried in the preview. Problems such as an input that a command template asks for but is not there, or a macro in a JSON file, are said where they are. The commands of clicks are read to their end with the command tree of the version: a command that does not exist, is not finished, goes on too long or names an item that is not there is marked, and so are templates the game could not load.

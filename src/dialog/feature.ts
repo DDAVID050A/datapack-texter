@@ -1,4 +1,4 @@
-/** DialogER, the dialog editor, opened and saved as the other editors of Datapack TextER are. */
+/** DialogER, the dialog editor, opened and saved as the other editors of Datapack EditER are. */
 import * as vscode from 'vscode';
 import { commandSources } from '../computer/commandSource.ts';
 import { FormEditor } from '../forms/editor.ts';

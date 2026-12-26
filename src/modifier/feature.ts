@@ -1,4 +1,4 @@
-/** ModifiER, the item modifier editor, opened and saved as the other editors of Datapack TextER are. */
+/** ModifiER, the item modifier editor, opened and saved as the other editors of Datapack EditER are. */
 import * as vscode from 'vscode';
 import { FormEditor } from '../forms/editor.ts';
 import { conditionUri } from '../forms/part.ts';

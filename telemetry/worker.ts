@@ -112,8 +112,8 @@ async function statistics(url: URL, env: Env): Promise<Response> {
   const rows = (list: Sum[]): Row[] => list.map((r) => ({ name: r.name, value: r.reports }));
   const few = countries.filter((r) => r.reports < FEW);
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
-  const page = `<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Datapack TextER 사용 통계</title><style>${STYLE}</style>
-<h1>Datapack TextER 사용 통계</h1><nav>${PERIODS.map((d) => `<a href="?days=${d}"${d === days ? ' aria-current="page"' : ''}>${d}일</a>`).join('')}</nav>
+  const page = `<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Datapack EditER 사용 통계</title><style>${STYLE}</style>
+<h1>Datapack EditER 사용 통계</h1><nav>${PERIODS.map((d) => `<a href="?days=${d}"${d === days ? ' aria-current="page"' : ''}>${d}일</a>`).join('')}</nav>
 <div class="tiles"><div><span>보고 (사용자마다 쓴 날 하루에 1건)</span><b>${number(sum(byDay.map((r) => r.reports)))}</b></div><div><span>연 횟수</span><b>${number(sum(editors.map((r) => r.opens)))}</b></div><div><span>쓴 시간</span><b>${time(sum(editors.map((r) => r.minutes)))}</b></div></div>
 ${table('ER별 사용량', ['편집 창', '쓴 시간', '연 횟수', '보고'], editors.map((r) => ({ name: NAMES[r.name as Editor] ?? r.name, value: r.minutes, more: [number(r.opens), number(r.reports)] })), time)}
 <div class="two">${table('국가', ['국가', '보고'], [...countries.filter((r) => r.reports >= FEW).map((r) => ({ name: country(r.name), value: r.reports })), ...(few.length ? [{ name: `기타 (${FEW}건 미만인 국가)`, value: sum(few.map((r) => r.reports)) }] : [])])}${table('언어', ['언어', '보고'], rows(languages))}${table('버전', ['버전', '보고'], rows(versions))}<div class="days">${table('받은 날 (UTC)', ['날짜', '보고'], rows(byDay))}</div></div></html>`;

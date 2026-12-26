@@ -58,7 +58,7 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 		for (const { issue, start, end } of a.issues) {
 			if (issue.severity === 'info' && !hints) continue;
 			const d = new vscode.Diagnostic(range(doc, start, end), issue.message, { error: vscode.DiagnosticSeverity.Error, warning: vscode.DiagnosticSeverity.Warning, info: vscode.DiagnosticSeverity.Information }[issue.severity]);
-			d.source = `Datapack TextER (${a.version})`;
+			d.source = `Datapack EditER (${a.version})`;
 			d.code = issue.code;
 			out.push(d);
 		}
@@ -66,7 +66,7 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 		if (wb.supports(doc) === 'mcfunction')
 			for (const e of a.located.errors) {
 				const d = new vscode.Diagnostic(range(doc, e.start, Math.max(e.end, e.start + 1)), e.message, vscode.DiagnosticSeverity.Error);
-				d.source = 'Datapack TextER';
+				d.source = 'Datapack EditER';
 				d.code = 'syntax';
 				out.push(d);
 			}

@@ -75,7 +75,7 @@ test('every key the code asks for is there', () => {
 test('the texts of package.json are there, and only those', () => {
   const asked = [...new Set([...fs.readFileSync('package.json', 'utf8').matchAll(/"%([^%"]+)%"/g)].map((m) => 'package.' + m[1]))];
   assert.ok(asked.length > 50, String(asked.length));
-  // Names such as "Datapack TextER" stay the same in Korean.
+  // Names such as "Datapack EditER" stay the same in Korean.
   assert.deepEqual(asked.filter((k) => !en[k] || !ko[k]), []);
   assert.deepEqual(Object.keys(en).filter((k) => k.startsWith('package.') && !asked.includes(k)), []);
 });

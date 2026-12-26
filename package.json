@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -50,7 +50,9 @@
     "compute",
     "item",
     "components",
-    "item components"
+    "item components",
+    "editer",
+    "texter"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -93,144 +95,144 @@
       {
         "command": "datapackTexter.editTextComponent",
         "title": "%cmd.editText%",
-        "category": "Datapack TextER"
+        "category": "Datapack EditER"
       },
       {
         "command": "datapackTexter.addTextComponent",
         "title": "%cmd.addText%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(add)"
       },
       {
         "command": "datapackTexter.openCalculator",
         "title": "%cmd.openCalculator%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(symbol-operator)"
       },
       {
         "command": "datapackTexter.openCalculatorBeside",
         "title": "%cmd.openCalculatorBeside%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(split-horizontal)"
       },
       {
         "command": "datapackTexter.openCalculatorWindow",
         "title": "%cmd.openCalculatorWindow%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(multiple-windows)"
       },
       {
         "command": "datapackTexter.refreshProviders",
         "title": "%cmd.refreshProviders%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(refresh)"
       },
       {
         "command": "datapackTexter.newProvider",
         "title": "%cmd.newProvider%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(add)"
       },
       {
         "command": "datapackTexter.items.edit",
         "title": "%cmd.items.edit%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(symbol-property)"
       },
       {
         "command": "datapackTexter.items.new",
         "title": "%cmd.items.new%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(add)"
       },
       {
         "command": "datapackTexter.items.addComponent",
         "title": "%cmd.items.addComponent%",
-        "category": "Datapack TextER"
+        "category": "Datapack EditER"
       },
       {
         "command": "datapackTexter.items.selectVersion",
         "title": "%cmd.items.selectVersion%",
-        "category": "Datapack TextER"
+        "category": "Datapack EditER"
       },
       {
         "command": "datapackTexter.items.save",
         "title": "%cmd.items.save%",
-        "category": "Datapack TextER"
+        "category": "Datapack EditER"
       },
       {
         "command": "datapackTexter.items.open",
         "title": "%cmd.items.open%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(add)"
       },
       {
         "command": "datapackTexter.recipes.edit",
         "title": "%cmd.recipes.edit%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(table)"
       },
       {
         "command": "datapackTexter.recipes.editBeside",
         "title": "%cmd.recipes.editBeside%",
-        "category": "Datapack TextER"
+        "category": "Datapack EditER"
       },
       {
         "command": "datapackTexter.recipes.editWindow",
         "title": "%cmd.recipes.editWindow%",
-        "category": "Datapack TextER"
+        "category": "Datapack EditER"
       },
       {
         "command": "datapackTexter.advancements.open",
         "title": "%cmd.advancements.open%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(type-hierarchy)"
       },
       {
         "command": "datapackTexter.advancements.edit",
         "title": "%cmd.advancements.edit%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(type-hierarchy)"
       },
       {
         "command": "datapackTexter.advancements.save",
         "title": "%cmd.advancements.save%",
-        "category": "Datapack TextER"
+        "category": "Datapack EditER"
       },
       {
         "command": "datapackTexter.enchantments.edit",
         "title": "%cmd.enchantments.edit%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(sparkle)"
       },
       {
         "command": "datapackTexter.predicates.edit",
         "title": "%cmd.predicates.edit%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(filter)"
       },
       {
         "command": "datapackTexter.modifiers.edit",
         "title": "%cmd.modifiers.edit%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(wand)"
       },
       {
         "command": "datapackTexter.dialogs.edit",
         "title": "%cmd.dialogs.edit%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(wand)"
       },
       {
         "command": "datapackTexter.pack.autoFill",
         "title": "%cmd.pack.autoFill%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(sparkle)"
       },
       {
         "command": "datapackTexter.filters.edit",
         "title": "%cmd.filters.edit%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(filter)"
       }
     ],
@@ -474,7 +476,7 @@
           "id": "datapackTexter.providers",
           "name": "%view.providers%",
           "icon": "$(symbol-operator)",
-          "contextualTitle": "Datapack TextER"
+          "contextualTitle": "Datapack EditER"
         }
       ]
     },
@@ -485,7 +487,7 @@
       }
     ],
     "configuration": {
-      "title": "Datapack TextER",
+      "title": "Datapack EditER",
       "properties": {
         "datapackTexter.language": {
           "type": "string",

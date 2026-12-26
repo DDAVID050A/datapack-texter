@@ -82,7 +82,7 @@ const first = '1.20.5';
   if (typeof n.s === 'string' && cmp(n.s, first) <= 0) delete n.s;
 })([keepDefs, keepDisp]);
 
-// Corrections where mcdoc disagrees with the game (from Datapack TextER).
+// Corrections where mcdoc disagrees with the game (from Datapack EditER).
 for (const d of keepDisp['minecraft:data_component']?.writable_book_content ?? [])
   for (const f of d.t.f ?? []) if (f.key === 'pages') f.o = 1;
 

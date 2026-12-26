@@ -1,4 +1,4 @@
-/** The page: a header and toolbars as in Datapack TextER, the work space with the form beside it, and the output below. */
+/** The page: a header and toolbars as in Datapack EditER, the work space with the form beside it, and the output below. */
 import { receiveCompletions } from '../../../webview/suggest.ts';
 import { forgetBackgroundImages, receiveBackgroundImages } from './backgroundPicker.ts';
 import { forgetVanillaRoots, receiveVanillaRoot } from './tabBackground.ts';

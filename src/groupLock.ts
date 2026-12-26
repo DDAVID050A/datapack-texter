@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
 /**
- * The editor groups of the windows the editors of Datapack TextER open in, which they lock so that files opened
+ * The editor groups of the windows the editors of Datapack EditER open in, which they lock so that files opened
  * meanwhile go to the main window. The lock is of the group, not of the editor: when no editor of ours is left in
  * the group (files only), it is unlocked again, as soon as the group is the active one (the command works on that).
  */

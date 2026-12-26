@@ -1,6 +1,6 @@
 # Third-party data
 
-registries.json in this folder was generated for Datapack TextER (tools/item/build-data.mjs) and is used here for ID suggestions. mcdoc.json is compiled by tools/build-schema.mjs (with the parser of Datapack TextER) from the definitions of advancements, triggers, predicates, loot conditions and item components. They come from:
+registries.json in this folder was generated for Datapack EditER (tools/item/build-data.mjs) and is used here for ID suggestions. mcdoc.json is compiled by tools/build-schema.mjs (with the parser of Datapack EditER) from the definitions of advancements, triggers, predicates, loot conditions and item components. They come from:
 
 - The IDs of registries and the default components of items of Minecraft: Java Edition, as published by https://github.com/misode/mcmeta
 - https://github.com/SpyglassMC/vanilla-mcdoc, under this license:

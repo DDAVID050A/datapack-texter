@@ -1,4 +1,6 @@
-# Datapack TextER
+# Datapack EditER
+
+*Formerly Datapack TextER. TextER is now the name of its text component editor.*
 
 **The best tool for editing Minecraft text components — WYSIWYG: what you see is what you get in the game.**
 
@@ -6,7 +8,7 @@ Edit the text components of Minecraft: Java Edition datapacks like a document, t
 
 [한국어](#한국어)
 
-![Editing text components of a datapack with Datapack TextER](gif.gif)
+![Editing text components of a datapack with Datapack EditER](gif.gif)
 
 ▶ [Watch the full video on YouTube](https://youtu.be/ZB28Wy_q8oI)
 
@@ -69,7 +71,7 @@ For Minecraft 26.3 and later: **`context_float_provider`** / **`context_int_prov
 - Find and replace work as in the text component editor (Ctrl+F, Ctrl+H, match case, whole word, regular expressions, in selection); a capsule counts as one thing that is not text. Save, undo, redo and the find keys follow `datapackTexter.shortcuts.*`.
 - As in the text component editor, changes are written only with Ctrl+S and closing with unsaved changes asks first. Unlike the text component editor, whose tabs do not come back after a restart, an open calculator comes back with its unsaved changes.
 
-The calculator was the extension Datapack ComputER, which is now part of Datapack TextER. Its settings (`datapackComputer.*`) are still read until the new ones are set; uninstall Datapack ComputER, or both do everything twice.
+The calculator was the extension Datapack ComputER, which is now part of Datapack EditER. Its settings (`datapackComputer.*`) are still read until the new ones are set; uninstall Datapack ComputER, or both do everything twice.
 
 ## Item components
 
@@ -78,8 +80,8 @@ For Minecraft 1.20.5 to 26.4: the **item components** of items in your datapack 
 | Goal | How |
 |---|---|
 | Edit an item in a document | The **Edit components** CodeLens above the item, the context menu, or **Ctrl+Alt+C** |
-| Create a new item | Command palette → **Datapack TextER: Create New Item** (export as `/give`, recipe, loot table and more) |
-| Add a single component | Command palette → **Datapack TextER: Quickly Add Item Component** |
+| Create a new item | Command palette → **Datapack EditER: Create New Item** (export as `/give`, recipe, loot table and more) |
+| Add a single component | Command palette → **Datapack EditER: Quickly Add Item Component** |
 | Change the version | `MC x.y.z` in the status bar |
 
 - Items are found in `.mcfunction` files (`give`, `item replace … with`, the tool of `loot … mine/fish`, items inside SNBT such as `summon` and `data`, macros and line continuations) and in `data/**/*.json` (recipe results, advancement icons, `set_components`, villager trades, `components` of item predicates and more).
@@ -91,7 +93,7 @@ For Minecraft 1.20.5 to 26.4: the **item components** of items in your datapack 
 - A text component of the item (custom name, item name, the lore, …) has **Edit in TextER** at the bottom of its card, which starts folded: the text component editor opens on it in the file.
 - Rules between components are written by hand and do not cover all hard-coded behaviour. Item predicates of commands such as `clear` and `execute if items` cannot be edited, and editing `components` in JSON reformats that object.
 
-The item component editor was the extension Item ComponentER, which is now part of Datapack TextER. Its settings (`itemComponenter.*`) are still read until the new ones are set; uninstall Item ComponentER, or both do everything twice.
+The item component editor was the extension Item ComponentER, which is now part of Datapack EditER. Its settings (`itemComponenter.*`) are still read until the new ones are set; uninstall Item ComponentER, or both do everything twice.
 
 ## Recipes
 
@@ -110,7 +112,7 @@ Recipes (JSON in a `recipe` or `recipes` folder) are edited in the window of the
 - Item IDs are completed as the fields of the text component editor are: the items of the version of the datapack, and for ingredients the item tags of the game and of the workspace (`#planks` or `#minecraft:planks`). Arrow keys choose, Enter or Tab puts one in (in the part between `|`), Escape closes the list.
 - It opens and saves as the text component editor does: in the window it shares with the other editors (`datapackTexter.recipes.openIn`), changes stay in the editor until Ctrl+S, with undo and redo (the shortcuts of `datapackTexter.shortcuts`), and ● marks unsaved changes. Closing it with unsaved changes asks whether to save them, and after a restart the tab comes back with them. When the file is changed elsewhere the editor follows it, or, with unsaved changes, says that saving replaces that change. Saving changes only what differs, so comments and the layout of the rest stay.
 
-The recipe editor was RecipER, which is now part of Datapack TextER; uninstall RecipER, or both do everything twice.
+The recipe editor was RecipER, which is now part of Datapack EditER; uninstall RecipER, or both do everything twice.
 
 ## Advancements
 
@@ -131,7 +133,7 @@ Advancements (JSON in an `advancement` or `advancements` folder) are edited as a
 - **Edit** next to a parent opens it in its own window; a parent that is not in the datapack is made first, from the game's own for `minecraft:` advancements.
 - It opens and saves as the other editors do: in the window it shares with them (`datapackTexter.advancements.openIn`), changes stay in the editor until Ctrl+S, ● marks unsaved changes, closing it with unsaved changes asks whether to save them, and after a restart the tab comes back with them. Where the parts are drawn is kept per file, not in the file.
 
-The advancement editor was AdvancementER, which is now part of Datapack TextER; uninstall AdvancementER, or both do everything twice.
+The advancement editor was AdvancementER, which is now part of Datapack EditER; uninstall AdvancementER, or both do everything twice.
 
 ## Enchantments
 
@@ -306,7 +308,7 @@ Every shortcut can be changed in the settings. Write it like `Ctrl+Shift+B`, sep
 
 ## Usage statistics
 
-To see which editors are worth more work, Datapack TextER sends this once a day it is used, **while the telemetry of VS Code is on**, and nothing else:
+To see which editors are worth more work, Datapack EditER sends this once a day it is used, **while the telemetry of VS Code is on**, and nothing else:
 
 ```json
 { "version": "1.9.0", "language": "en_us", "editors": { "text": { "opens": 5, "minutes": 32 } } }
@@ -331,6 +333,8 @@ This is not an official Minecraft product. It is not approved by or associated w
 ---
 
 ## 한국어
+
+*예전 이름은 Datapack TextER입니다. TextER는 이제 텍스트 편집 창의 이름입니다.*
 
 **마인크래프트 텍스트 구성 요소를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
@@ -382,7 +386,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - 텍스트 구성 요소 편집 창과 같은 찾기/바꾸기를 씁니다(Ctrl+F, Ctrl+H, 대소문자 구분, 단어 단위, 정규식, 선택 영역에서). 캡슐은 글자가 아닌 한 덩어리로 봅니다. 저장, 실행 취소, 다시 실행, 찾기 단축키는 `datapackTexter.shortcuts.*`를 따릅니다.
 - 텍스트 구성 요소 편집 창처럼 Ctrl+S를 눌러야 저장되고, 저장하지 않고 닫으면 먼저 묻습니다. 다시 시작하면 돌아오지 않는 텍스트 구성 요소 편집 창과 달리, 열려 있던 계산기는 저장하지 않은 내용과 함께 돌아옵니다.
 
-계산기는 원래 Datapack ComputER라는 확장이었고, 이제 Datapack TextER에 들어 있습니다. 새 설정을 정하기 전까지는 예전 설정(`datapackComputer.*`)도 읽습니다. 같은 기능이 두 번씩 동작하지 않도록 Datapack ComputER는 제거하세요.
+계산기는 원래 Datapack ComputER라는 확장이었고, 이제 Datapack EditER에 들어 있습니다. 새 설정을 정하기 전까지는 예전 설정(`datapackComputer.*`)도 읽습니다. 같은 기능이 두 번씩 동작하지 않도록 Datapack ComputER는 제거하세요.
 
 ### 아이템 구성 요소
 
@@ -391,8 +395,8 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | 하고 싶은 것 | 방법 |
 |---|---|
 | 문서의 아이템 편집 | 아이템 위의 **구성 요소 편집** CodeLens, 우클릭 메뉴, 또는 **Ctrl+Alt+C** |
-| 새 아이템 만들기 | 명령 팔레트 → **Datapack TextER: 새 아이템 만들기** (`/give`, 조합법, 루트 테이블 등으로 내보내기) |
-| 구성 요소 하나만 추가 | 명령 팔레트 → **Datapack TextER: 아이템 구성 요소 빠르게 추가** |
+| 새 아이템 만들기 | 명령 팔레트 → **Datapack EditER: 새 아이템 만들기** (`/give`, 조합법, 루트 테이블 등으로 내보내기) |
+| 구성 요소 하나만 추가 | 명령 팔레트 → **Datapack EditER: 아이템 구성 요소 빠르게 추가** |
 | 버전 바꾸기 | 상태 표시줄의 `MC x.y.z` |
 
 - `.mcfunction` 파일(`give`, `item replace … with`, `loot … mine/fish`의 도구, `summon`·`data` 등의 SNBT 안에 있는 아이템, 매크로와 줄 이어쓰기)과 `data/**/*.json`(조합법 결과, 발전 과제 아이콘, `set_components`, 주민 거래, 아이템 조건의 `components` 등)에서 아이템을 찾습니다.
@@ -404,7 +408,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - 아이템의 텍스트 구성 요소(사용자 지정 이름, 아이템 이름, 설명(로어) 등) 카드(처음에는 접혀 있음) 맨 아래의 **TextER에서 수정**을 누르면 파일 안의 그 구성 요소를 텍스트 구성 요소 편집 창으로 엽니다.
 - 구성 요소 사이의 규칙은 직접 작성한 것이라 하드코딩된 동작을 모두 다루지는 않습니다. `clear`, `execute if items` 같은 명령의 아이템 조건은 편집할 수 없고, JSON의 `components`를 편집하면 그 객체의 형식이 다시 정리됩니다.
 
-아이템 구성 요소 편집 창은 원래 Item ComponentER라는 확장이었고, 이제 Datapack TextER에 들어 있습니다. 새 설정을 정하기 전까지는 Item ComponentER의 설정(`itemComponenter.*`)도 읽습니다. 두 확장이 같은 일을 두 번 하지 않도록 Item ComponentER는 제거하세요.
+아이템 구성 요소 편집 창은 원래 Item ComponentER라는 확장이었고, 이제 Datapack EditER에 들어 있습니다. 새 설정을 정하기 전까지는 Item ComponentER의 설정(`itemComponenter.*`)도 읽습니다. 두 확장이 같은 일을 두 번 하지 않도록 Item ComponentER는 제거하세요.
 
 ### 제작법
 
@@ -423,7 +427,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - 아이템 ID는 텍스트 구성 요소 편집 창의 입력 칸처럼 자동 완성됩니다: 데이터팩 버전의 아이템과, 재료 칸에서는 게임·작업 영역의 아이템 태그(`#planks` 또는 `#minecraft:planks`)입니다. 방향키로 고르고 Enter나 Tab으로 넣으며(`|`로 나뉜 부분에), Escape로 목록을 닫습니다.
 - 텍스트 구성 요소 편집 창처럼 열고 저장합니다: 다른 편집 창과 함께 쓰는 창에 열리고(`datapackTexter.recipes.openIn`), 바꾼 내용은 Ctrl+S를 누를 때까지 편집 창에만 있으며, 실행 취소·다시 실행(`datapackTexter.shortcuts`의 단축키)을 쓸 수 있고, 저장하지 않은 변경은 ●로 표시됩니다. 저장하지 않고 닫으면 저장할지 묻고, 다시 시작해도 그 변경과 함께 탭이 돌아옵니다. 다른 곳에서 파일이 바뀌면 따라가고, 저장하지 않은 변경이 있으면 저장할 때 그 변경을 덮어쓴다고 알려 줍니다. 저장할 때는 달라진 곳만 바꾸므로 주석과 나머지 모양은 그대로입니다.
 
-제작법 편집 창은 원래 RecipER였고, 이제 Datapack TextER에 들어 있습니다. 두 확장이 같은 일을 두 번 하지 않도록 RecipER는 제거하세요.
+제작법 편집 창은 원래 RecipER였고, 이제 Datapack EditER에 들어 있습니다. 두 확장이 같은 일을 두 번 하지 않도록 RecipER는 제거하세요.
 
 ### 발전과제
 
@@ -444,7 +448,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - 부모 옆의 **수정**은 부모를 따로 창에 엽니다. 데이터팩에 없는 부모는 먼저 만들며, `minecraft:` 발전과제는 게임의 원본 내용으로 만듭니다.
 - 다른 편집 창처럼 열고 저장합니다: 함께 쓰는 창에 열리고(`datapackTexter.advancements.openIn`), 바꾼 내용은 Ctrl+S를 누를 때까지 편집 창에만 있으며, 저장하지 않은 변경은 ●로 표시됩니다. 저장하지 않고 닫으면 저장할지 묻고, 다시 시작해도 그 변경과 함께 탭이 돌아옵니다. 부분을 그린 위치는 파일마다 따로 기억하며 파일에는 쓰지 않습니다.
 
-발전과제 편집 창은 원래 AdvancementER였고, 이제 Datapack TextER에 들어 있습니다. 두 확장이 같은 일을 두 번 하지 않도록 AdvancementER는 제거하세요.
+발전과제 편집 창은 원래 AdvancementER였고, 이제 Datapack EditER에 들어 있습니다. 두 확장이 같은 일을 두 번 하지 않도록 AdvancementER는 제거하세요.
 
 ### 인챈트
 
@@ -620,7 +624,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 
 ### 사용 통계
 
-어떤 편집 창에 더 힘을 쏟을지 알기 위해, Datapack TextER는 **VS Code의 원격 분석이 켜져 있을 때** 쓴 날마다 하루에 한 번 아래 내용만 보냅니다.
+어떤 편집 창에 더 힘을 쏟을지 알기 위해, Datapack EditER는 **VS Code의 원격 분석이 켜져 있을 때** 쓴 날마다 하루에 한 번 아래 내용만 보냅니다.
 
 ```json
 { "version": "1.9.0", "language": "ko_kr", "editors": { "text": { "opens": 5, "minutes": 32 } } }

@@ -12,7 +12,7 @@ import type { Shared } from '../text/feature.ts';
 
 /*
  * The calculator for context_float_provider / context_int_provider files and /compute commands.
- * It came from the extension Datapack ComputER and is now part of Datapack TextER.
+ * It came from the extension Datapack ComputER and is now part of Datapack EditER.
  */
 
 /** Virtual-document scheme used as the "definition" target of Ctrl(+Alt)+Click. */
@@ -81,7 +81,7 @@ export function registerCalculator(ctx: vscode.ExtensionContext, shared: Shared)
   ctx.subscriptions.push(index);
   index.scan();
 
-  // ── The calculator (opened like Datapack TextER: its own window, locked group, ask to save on close) ──
+  // ── The calculator (opened like Datapack EditER: its own window, locked group, ask to save on close) ──
   const calc = new CalculatorEditorProvider(ctx, index, shared.maximizer);
   const quiet = closeCalculatorsWithTheirWindow(ctx, calc);
   calc.beforeOpen = quiet; // opening into a new window also moves tabs between groups — not a window close
@@ -374,7 +374,7 @@ function askToRemoveComputer() {
 
 /**
  * When the floating window that holds a calculator is closed, VS Code moves its editors back into the
- * main window. We want the calculator to close instead (the group is also locked, as Datapack TextER does):
+ * main window. We want the calculator to close instead (the group is also locked, as Datapack EditER does):
  * a calculator tab that was just moved out of a tab group that no longer exists gets closed, and an unsaved
  * one then asks "Save the changes?" — Don't Save just closes it.
  */

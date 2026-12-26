@@ -131,7 +131,7 @@ dialog .buttons button, .primary { height: 28px; padding: 0 14px; border: 1px so
 .secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
 dialog .remove { margin-right: auto; }
 
-/* Added in Datapack TextER. */
+/* Added in Datapack EditER. */
 .group + .group { padding-left: 12px; border-left: 1px solid var(--vscode-panel-border, transparent); }
 .version { flex: none; color: var(--vscode-descriptionForeground); white-space: nowrap; }
 .boot { padding: 16px; color: var(--vscode-descriptionForeground); }

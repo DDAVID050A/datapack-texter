@@ -17,7 +17,7 @@ const use = (code: string) => setTexts(code, code === 'en_us' ? {} : texts(code)
 const sources = walk('src/item').filter((f) => f.endsWith('.ts'));
 
 test('the code has no Korean: it is all in lang/ko_kr.json', () => {
-	// package.json of Datapack TextER names 한국어 in its language setting.
+	// package.json of Datapack EditER names 한국어 in its language setting.
 	const bad = sources.filter((f) => KO.test(fs.readFileSync(f, 'utf8')));
 	assert.deepStrictEqual(bad, []);
 });

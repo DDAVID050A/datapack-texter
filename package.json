@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -67,6 +67,7 @@
     "onWebviewPanel:datapackTexter.enchantments",
     "onWebviewPanel:datapackTexter.predicates",
     "onWebviewPanel:datapackTexter.modifiers",
+    "onWebviewPanel:datapackTexter.dialogs",
     "onWebviewPanel:datapackTexter.filters",
     "workspaceContains:**/pack.mcmeta"
   ],
@@ -215,6 +216,12 @@
         "icon": "$(wand)"
       },
       {
+        "command": "datapackTexter.dialogs.edit",
+        "title": "%cmd.dialogs.edit%",
+        "category": "Datapack TextER",
+        "icon": "$(wand)"
+      },
+      {
         "command": "datapackTexter.pack.autoFill",
         "title": "%cmd.pack.autoFill%",
         "category": "Datapack TextER",
@@ -309,6 +316,10 @@
           "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]item_modifiers?[\\\\/]/"
         },
         {
+          "command": "datapackTexter.dialogs.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dialog[\\\\/]/"
+        },
+        {
           "command": "datapackTexter.pack.autoFill",
           "when": "resourceFilename == pack.mcmeta"
         },
@@ -364,6 +375,11 @@
           "group": "navigation"
         },
         {
+          "command": "datapackTexter.dialogs.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dialog[\\\\/]/",
+          "group": "navigation"
+        },
+        {
           "command": "datapackTexter.pack.autoFill",
           "when": "resourceFilename == pack.mcmeta",
           "group": "navigation"
@@ -398,6 +414,11 @@
         {
           "command": "datapackTexter.modifiers.edit",
           "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]item_modifiers?[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "datapackTexter.dialogs.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dialog[\\\\/]/",
           "group": "navigation@11"
         }
       ],
@@ -576,6 +597,19 @@
           "type": "boolean",
           "default": true,
           "description": "%cfg.namespacedIds%"
+        },
+        "datapackTexter.universal.font": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "minecraft"
+          ],
+          "enumDescriptions": [
+            "%cfg.universal.font.editor%",
+            "%cfg.universal.font.minecraft%"
+          ],
+          "default": "editor",
+          "description": "%cfg.universal.font%"
         },
         "datapackTexter.tabIcons": {
           "type": "string",
@@ -873,19 +907,6 @@
           "description": "%cfg.items.hints%",
           "scope": "resource"
         },
-        "datapackTexter.items.tooltipFont": {
-          "type": "string",
-          "enum": [
-            "editor",
-            "minecraft"
-          ],
-          "enumDescriptions": [
-            "%cfg.items.tooltipFont.editor%",
-            "%cfg.items.tooltipFont.minecraft%"
-          ],
-          "default": "editor",
-          "description": "%cfg.items.tooltipFont%"
-        },
         "datapackTexter.recipes.openIn": {
           "type": "string",
           "enum": [
@@ -993,6 +1014,25 @@
           "default": true,
           "description": "%cfg.modifiers.codeLens%",
           "scope": "resource"
+        },
+        "datapackTexter.dialogs.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.dialogs.window%",
+            "%cfg.dialogs.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.dialogs.openIn%"
+        },
+        "datapackTexter.dialogs.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.dialogs.codeLens%",
+          "scope": "resource"
         }
       }
     }
@@ -1001,7 +1041,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "check": "tsc --noEmit",
-    "test": "esbuild test/text.test.ts test/detect.test.ts test/book.test.ts test/colors.test.ts test/packSprites.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts test/fixes.test.ts test/lang.test.ts test/recipe.test.ts test/enchantment.test.ts test/predicate.test.ts test/modifier.test.ts test/usage.test.ts test/pack.test.ts test/net.test.ts test/item/core.test.ts test/item/i18n.test.ts test/item/vanilla.test.ts test/item/look.test.ts --bundle --alias:vscode=./test/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/book.test.cjs dist/test/colors.test.cjs dist/test/packSprites.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs dist/test/fixes.test.cjs dist/test/lang.test.cjs dist/test/recipe.test.cjs dist/test/enchantment.test.cjs dist/test/predicate.test.cjs dist/test/modifier.test.cjs dist/test/usage.test.cjs dist/test/pack.test.cjs dist/test/net.test.cjs dist/test/item/core.test.cjs dist/test/item/i18n.test.cjs dist/test/item/vanilla.test.cjs dist/test/item/look.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js && esbuild test/advancement/model.test.ts test/advancement/pack.test.ts test/advancement/parts.test.ts test/advancement/schema.test.ts test/advancement/forms.test.ts test/advancement/extension.test.ts --bundle --alias:vscode=./test/advancement/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test/advancement --out-extension:.js=.cjs --log-level=warning && node --test dist/test/advancement/model.test.cjs dist/test/advancement/pack.test.cjs dist/test/advancement/parts.test.cjs dist/test/advancement/schema.test.cjs dist/test/advancement/forms.test.cjs dist/test/advancement/extension.test.cjs",
+    "test": "esbuild test/text.test.ts test/detect.test.ts test/book.test.ts test/colors.test.ts test/packSprites.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts test/fixes.test.ts test/lang.test.ts test/recipe.test.ts test/enchantment.test.ts test/predicate.test.ts test/modifier.test.ts test/usage.test.ts test/pack.test.ts test/net.test.ts test/dialog.test.ts test/previewFont.test.ts test/commandCheck.test.ts test/item/core.test.ts test/item/i18n.test.ts test/item/vanilla.test.ts test/item/look.test.ts --bundle --alias:vscode=./test/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/book.test.cjs dist/test/colors.test.cjs dist/test/packSprites.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs dist/test/fixes.test.cjs dist/test/lang.test.cjs dist/test/recipe.test.cjs dist/test/enchantment.test.cjs dist/test/predicate.test.cjs dist/test/modifier.test.cjs dist/test/usage.test.cjs dist/test/pack.test.cjs dist/test/net.test.cjs dist/test/dialog.test.cjs dist/test/previewFont.test.cjs dist/test/commandCheck.test.cjs dist/test/item/core.test.cjs dist/test/item/i18n.test.cjs dist/test/item/vanilla.test.cjs dist/test/item/look.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js && esbuild test/advancement/model.test.ts test/advancement/pack.test.ts test/advancement/parts.test.ts test/advancement/schema.test.ts test/advancement/forms.test.ts test/advancement/extension.test.ts --bundle --alias:vscode=./test/advancement/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test/advancement --out-extension:.js=.cjs --log-level=warning && node --test dist/test/advancement/model.test.cjs dist/test/advancement/pack.test.cjs dist/test/advancement/parts.test.cjs dist/test/advancement/schema.test.cjs dist/test/advancement/forms.test.cjs dist/test/advancement/extension.test.cjs",
     "update-definitions": "node tools/update-definitions.mjs",
     "vscode:prepublish": "npm run build",
     "package": "vsce package --no-dependencies"

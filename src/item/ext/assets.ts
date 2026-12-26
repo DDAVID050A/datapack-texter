@@ -12,6 +12,8 @@ export type { TextureData } from '../webview/protocol.ts';
 import type { TextureData } from '../webview/protocol.ts';
 
 const MOST = 4_000_000;
+/** The pixels of Unifont are 8 MB of text. */
+const HEX_MOST = 32_000_000;
 /** Only files under `assets/`, and `data/` for the item tags of the recipe editor, with names the game allows. */
 const SAFE = /^(?:assets|data)\/[a-z0-9_.-]+\/[a-z0-9_./-]+$/;
 const safe = (p: string) => SAFE.test(p) && !p.split('/').includes('..');
@@ -51,6 +53,11 @@ export class GameAssets implements Assets {
 				if (stat.isFile() && stat.size <= MOST) return await fs.readFile(file);
 			} catch { /* not in this pack */ }
 		}
+		// The jar has only an empty Unifont, and the launcher the real one.
+		if (p.startsWith('assets/minecraft/font/include/unifont')) {
+			const file = await launcherFile(this.installedAs ?? this.version, p.slice('assets/'.length));
+			if (file) try { return await fs.readFile(file); } catch { /* that of the jar */ }
+		}
 		try { return await this.jar?.read(p); } catch { return undefined; }
 	}
 
@@ -74,6 +81,33 @@ export class GameAssets implements Assets {
 		const meta = await this.json(p + '.mcmeta');
 		const scaling = meta?.gui?.scaling && typeof meta.gui.scaling === 'object' ? meta.gui.scaling : undefined;
 		return { uri: 'data:image/png;base64,' + png.toString('base64'), w, h, animated: !!meta?.animation, ...(scaling ? { scaling } : {}) };
+	}
+
+	private hexFiles = new Map<string, Promise<string>>();
+	async hex(zip: string, chars: string[]): Promise<Record<string, string>> {
+		const [ns, p] = zip.split(':');
+		let text = this.hexFiles.get(zip);
+		if (!text) { text = this.loadHex(`${ns}/${p}`); this.hexFiles.set(zip, text); }
+		const all = await text, out: Record<string, string> = {};
+		// A line is a code point and the pixels: AC00:0000…
+		for (const ch of all ? chars : []) {
+			const key = '\n' + ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0') + ':';
+			const at = all.indexOf(key);
+			const rows = at < 0 ? '' : /^[0-9A-F]*/.exec(all.slice(at + key.length, at + key.length + 200))![0];
+			if (rows.length === 32 || rows.length === 64 || rows.length === 128) out[ch] = rows;
+		}
+		return out;
+	}
+	private async loadHex(name: string): Promise<string> {
+		try {
+			const file = await launcherFile(this.installedAs ?? this.version, name);
+			if (!file) return '';
+			const jar = await Jar.open(file);
+			try {
+				const entry = jar.names('').find((n) => n.endsWith('.hex'));
+				return '\n' + ((entry && (await jar.read(entry, HEX_MOST))?.toString('latin1')) ?? '');
+			} finally { void jar.close(); }
+		} catch { return ''; }
 	}
 
 	lang(): Promise<Record<string, string>> {
@@ -117,12 +151,22 @@ async function packRoots(): Promise<string[]> {
 /** A language file of the game, such as ja_jp.json, among the assets the launcher downloads, by the index of the version. */
 async function gameLanguage(version: string, code: string): Promise<Record<string, string> | undefined> {
 	try {
+		const file = await launcherFile(version, `minecraft/lang/${code}.json`);
+		return file ? JSON.parse(await fs.readFile(file, 'utf8')) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Where the launcher keeps a file of the game that is not in its jar, such as minecraft/lang/ja_jp.json. */
+async function launcherFile(version: string, name: string): Promise<string | undefined> {
+	try {
 		const game = gameFolder();
 		const meta = JSON.parse(await fs.readFile(path.join(game, 'versions', version, version + '.json'), 'utf8'));
 		const index = JSON.parse(await fs.readFile(path.join(game, 'assets', 'indexes', String(meta.assetIndex?.id ?? '') + '.json'), 'utf8'));
-		const hash = index.objects?.[`minecraft/lang/${code}.json`]?.hash;
+		const hash = index.objects?.[name]?.hash;
 		if (typeof hash !== 'string' || !/^[0-9a-f]{40}$/.test(hash)) return undefined;
-		return JSON.parse(await fs.readFile(path.join(game, 'assets', 'objects', hash.slice(0, 2), hash), 'utf8'));
+		return path.join(game, 'assets', 'objects', hash.slice(0, 2), hash);
 	} catch {
 		return undefined;
 	}

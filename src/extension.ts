@@ -9,6 +9,7 @@ import { registerAdvancements } from './advancement/ext/feature.ts';
 import { registerEnchantments } from './enchantment/feature.ts';
 import { registerPredicates } from './predicate/feature.ts';
 import { registerModifiers } from './modifier/feature.ts';
+import { registerDialogs } from './dialog/feature.ts';
 import { registerTextComponents } from './text/feature.ts';
 import { registerUsage } from './usage/feature.ts';
 import { registerPack } from './pack/feature.ts';
@@ -30,6 +31,7 @@ export function activate(context: vscode.ExtensionContext) {
   registerEnchantments(context, shared);
   registerPredicates(context, shared);
   registerModifiers(context, shared);
+  registerDialogs(context, shared);
   registerUsage(context);
   registerPack(context, shared);
 }

@@ -183,6 +183,21 @@ ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` fold
 - Functions written for another version (`function`, `conditions` and lists before 26.3, `type` and `condition` since) can be rewritten for that of the datapack with one click.
 - It opens and saves as the enchantment editor does (`datapackTexter.modifiers.openIn`).
 
+## Dialogs
+
+DialogER shows a dialog (Minecraft 1.21.6 and later) as the game does, and edits it. **Edit Dialog** is above files in a `dialog` folder and above `dialog show` commands of functions.
+
+| To | Do |
+|---|---|
+| Add a message, item, input or button | **+ Add element** at the lower left |
+| Choose what to edit | Click it in the list or in the preview |
+| Change the order | Drag it in the list |
+| Style a text, change an item | **Edit in TextER**, **Edit in Item ComponentER** |
+| Try the dialog | **Try** above the preview; a click on a button says what it runs |
+| Use a macro (functions only) | Write `$(name)` in a text or number; the line gets its `$` when it is saved |
+
+The preview is drawn with the installed game and the resource packs of the workspace. In a line that starts with `$`, the function fills every `$(name)` first, those of a command template too, so inputs of the player need a dialog in a JSON file.
+
 ## pack.mcmeta
 
 **Auto Fill** at the top of a `pack.mcmeta` writes the formats of a version: choose **Data pack** or **Resource pack**, enter the version (`26.4`, or a snapshot such as `26.4-snapshot-3` or `25w31a`) and press Enter. An empty file gets this:
@@ -220,7 +235,6 @@ ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` fold
 | `datapackTexter.calculator.samples` | Random samples used to preview random values, 50 to 20000 (2000 by default) |
 | `datapackTexter.items.openIn` | Open the item component editor in a new window or beside the text editor |
 | `datapackTexter.items.version` | The Minecraft version of the item component editor: auto (by default; from `pack.mcmeta`) or 1.20.5 to 26.4 |
-| `datapackTexter.items.tooltipFont` | The font of the tooltip of the item: the font of VS Code (by default) or the font of Minecraft, read from the installed game |
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | The item component links above items, completion (turn it off if it overlaps with Spyglass), documentation on hover, problems, and hints among them (all true by default) |
 | `datapackTexter.recipes.openIn` | Open the recipe editor in a new window or beside the text editor |
 | `datapackTexter.recipes.codeLens` | Show "Edit Recipe" above recipe files (true by default) |
@@ -233,6 +247,9 @@ ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` fold
 | `datapackTexter.modifiers.openIn` | Open the item modifier editor in a new window or beside the text editor |
 | `datapackTexter.modifiers.codeLens` | Show "Edit Item Modifier" above item modifier files (true by default) |
 | `datapackTexter.filters.openIn` | Open the filter editor in a new window or beside the text editor |
+| `datapackTexter.dialogs.openIn` | Open the dialog editor in a new window or beside the text editor |
+| `datapackTexter.dialogs.codeLens` | Show "Edit Dialog" above dialog files and `dialog show` commands (true by default) |
+| `datapackTexter.universal.font` | The font of the previews that show what the game shows (tooltips of items, the screen of DialogER): the font of VS Code (by default) or the font of Minecraft, read from the installed game. It was `datapackTexter.items.tooltipFont`, which is read until this one is set |
 | `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
@@ -479,6 +496,21 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 - 다른 버전의 형식으로 쓰인 함수(26.3 전의 `function`, `conditions`, 목록과 26.3부터의 `type`, `condition`)는 한 번에 데이터팩 버전의 형식으로 바꿀 수 있습니다.
 - 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.modifiers.openIn`).
 
+### 대화창
+
+DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이는 모습 그대로 보여 주며 편집합니다. **대화창 수정**은 `dialog` 폴더의 파일과 함수의 `dialog show` 명령어 위에 나옵니다.
+
+| 하려는 일 | 방법 |
+|---|---|
+| 메시지, 아이템, 입력, 버튼 추가 | 왼쪽 아래의 **+ 요소 추가** |
+| 고칠 부분 고르기 | 목록이나 미리보기에서 클릭 |
+| 순서 바꾸기 | 목록에서 끌기 |
+| 글 꾸미기, 아이템 바꾸기 | **TextER에서 수정**, **Item ComponentER에서 수정** |
+| 대화창 시험 | 미리보기 위의 **사용해 보기**. 버튼을 누르면 실행될 내용이 나옴 |
+| 매크로 쓰기 (함수만) | 글이나 숫자에 `$(이름)` 입력. 저장할 때 줄 앞에 `$`가 붙음 |
+
+미리보기는 설치된 게임과 작업 영역의 리소스팩으로 그립니다. `$`로 시작하는 줄에서는 명령어 틀의 것까지 모든 `$(이름)`을 함수가 먼저 채우므로, 플레이어의 입력값을 쓰려면 대화창을 JSON 파일로 만드세요.
+
 ### pack.mcmeta
 
 `pack.mcmeta` 맨 위의 **자동 채우기**가 버전에 맞는 값을 채웁니다. **데이터팩**이나 **리소스팩**을 고르고 버전(`26.4`, 스냅샷은 `26.4-snapshot-3`, `25w31a` 등)을 입력한 뒤 Enter를 누르세요. 빈 파일은 이렇게 채워집니다.
@@ -516,7 +548,6 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 | `datapackTexter.calculator.samples` | 랜덤 값을 미리 볼 때 쓰는 샘플 수, 50~20000 (기본값 2000) |
 | `datapackTexter.items.openIn` | 아이템 구성 요소 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.items.version` | 아이템 구성 요소 편집 창의 마인크래프트 버전: auto(기본값; `pack.mcmeta`에서 읽음) 또는 1.20.5~26.4 |
-| `datapackTexter.items.tooltipFont` | 아이템 툴팁의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴 |
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | 아이템 위의 구성 요소 편집 링크, 자동 완성(Spyglass와 겹치면 끄기), 호버 설명, 문제 표시, 그중 안내 표시 (모두 기본값 true) |
 | `datapackTexter.recipes.openIn` | 제작법 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.recipes.codeLens` | 제작법 파일 위에 "제작법 수정" 표시 (기본값 true) |
@@ -529,6 +560,9 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 | `datapackTexter.modifiers.openIn` | 아이템 수정자 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.modifiers.codeLens` | 아이템 수정자 파일 위에 "아이템 수정자 수정" 표시 (기본값 true) |
 | `datapackTexter.filters.openIn` | 필터 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.dialogs.openIn` | 대화창 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.dialogs.codeLens` | 대화창 파일과 `dialog show` 명령어 위에 "대화창 수정" 표시 (기본값 true) |
+| `datapackTexter.universal.font` | 게임 화면을 보여 주는 미리보기(아이템 툴팁, DialogER의 화면)의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴. 전에는 `datapackTexter.items.tooltipFont`였으며, 새 설정을 정하기 전까지는 그 값을 씀 |
 | `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |

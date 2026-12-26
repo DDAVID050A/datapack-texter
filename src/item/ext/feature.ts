@@ -11,6 +11,7 @@ import { additionOps, fixAll, suitsItem } from '../core/rules.ts';
 import { set, type Obj } from '../core/value.ts';
 import { context, Workbench } from './context.ts';
 import { EditorPanel, VIEW_TYPE } from './panel.ts';
+import { affectsPreviewFont } from '../../previewFont.ts';
 import { itemSetting, type ItemSetting } from './settings.ts';
 import type { Shared } from '../../text/feature.ts';
 import { onDidChangeLanguage } from '../../lang.ts';
@@ -32,7 +33,7 @@ export function registerItemComponents(ctx: vscode.ExtensionContext, shared: Sha
 	ctx.subscriptions.push(onDidChangeLanguage(() => { EditorPanel.forgetAssets(); EditorPanel.relocalize(); }), wb.onDidChange(() => EditorPanel.forgetAssets()),
 		vscode.workspace.onDidChangeConfiguration((e) => {
 			if (e.affectsConfiguration('datapackTexter.minecraftFolder')) EditorPanel.forgetAssets();
-			if (e.affectsConfiguration('datapackTexter.items.tooltipFont')) EditorPanel.relook();
+			if (affectsPreviewFont(e)) EditorPanel.relook();
 			// New IDs are written another way: the pages start again with it.
 			if (affectsNamespacedIds(e)) { setNamespacedIds(namespacedIds()); EditorPanel.relocalize(); }
 		}),

@@ -97,7 +97,7 @@ class FormDocument {
   constructor(readonly uri: vscode.Uri, private readonly spec: FormEditorSpec, readonly place?: ConditionPlace) {}
   get id() {
     if (!this.place) return this.spec.id(this.uri.path);
-    return `${this.uri.path.split('/').pop() ?? ''}${this.place.line === undefined ? '' : ':' + (this.place.line + 1)} ${partName(this.place.path)}`;
+    return `${this.uri.path.split('/').pop() ?? ''}${this.place.line === undefined ? '' : ':' + (this.place.line + 1)} ${partName(this.place.path)}`.trim();
   }
   get address() { return (this.place ? conditionUri(this.place) : this.uri).toString(); }
   get title() { return this.id + ' - ' + this.spec.texts().tabTitle; }
@@ -138,7 +138,7 @@ export class FormEditor<M = never> {
     const newWindow = !opts.restored && shared === undefined && inWindow;
 
     const doc = new FormDocument(place?.file ?? uri, this.spec, place);
-    if (place?.line !== undefined) doc.source = place.item === undefined ? commandSources.make?.(place.file, place.line, place.lineText) : commandSources.item?.(place.file, place.line, place.item, place.lineText);
+    if (place?.line !== undefined) doc.source = place.root === 'dialog' ? commandSources.dialog?.(place.file, place.line, place.lineText) : place.item === undefined ? commandSources.make?.(place.file, place.line, place.lineText) : commandSources.item?.(place.file, place.line, place.item, place.lineText);
     // Kept from before a restart: found by what it was then.
     if (place && opts.base) try { doc.known = JSON.parse(opts.base); } catch { /* found by its place */ }
     await this.load(doc);
@@ -219,7 +219,7 @@ export class FormEditor<M = never> {
     const choice = versionFor(doc.uri);
     doc.file = {
       uri: doc.address, text: error ? doc.file?.text ?? '' : JSON.stringify(doc.known), file: vscode.workspace.asRelativePath(doc.uri) + (place.line === undefined ? '' : `:${place.line + 1}`), id: doc.id,
-      version: choice.version, choice: { setting: choice.setting, auto: choice.auto }, root: place.root, inCommand: !!doc.source, empty: false, ...(error ? { error } : { saved: doc.known }),
+      version: choice.version, choice: { setting: choice.setting, auto: choice.auto }, root: place.root, inCommand: !!doc.source, macro: doc.source?.macro?.(), empty: false, ...(error ? { error } : { saved: doc.known }),
     };
   }
 

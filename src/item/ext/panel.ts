@@ -12,6 +12,7 @@ import { placeOf } from './source.ts';
 import { draftKey, drafts } from '../../drafts.ts';
 import { maximizeDelay, type Maximizer } from '../../text/maximize.ts';
 import { editorColumn } from '../../editorTabs.ts';
+import { previewFont } from '../../previewFont.ts';
 import { itemSetting } from './settings.ts';
 import { htmlLang, language as textLanguage, textsFor } from '../../lang.ts';
 import { GameAssets } from './assets.ts';
@@ -172,8 +173,7 @@ export class EditorPanel {
 			const l = await look(a, { itemId, components, defaults: this.wb.engine(version).data.defaults(itemId) });
 			const textures: Record<string, NonNullable<Awaited<ReturnType<GameAssets['texture']>>>> = {};
 			for (const p of texturesOf(l)) { const t = await a.texture(p); if (t) textures[p] = t; }
-			const font = itemSetting<string>('tooltipFont', 'editor', this.doc?.uri) === 'minecraft' ? 'minecraft' : 'editor';
-			if (turn === this.lookTurn) this.post({ type: 'look', look: l, textures, installed: a.installed, version, font });
+			if (turn === this.lookTurn) this.post({ type: 'look', look: l, textures, installed: a.installed, version, font: previewFont(this.doc?.uri) });
 		} catch (e) {
 			console.error(e);
 		}

@@ -5,10 +5,10 @@ import { partName, type JsonPath } from '../computer/part.ts';
 export const CONDITION_SCHEME = 'datapack-texter-condition';
 /**
  * What may stand there: a predicate, also the ID of one, (before 26.3) only a list of conditions, what an item has to be, or what its components have to be;
- * for the item modifier editor a modifier (also the ID of one), or a list of functions.
+ * for the item modifier editor a modifier (also the ID of one), or a list of functions; for the dialog editor a dialog.
  */
-export type ConditionRoot = 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'modifier' | 'functions';
-const ROOTS: ConditionRoot[] = ['predicate', 'ref', 'list', 'item', 'components', 'modifier', 'functions'];
+export type ConditionRoot = 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'modifier' | 'functions' | 'dialog';
+const ROOTS: ConditionRoot[] = ['predicate', 'ref', 'list', 'item', 'components', 'modifier', 'functions', 'dialog'];
 /** `line`: that of the compute command it is in, when the file is a function; `path` is then one of its provider, or with `item` (which one of the line) of the components of an item. */
 export interface ConditionPlace { file: vscode.Uri; path: JsonPath; root: ConditionRoot; line?: number; lineText?: string; item?: number }
 
@@ -30,4 +30,4 @@ export function conditionPlace(uri: vscode.Uri): ConditionPlace | undefined {
 
 /** What the predicate editor can show at such a place. */
 export const isCondition = (root: ConditionRoot) => (v: unknown) =>
-  root === 'list' || root === 'functions' ? Array.isArray(v) : root === 'item' || root === 'components' ? typeof v === 'object' && v !== null && !Array.isArray(v) : (typeof v === 'object' && v !== null) || ((root === 'ref' || root === 'modifier') && typeof v === 'string');
+  root === 'list' || root === 'functions' ? Array.isArray(v) : root === 'item' || root === 'components' || root === 'dialog' ? typeof v === 'object' && v !== null && !Array.isArray(v) : (typeof v === 'object' && v !== null) || ((root === 'ref' || root === 'modifier') && typeof v === 'string');

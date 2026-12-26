@@ -12,6 +12,8 @@ export interface Assets {
 	texture(path: string): Promise<{ w: number; h: number; animated: boolean } | undefined>;
 	/** Translations in the language shown, over the English ones. */
 	lang(): Promise<Record<string, string>>;
+	/** The rows of characters in a font of the game made of hexadecimal files (Unifont), when it is there. */
+	hex?(zip: string, chars: string[]): Promise<Record<string, string>>;
 }
 
 export type Dir = 'north' | 'south' | 'east' | 'west' | 'up' | 'down';
@@ -34,7 +36,7 @@ export type Draw =
 /** Where a character is in a bitmap of the font of the game: its cell, and how high and how far up it is drawn. */
 export interface Glyph { tex: string; x: number; y: number; w: number; h: number; height: number; ascent: number }
 /** The characters of a text in the font of the game; those not in it are drawn with another font. */
-export interface Font { glyphs: Record<string, Glyph>; spaces: Record<string, number> }
+export interface Font { glyphs: Record<string, Glyph>; spaces: Record<string, number>; /** From Unifont: 16 rows of pixels half as large, of which those from left to right are drawn. */ hex?: Record<string, { rows: string; left: number; right: number }> }
 export interface Span { text: string; color?: string; bold?: boolean; italic?: boolean; underlined?: boolean; strikethrough?: boolean; obfuscated?: boolean }
 export interface Look {
 	/** Drawn one over the other; empty when the item has no model to show. */
@@ -499,6 +501,16 @@ function styleOf(v: any, base: Omit<Span, 'text'>): Omit<Span, 'text'> {
 }
 // ---- the font of the game -------------------------------------------------------------------------
 
+/** The first and last column with a pixel in it. */
+function inked(rows: string): { left: number; right: number } {
+	const digits = rows.length / 16;
+	let all = 0n;
+	for (let i = 0; i < 16; i++) all |= BigInt('0x' + rows.slice(i * digits, (i + 1) * digits));
+	const bits = all.toString(2).padStart(digits * 4, '0');
+	const left = bits.indexOf('1');
+	return left < 0 ? { left: 0, right: digits * 4 - 1 } : { left, right: bits.lastIndexOf('1') };
+}
+
 /** The bitmaps and spaces of `minecraft:default` that the characters of a text are in. */
 export async function fontFor(assets: Assets, text: string): Promise<Font> {
 	const font: Font = { glyphs: {}, spaces: {} };
@@ -511,10 +523,23 @@ export async function fontFor(assets: Assets, text: string): Promise<Font> {
 		}
 	};
 	await add('minecraft:default', 0);
-	for (const ch of new Set([...text])) {
+	const letters = [...new Set([...text])];
+	const hex: Record<string, Promise<Record<string, string>>> = {};
+	for (const ch of letters) {
 		for (const p of providers) {
 			const type = short(String(p.type));
 			if (type === 'space' && isObj(p.advances) && typeof (p.advances as any)[ch] === 'number') { font.spaces[ch] = (p.advances as any)[ch]; break; }
+			if (type === 'unihex' && assets.hex && id(p.hex_file) && p.filter?.jp !== true) {
+				const zip = id(p.hex_file)!;
+				// All that no bitmap had, read at once.
+				hex[zip] ??= assets.hex(zip, letters);
+				const rows = (await hex[zip])[ch];
+				if (!rows) continue;
+				const code = ch.codePointAt(0)!;
+				const size = (Array.isArray(p.size_overrides) ? p.size_overrides : []).find((o: any) => code >= (String(o?.from).codePointAt(0) ?? Infinity) && code <= (String(o?.to).codePointAt(0) ?? -1));
+				(font.hex ??= {})[ch] = { rows, ...(size ? { left: Number(size.left) || 0, right: Number(size.right) || 0 } : inked(rows)) };
+				break;
+			}
 			if (type !== 'bitmap' || !Array.isArray(p.chars) || !id(p.file)) continue;
 			const row = p.chars.findIndex((r: unknown) => typeof r === 'string' && [...r].includes(ch));
 			if (row < 0) continue;

@@ -106,10 +106,10 @@ export function locateJson(text: string, known: (id: string) => boolean): Locate
 
 // ---- commands -----------------------------------------------------------------------------------
 
-interface Token { text: string; start: number; end: number }
+export interface Token { text: string; start: number; end: number }
 
 /** Splits at spaces outside of quotes and brackets. */
-function tokenize(line: string, base: number): Token[] {
+export function tokenize(line: string, base: number): Token[] {
 	const out: Token[] = [];
 	let i = 0;
 	while (i < line.length) {

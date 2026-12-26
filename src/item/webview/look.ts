@@ -11,7 +11,7 @@ const GLINT = 'assets/minecraft/textures/misc/enchanted_glint_item.png';
 
 type Canvas = HTMLCanvasElement;
 export const canvas = (w: number, h: number): Canvas => Object.assign(document.createElement('canvas'), { width: w, height: h });
-const ctx2d = (c: Canvas) => { const x = c.getContext('2d', { willReadFrequently: true })!; x.imageSmoothingEnabled = false; return x; };
+export const ctx2d = (c: Canvas) => { const x = c.getContext('2d', { willReadFrequently: true })!; x.imageSmoothingEnabled = false; return x; };
 
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
 export function image(t: TextureData | undefined): Promise<HTMLImageElement | undefined> {
@@ -277,10 +277,10 @@ setInterval(() => {
 export const GUI = 2;
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-interface Measured { advance: number; draw(x: CanvasRenderingContext2D, at: number, top: number, color: string): void }
+export interface Measured { advance: number; /** How far the shadow and the second letter of bold are: half as far for those of Unifont. */ step?: number; draw(x: CanvasRenderingContext2D, at: number, top: number, color: string): void }
 
 /** How far each character goes and how it is drawn, from the bitmaps of the font of the game. */
-async function typeface(font: Font, textures: Record<string, TextureData>, game: boolean): Promise<(ch: string) => Measured> {
+export async function typeface(font: Font, textures: Record<string, TextureData>, game: boolean): Promise<(ch: string) => Measured> {
 	const glyphs = new Map<string, { img: HTMLImageElement; g: Glyph; width: number }>();
 	for (const [ch, g] of game ? Object.entries(font.glyphs) : []) {
 		const img = await image(textures[g.tex]);
@@ -317,6 +317,20 @@ async function typeface(font: Font, textures: Record<string, TextureData>, game:
 	return (ch) => {
 		const space = game ? font.spaces[ch] : undefined;
 		if (space !== undefined) return { advance: space, draw: () => {} };
+		const hex = game ? font.hex?.[ch] : undefined;
+		if (hex) {
+			const digits = hex.rows.length / 16, width = hex.right - hex.left + 1;
+			return {
+				advance: Math.floor(width / 2) + 1, step: 0.5,
+				draw: (x, at, top, color) => {
+					x.fillStyle = color;
+					for (let r = 0; r < 16; r++) {
+						const bits = BigInt('0x' + hex.rows.slice(r * digits, (r + 1) * digits)).toString(2).padStart(digits * 4, '0');
+						for (const run of bits.slice(hex.left, hex.right + 1).matchAll(/1+/g)) x.fillRect((at + run.index / 2) * GUI, (top + r / 2) * GUI, run[0].length / 2 * GUI, GUI / 2);
+					}
+				},
+			};
+		}
 		const found = glyphs.get(ch);
 		if (found) {
 			const scale = found.g.height / found.g.h;
@@ -341,7 +355,7 @@ const shadowOf = (color: string) => {
 };
 
 /** One line, with colours, styles, shadow and the scrambled letters of `obfuscated`. */
-function line(x: CanvasRenderingContext2D, measure: (ch: string) => Measured, spans: Span[], left: number, top: number, shadow: boolean) {
+export function line(x: CanvasRenderingContext2D, measure: (ch: string) => Measured, spans: Span[], left: number, top: number, shadow: boolean) {
 	let at = left;
 	for (const s of spans) {
 		const color = s.color ?? '#FFFFFF';
@@ -353,7 +367,7 @@ function line(x: CanvasRenderingContext2D, measure: (ch: string) => Measured, sp
 				if (same.length) ch = same[Math.floor(Math.random() * same.length)];
 			}
 			const m = measure(ch);
-			const dx = shadow ? 1 : 0;
+			const dx = shadow ? m.step ?? 1 : 0;
 			const paintOne = (offset: number) => {
 				x.save();
 				if (s.italic) { x.translate((at + offset + dx) * GUI, (top + dx + 7) * GUI); x.transform(1, 0, -0.25, 1, 0, 0); x.translate(-(at + offset + dx) * GUI, -(top + dx + 7) * GUI); }
@@ -361,8 +375,8 @@ function line(x: CanvasRenderingContext2D, measure: (ch: string) => Measured, sp
 				x.restore();
 			};
 			paintOne(0);
-			if (s.bold) paintOne(1);
-			const advance = m0.advance + (s.bold ? 1 : 0);
+			if (s.bold) paintOne(m.step ?? 1);
+			const advance = m0.advance + (s.bold ? m.step ?? 1 : 0);
 			x.fillStyle = shadow ? shadowOf(color) : color;
 			if (s.underlined) x.fillRect((at - 1 + dx) * GUI, (top + 9 + dx) * GUI, (advance + 1) * GUI, GUI);
 			if (s.strikethrough) x.fillRect((at - 1 + dx) * GUI, (top + 3.5 + dx) * GUI, (advance + 1) * GUI, GUI);
@@ -372,7 +386,7 @@ function line(x: CanvasRenderingContext2D, measure: (ch: string) => Measured, sp
 }
 
 /** A sprite stretched to a size by its nine slices, as the interface of the game does. */
-function nineSlice(x: CanvasRenderingContext2D, img: HTMLImageElement, t: TextureData, w: number, h: number) {
+export function nineSlice(x: CanvasRenderingContext2D, img: HTMLImageElement, t: TextureData, w: number, h: number) {
 	const s = t.scaling;
 	const unitsW = s?.width ?? img.width, unitsH = s?.height ?? img.height;
 	const px = img.width / unitsW, py = img.height / unitsH;
@@ -389,7 +403,7 @@ function nineSlice(x: CanvasRenderingContext2D, img: HTMLImageElement, t: Textur
 export async function tooltip(l: Look, textures: Record<string, TextureData>, game: boolean): Promise<{ el: Canvas; redraw: () => void }> {
 	const measure = await typeface(l.font, textures, game);
 	const lines = [l.name, ...l.lines];
-	const width = Math.ceil(Math.max(...lines.map((spans) => spans.reduce((n, s) => n + [...s.text].reduce((m, ch) => m + measure(ch).advance + (s.bold ? 1 : 0), 0), 0))));
+	const width = Math.ceil(Math.max(...lines.map((spans) => spans.reduce((n, s) => n + [...s.text].reduce((m, ch) => m + measure(ch).advance + (s.bold ? measure(ch).step ?? 1 : 0), 0), 0))));
 	const tops = lines.map((_, i) => (i === 0 ? 0 : 12 + (i - 1) * 10));
 	const height = lines.length === 1 ? 8 : tops[tops.length - 1] + 8;
 	const W = width + 24, H = height + 24;

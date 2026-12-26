@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0
+
+- **Auto Fill** above a `pack.mcmeta` (also at the top right of the editor): choose data pack or resource pack and enter a version of Minecraft, and its `pack_format` and a `description` are written. Since 1.21.9 (25w31a) the game asks for `min_format` and `max_format` too, so these are written with it. Snapshots, pre-releases and release candidates since 1.14 are there; new ones are fetched from [misode/mcmeta](https://github.com/misode/mcmeta). What the file has besides its formats stays.
+- FiltER, the filter editor: **Edit Filter** above a `pack.mcmeta` (Minecraft 1.19 and later) shows what its `filter` hides of the packs loaded before it, the game too. The kinds of files of the game are at the left, with a search over all files; each has a card where all of it, folders or single files are chosen, and says how many are hidden. The folder names are those of the versions the pack is for, and rules with patterns of their own, also for other namespaces, have cards too. It opens in the window of the other editors (`datapackTexter.filters.openIn`).
+- The suggestions of the fields in every editor go on to the last one: only the first 80 were shown.
+- Requests to the internet (usage statistics, advancements of the game to copy) come to an end when no answer comes.
+
 ## 1.9.1
 
 - The usage statistics follow the telemetry of VS Code: they are sent while that is on, without asking first, and not while it is off. A notice says so once before anything is sent, and `datapackTexter.telemetry` turns them off on their own. Those who declined or closed the question of 1.9.0 still send nothing.

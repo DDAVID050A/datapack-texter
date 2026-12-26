@@ -1,6 +1,7 @@
 /** The advancements of the game itself, to copy into a data pack: from the jar of the installed game, or else from misode/mcmeta. */
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { get } from '../../net.ts';
 import { Jar } from '../../text/jar.ts';
 import { gameFolder } from './icons.ts';
 import { advancementFolder, atLeast } from '../core/versions.ts';
@@ -34,8 +35,8 @@ export async function vanillaAdvancement(version: string, id: string): Promise<V
   }
   // The version is not installed: the data of the game as published by misode/mcmeta.
   try {
-    const r = await fetch(`https://raw.githubusercontent.com/misode/mcmeta/${version}-data/${file}`);
-    if (r.ok) return { text: await r.text(), from: 'misode/mcmeta ' + version };
+    const r = await get(`https://raw.githubusercontent.com/misode/mcmeta/${version}-data/${file}`);
+    if (r.status === 200) return { text: r.text, from: 'misode/mcmeta ' + version };
   } catch { /* offline */ }
   return undefined;
 }

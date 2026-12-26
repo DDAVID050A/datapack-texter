@@ -1,3 +1,4 @@
+import https from 'node:https';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
@@ -17,9 +18,11 @@ fake.pack.root = fs.mkdtempSync(path.join(os.tmpdir(), 'advancement-pack-'));
 fs.cpSync(path.resolve('test', 'advancement', 'pack'), fake.pack.root, { recursive: true });
 fake.settings['datapackTexter.minecraftFolder'] = fs.mkdtempSync(path.join(os.tmpdir(), 'no-game-'));
 const VANILLA_ROOT = { display: { icon: { id: 'minecraft:grass_block' }, title: { translate: 'advancements.story.root.title' }, description: '', background: 'minecraft:gui/advancements/backgrounds/stone', show_toast: false, announce_to_chat: false }, criteria: { crafting_table: { trigger: 'minecraft:inventory_changed' } } };
+// Requests go by https first.
+https.request = (() => { throw new Error('no network in the tests'); }) as unknown as typeof https.request;
 globalThis.fetch = (async (url: string) => (String(url).endsWith('/story/root.json')
-  ? { ok: true, text: async () => JSON.stringify(VANILLA_ROOT) }
-  : { ok: false, text: async () => '' })) as unknown as typeof fetch;
+  ? { ok: true, status: 200, text: async () => JSON.stringify(VANILLA_ROOT) }
+  : { ok: false, status: 404, text: async () => '' })) as unknown as typeof fetch;
 test.after(() => fs.rmSync(fake.pack.root, { recursive: true, force: true }));
 
 test('the open command opens the editor of the sample pack', async () => {

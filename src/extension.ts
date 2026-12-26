@@ -11,6 +11,7 @@ import { registerPredicates } from './predicate/feature.ts';
 import { registerModifiers } from './modifier/feature.ts';
 import { registerTextComponents } from './text/feature.ts';
 import { registerUsage } from './usage/feature.ts';
+import { registerPack } from './pack/feature.ts';
 import { Maximizer } from './text/maximize.ts';
 import { ProjectIndex } from './text/projectIndex.ts';
 
@@ -30,6 +31,7 @@ export function activate(context: vscode.ExtensionContext) {
   registerPredicates(context, shared);
   registerModifiers(context, shared);
   registerUsage(context);
+  registerPack(context, shared);
 }
 
 export function deactivate() {}

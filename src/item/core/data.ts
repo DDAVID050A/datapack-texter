@@ -37,7 +37,7 @@ export function compareVersions(a: string, b: string): number {
 	}
 	return 0;
 }
-function inRanges(r: string, i: number): boolean {
+export function inRanges(r: string, i: number): boolean {
 	return r.split(',').some((p) => {
 		const [a, b = a] = p.split('-').map(Number);
 		return i >= a && i <= b;

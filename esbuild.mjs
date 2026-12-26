@@ -29,6 +29,9 @@ const builds = [
   // ModifiER, the item modifier editor, with the same forms.
   { ...common, entryPoints: ['src/modifier/webview/main.ts'], outfile: 'dist/modifier.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/modifier/webview/page.css'], outfile: 'dist/modifier.css' },
+  // FiltER, the editor of the filter of a pack.mcmeta.
+  { ...common, entryPoints: ['src/pack/webview/main.ts'], outfile: 'dist/filter.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/pack/webview/page.css'], outfile: 'dist/filter.css' },
 ];
 for (const b of builds) {
   if (watch) await (await esbuild.context(b)).watch();

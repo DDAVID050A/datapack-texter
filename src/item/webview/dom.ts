@@ -38,6 +38,8 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 	pop.hidden = true;
 	let all: Option[] | undefined;
 	let active = -1;
+	/** Those that match, of which the first are drawn: the others follow where the list is scrolled to its end. */
+	let found: Option[] = [];
 	const norm = (s: string) => s.toLowerCase().replace(/^(#?)minecraft:/, '$1');
 	function show(filter: string) {
 		all ??= options();
@@ -50,13 +52,12 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 			if (words.every((w) => n.includes(w))) return 2;
 			return o.hint && words.every((w) => o.hint!.toLowerCase().includes(w)) ? 3 : 9;
 		};
-		const list = all.map((o) => [score(o), o] as const).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0]).slice(0, 80).map(([, o]) => o);
+		found = all.map((o) => [score(o), o] as const).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0]).map(([, o]) => o);
 		active = -1;
-		pop.replaceChildren(...list.map((o) => h('div', {
-			class: 'option', role: 'option', 'data-value': o.value,
-			onmousedown: (e: Event) => { e.preventDefault(); choose(o.value); },
-		}, h('span', {}, o.value), o.hint ? h('small', {}, o.hint) : undefined)));
-		pop.hidden = !list.length;
+		pop.replaceChildren();
+		more();
+		pop.scrollTop = 0;
+		pop.hidden = !found.length;
 		input.setAttribute('aria-expanded', String(!pop.hidden));
 		if (!pop.hidden) {
 			const r = input.getBoundingClientRect();
@@ -64,6 +65,15 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 			pop.classList.toggle('up', innerHeight - r.bottom < 160 && r.top > innerHeight - r.bottom);
 		}
 	}
+	function more() {
+		pop.append(...found.slice(pop.childElementCount, pop.childElementCount + 80).map((o) => h('div', {
+			class: 'option', role: 'option', 'data-value': o.value,
+			onmousedown: (e: Event) => { e.preventDefault(); choose(o.value); },
+		}, h('span', {}, o.value), o.hint ? h('small', {}, o.hint) : undefined)));
+	}
+	pop.addEventListener('scroll', () => { if (pop.scrollTop + pop.clientHeight > pop.scrollHeight - 200) more(); });
+	// Its scroll bar does not take the focus, which would close it.
+	pop.addEventListener('mousedown', (e) => e.preventDefault());
 	const hide = () => { pop.hidden = true; input.setAttribute('aria-expanded', 'false'); };
 	function choose(v: string) {
 		input.value = v;
@@ -71,6 +81,7 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 		onvalue(v, true);
 	}
 	function move(d: number) {
+		if (active + d >= pop.childElementCount) more();
 		const opts = [...pop.children] as HTMLElement[];
 		if (!opts.length) return;
 		opts[active]?.classList.remove('active');

@@ -7,10 +7,10 @@ import { type Editor, EDITORS } from './usage/core.ts';
  */
 
 /** The editor of a tab. */
-export function editorKind(tab: vscode.Tab): Editor | undefined {
+export function editorKind(tab: vscode.Tab): Editor | 'filters' | undefined {
   // VS Code puts a prefix of its own before the type.
   const input = tab.input;
-  return input instanceof vscode.TabInputWebview ? EDITORS.find(e => input.viewType.endsWith('datapackTexter.' + e)) : undefined;
+  return input instanceof vscode.TabInputWebview ? ([...EDITORS, 'filters'] as const).find(e => input.viewType.endsWith('datapackTexter.' + e)) : undefined;
 }
 export const isEditorTab = (tab: vscode.Tab) => editorKind(tab) !== undefined;
 

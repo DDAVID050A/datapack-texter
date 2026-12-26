@@ -183,6 +183,29 @@ ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` fold
 - Functions written for another version (`function`, `conditions` and lists before 26.3, `type` and `condition` since) can be rewritten for that of the datapack with one click.
 - It opens and saves as the enchantment editor does (`datapackTexter.modifiers.openIn`).
 
+## pack.mcmeta
+
+**Auto Fill** at the top of a `pack.mcmeta` writes the formats of a version: choose **Data pack** or **Resource pack**, enter the version (`26.4`, or a snapshot such as `26.4-snapshot-3` or `25w31a`) and press Enter. An empty file gets this:
+
+```json
+{ "pack": { "pack_format": 129, "min_format": 129, "max_format": 129, "description": "" } }
+```
+
+- `min_format` and `max_format` are written since 1.21.9 (25w31a), as the game takes no pack without them; before that only `pack_format` is.
+- In a file that has something already, only its formats change. Ctrl+Z takes it back.
+- The versions since 1.14 are part of the extension; newer ones are fetched from [misode/mcmeta](https://github.com/misode/mcmeta) when the popup opens.
+
+**Edit Filter** beside it opens FiltER, which hides files of the packs loaded before yours, those of the game too (Minecraft 1.19 and later).
+
+| Goal | How |
+|---|---|
+| Hide files | Click a kind at the left, such as Recipes; in its card, **Hide all**, or choose files and folders in the field |
+| Find a file | Type its name in the search at the left; click it to hide it, and again to show it |
+| Hide files of other packs | **Own pattern**: regular expressions for the namespace and the path |
+
+- The files are those of the version the pack is for. A pack for versions both before and since 1.21 gets patterns for both folder names (`^recipes?/`).
+- It opens and saves as the enchantment editor does (`datapackTexter.filters.openIn`).
+
 ## Settings
 
 | Setting | Description |
@@ -209,6 +232,7 @@ ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` fold
 | `datapackTexter.predicates.codeLens` | Show "Edit Predicate" above predicate files (true by default) |
 | `datapackTexter.modifiers.openIn` | Open the item modifier editor in a new window or beside the text editor |
 | `datapackTexter.modifiers.codeLens` | Show "Edit Item Modifier" above item modifier files (true by default) |
+| `datapackTexter.filters.openIn` | Open the filter editor in a new window or beside the text editor |
 | `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
@@ -455,6 +479,29 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 - 다른 버전의 형식으로 쓰인 함수(26.3 전의 `function`, `conditions`, 목록과 26.3부터의 `type`, `condition`)는 한 번에 데이터팩 버전의 형식으로 바꿀 수 있습니다.
 - 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.modifiers.openIn`).
 
+### pack.mcmeta
+
+`pack.mcmeta` 맨 위의 **자동 채우기**가 버전에 맞는 값을 채웁니다. **데이터팩**이나 **리소스팩**을 고르고 버전(`26.4`, 스냅샷은 `26.4-snapshot-3`, `25w31a` 등)을 입력한 뒤 Enter를 누르세요. 빈 파일은 이렇게 채워집니다.
+
+```json
+{ "pack": { "pack_format": 129, "min_format": 129, "max_format": 129, "description": "" } }
+```
+
+- 1.21.9(25w31a)부터는 `min_format`과 `max_format`이 없으면 게임이 팩을 읽지 않으므로 함께 채웁니다. 그 전 버전은 `pack_format`만 채웁니다.
+- 이미 내용이 있는 파일은 버전 값만 바뀝니다. Ctrl+Z로 되돌릴 수 있습니다.
+- 1.14부터의 버전이 확장에 들어 있고, 그보다 새 버전은 팝업을 열 때 [misode/mcmeta](https://github.com/misode/mcmeta)에서 받아 옵니다.
+
+옆의 **필터 수정**은 FiltER를 엽니다. 내 팩보다 먼저 불러온 팩의 파일을 숨기며, 게임의 파일도 숨길 수 있습니다(마인크래프트 1.19 이상).
+
+| 하고 싶은 것 | 방법 |
+|---|---|
+| 파일 숨기기 | 왼쪽에서 제작법 같은 종류를 클릭하고, 카드에서 **모두 숨기기**를 체크하거나 칸에서 파일과 폴더를 고름 |
+| 파일 찾기 | 왼쪽 검색 칸에 이름을 입력. 클릭하면 숨기고, 다시 클릭하면 되돌림 |
+| 다른 팩의 파일 숨기기 | **직접 입력**: 네임스페이스와 경로를 정규식으로 입력 |
+
+- 팩의 버전에 있는 파일이 나옵니다. 1.21 전과 후를 모두 지원하는 팩은 두 폴더 이름에 다 맞는 규칙(`^recipes?/`)이 들어갑니다.
+- 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.filters.openIn`).
+
 ### 설정
 
 | 설정 | 설명 |
@@ -481,6 +528,7 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 | `datapackTexter.predicates.codeLens` | 조건식 파일 위에 "조건식 수정" 표시 (기본값 true) |
 | `datapackTexter.modifiers.openIn` | 아이템 수정자 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.modifiers.codeLens` | 아이템 수정자 파일 위에 "아이템 수정자 수정" 표시 (기본값 true) |
+| `datapackTexter.filters.openIn` | 필터 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |

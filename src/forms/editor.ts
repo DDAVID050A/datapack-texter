@@ -45,8 +45,8 @@ export interface FormEditorSpec<M = any> {
   /** The keys of lang/ its page asks for, beside those of the forms. */
   prefixes: string[];
   texts(): { tabTitle: string; removed: string; removedSave: string; notJson: string; saveFailed: string; askSave(id: string): string; /** Of a part of a file. */ partLost?: string; partLostUnsaved?: string };
-  /** `saved` saves what is unsaved, and says whether the file is as the page has it. `path`: where in the file it is, or in the command of the line. */
-  receive?(message: M, file: { uri: vscode.Uri; path: (string | number)[]; line?: number; item?: number; saved(): Promise<boolean> }): Promise<void>;
+  /** `saved` saves what is unsaved, and says whether the file is as the page has it. `post` answers the page. `path`: where in the file it is, or in the command of the line. */
+  receive?(message: M, file: { uri: vscode.Uri; path: (string | number)[]; line?: number; item?: number; saved(): Promise<boolean>; post(answer: unknown): void }): Promise<void>;
 }
 
 let raw: RawData | undefined;
@@ -263,7 +263,7 @@ export class FormEditor<M = never> {
         await this.versionsChanged();
         break;
       default:
-        await this.spec.receive?.(message as M, { uri: doc.uri, path: doc.place?.path ?? [], line: doc.place?.line, item: doc.place?.item, saved: async () => !doc.dirty || this.save(doc) });
+        await this.spec.receive?.(message as M, { uri: doc.uri, path: doc.place?.path ?? [], line: doc.place?.line, item: doc.place?.item, saved: async () => !doc.dirty || this.save(doc), post: (answer) => { if (!doc.closed) void doc.panel.webview.postMessage(answer); } });
     }
   }
 

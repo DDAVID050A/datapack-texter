@@ -6,6 +6,7 @@
 import * as vscode from 'vscode';
 import { editorKind } from '../editorTabs.ts';
 import { language, t } from '../lang.ts';
+import { post } from '../net.ts';
 import { type Editor, EDITORS, Usage } from './core.ts';
 
 /** The server of telemetry/. Without one, nothing is counted or sent. */
@@ -22,9 +23,9 @@ export function registerUsage(ctx: vscode.ExtensionContext) {
   // 1.9.0 asked first, and said that closing the question is no yes: that still holds.
   const allowed = () => vscode.env.isTelemetryEnabled && (chosen() ?? !ctx.globalState.get('usageAsked'));
   const usage = new Usage(ctx.globalState, () => ({ version: String(ctx.extension.packageJSON.version), language: language() }), async (report) => {
-    const answer = await fetch(SERVER, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(report), signal: AbortSignal.timeout(10_000) });
-    // Refused as it is: sending it again would not help.
-    return answer.ok || answer.status === 400;
+    const { status } = await post(SERVER, JSON.stringify(report));
+    // Refused as it is (400): sending it again would not help.
+    return (status >= 200 && status < 300) || status === 400;
   });
 
   /** Said once, when an editor opens for the first time, and before anything is sent. */
@@ -64,7 +65,7 @@ export function registerUsage(ctx: vscode.ExtensionContext) {
   const tick = async () => {
     if (!allowed()) { spent.clear(); return; }
     const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
-    const editor = vscode.window.state.focused && tab ? editorKind(tab) : undefined;
+    const editor = vscode.window.state.focused && tab ? EDITORS.find((e) => e === editorKind(tab)) : undefined;
     if (editor) spent.set(editor, (spent.get(editor) ?? 0) + STEP);
     if (++steps % (60 / STEP)) return;
     for (const [e, seconds] of [...spent]) { spent.delete(e); await usage.add(e, 0, seconds); }

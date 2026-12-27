@@ -11,7 +11,7 @@ export interface Report {
   version: string;
   /** Of the extension, as ko_kr. */
   language: string;
-  /** The first report of the day: only that one counts as a day of use. Before 1.12 there was one a day, without it. */
+  /** The first report of the day: only that one counts as a day of use. Before 1.11.2 there was one a day, without it. */
   first?: boolean;
   /** `first`: the first report of the day with that editor. */
   editors: Partial<Record<Editor, { opens: number; minutes: number; first?: boolean }>>;
@@ -32,7 +32,7 @@ export function readReport(v: unknown): Report | undefined {
   return v as unknown as Report;
 }
 
-/** `day`: when it began, as 2026-12-25T14:07; a day alone was kept before 1.12. */
+/** `day`: when it began, as 2026-12-25T14:07; a day alone was kept before 1.11.2. */
 interface Part { day: string; editors: Partial<Record<Editor, { opens: number; seconds: number }>> }
 interface Memory { get<T>(key: string, fallback: T): T; update(key: string, value: unknown): Thenable<void> }
 

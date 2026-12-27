@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.12.0
+## 1.11.2
 
 - **View as Tree** in the advancement editor (also above advancement files, in the context menu of the explorer, and as **Open Advancement Tree** in the command palette) shows how the advancements of a datapack are linked, as the tabs of the game do: a tree for each root on its background, with frames, icons and tooltips. A double click opens an advancement in its editor. The dot at the right of an advancement, dragged onto empty space, makes a child of it. Advancements can be dragged anywhere (with Shift all under them too, by the name of a tree all of it); their places are kept for the datapack, not in its files, and **Auto layout** places them as the game does again.
 - The tree also shows what the game does not: advancements without a display, parents that are not in the datapack, files that are not JSON, and parents that go round in a circle.

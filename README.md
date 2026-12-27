@@ -314,7 +314,7 @@ Every shortcut can be changed in the settings. Write it like `Ctrl+Shift+B`, sep
 To see which editors are worth more work, Datapack EditER sends this every 30 minutes while an editor is used, **while the telemetry of VS Code is on**, and nothing else:
 
 ```json
-{ "version": "1.12.0", "language": "en_us", "first": true, "editors": { "text": { "opens": 2, "minutes": 12, "first": true } } }
+{ "version": "1.11.2", "language": "en_us", "first": true, "editors": { "text": { "opens": 2, "minutes": 12, "first": true } } }
 ```
 
 - `first` says whether it is the first report of the day (and the first with that editor), so that a day of use counts once. It is worked out on your computer.
@@ -634,7 +634,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 어떤 편집 창에 더 힘을 쏟을지 알기 위해, Datapack EditER는 **VS Code의 원격 분석이 켜져 있을 때** 편집 창을 쓰는 동안 30분마다 아래 내용만 보냅니다.
 
 ```json
-{ "version": "1.12.0", "language": "ko_kr", "first": true, "editors": { "text": { "opens": 2, "minutes": 12, "first": true } } }
+{ "version": "1.11.2", "language": "ko_kr", "first": true, "editors": { "text": { "opens": 2, "minutes": 12, "first": true } } }
 ```
 
 - `first`는 그날의 첫 보고인지(그 편집 창으로는 처음인지)를 뜻합니다. 하루 사용을 한 번만 세기 위한 것이며, 컴퓨터 안에서 계산합니다.

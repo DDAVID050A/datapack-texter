@@ -28,7 +28,7 @@ export function registerUsage(ctx: vscode.ExtensionContext) {
     return (status >= 200 && status < 300) || status === 400;
   });
 
-  /** Said once, when an editor opens for the first time, and before anything is sent. Up to 1.11 it said once a day. */
+  /** Said once, when an editor opens for the first time, and before anything is sent. Up to 1.11.1 it said once a day. */
   const NOTICE = 'usageNotice30';
   const told = () => chosen() === true || !!ctx.globalState.get(NOTICE);
   async function notice() {

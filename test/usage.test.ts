@@ -7,7 +7,7 @@ function setup(answer: (r: Report) => boolean | Error = () => true) {
   const kept = new Map<string, unknown>(), sent: Report[] = [];
   const memory = { get: <T>(k: string, fallback: T) => (kept.has(k) ? structuredClone(kept.get(k)) as T : fallback), update: async (k: string, v: unknown) => { if (v === undefined) kept.delete(k); else kept.set(k, structuredClone(v)); } };
   const now = { at: T0 };
-  const usage = new Usage(memory, () => ({ version: '1.12.0', language: 'ko_kr' }), async (r) => { const a = answer(r); if (a instanceof Error) throw a; if (a) sent.push(r); return a; }, () => now.at);
+  const usage = new Usage(memory, () => ({ version: '1.11.2', language: 'ko_kr' }), async (r) => { const a = answer(r); if (a instanceof Error) throw a; if (a) sent.push(r); return a; }, () => now.at);
   return { kept, sent, now, usage };
 }
 
@@ -22,7 +22,7 @@ test('half an hour of use is sent once it is over, once, with nothing else in it
   assert.deepEqual(sent, []);
   now.at += MINUTE;
   await Promise.all([usage.sendPast(), usage.sendPast()]);
-  assert.deepEqual(sent, [{ version: '1.12.0', language: 'ko_kr', first: true, editors: { text: { opens: 2, minutes: 3, first: true }, dialogs: { opens: 1, minutes: 0, first: true } } }]);
+  assert.deepEqual(sent, [{ version: '1.11.2', language: 'ko_kr', first: true, editors: { text: { opens: 2, minutes: 3, first: true }, dialogs: { opens: 1, minutes: 0, first: true } } }]);
   // Not used since: nothing to send.
   now.at += 60 * MINUTE;
   await usage.sendPast();

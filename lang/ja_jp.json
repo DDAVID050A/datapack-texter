@@ -1542,7 +1542,6 @@
   "advancement.iconTip": "アイテム ID",
   "advancement.editIcon": "Item ComponentER で編集",
   "advancement.editIconTip": "アイコンのコンポーネントをアイテムコンポーネントエディターで編集します。未保存の変更は先に保存します",
-  "advancement.components": "コンポーネント",
   "advancement.title": "タイトル",
   "advancement.description": "説明",
   "advancement.textTip": "プレーンテキスト、または JSON テキストコンポーネント ({\"text\": ..., \"color\": ...})",

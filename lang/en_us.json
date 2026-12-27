@@ -1542,7 +1542,6 @@
   "advancement.iconTip": "Item ID",
   "advancement.editIcon": "Edit in Item ComponentER",
   "advancement.editIconTip": "Edit the components of the icon with the item component editor; unsaved changes are saved first",
-  "advancement.components": "Components",
   "advancement.title": "Title",
   "advancement.description": "Description",
   "advancement.textTip": "Plain text, or a JSON text component ({\"text\": ..., \"color\": ...})",

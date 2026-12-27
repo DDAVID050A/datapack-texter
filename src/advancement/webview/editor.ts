@@ -90,11 +90,9 @@ export function renderEditor(force = false) {
   if (json && kindOf(editing) !== 'criterion' && !partsOf(json).some(p => p.key === editing)) { close(true); return; }
   if (!force && document.activeElement && dialog.contains(document.activeElement) && document.activeElement !== dialog) return;
   const scroll = body.scrollTop;
-  const closed = new Set([...body.querySelectorAll<HTMLDetailsElement>('details[data-key]')].filter(d => !d.open).map(d => d.dataset.key!));
   const [title, ...content] = build(editing);
   titleEl.replaceChildren(title);
   body.replaceChildren(...content);
-  for (const d of body.querySelectorAll<HTMLDetailsElement>('details[data-key]')) if (closed.has(d.dataset.key!)) d.open = false;
   body.scrollTop = scroll;
   removeButton.hidden = !removable(editing);
 }
@@ -156,12 +154,9 @@ function check(label: string, checked: boolean, onChange: (v: boolean) => void, 
 }
 
 /** A JSON field: applied whenever it parses; `accept` may take text that is not JSON (such as an ID). */
-function jsonArea(value: Json | undefined, onValid: (v: Json | undefined) => void, opts: { rows?: number; accept?: (s: string) => Json | undefined; placeholder?: string; oneLine?: boolean } = {}) {
-  const text = value === undefined ? '' : typeof value === 'string' && opts.accept ? value : JSON.stringify(value, null, opts.oneLine ? undefined : 2);
-  // One line where the value is edited elsewhere too (the components of the icon, in the item component editor).
-  const area: HTMLInputElement | HTMLTextAreaElement = opts.oneLine
-    ? h('input', { type: 'text', spellcheck: 'false', class: 'mono', placeholder: opts.placeholder })
-    : h('textarea', { rows: Math.min(12, Math.max(opts.rows ?? 2, text.split('\n').length)), spellcheck: 'false', class: 'mono', placeholder: opts.placeholder });
+function jsonArea(value: Json | undefined, onValid: (v: Json | undefined) => void, opts: { rows?: number; accept?: (s: string) => Json | undefined; placeholder?: string } = {}) {
+  const text = value === undefined ? '' : typeof value === 'string' && opts.accept ? value : JSON.stringify(value, null, 2);
+  const area = h('textarea', { rows: Math.min(12, Math.max(opts.rows ?? 2, text.split('\n').length)), spellcheck: 'false', class: 'mono', placeholder: opts.placeholder });
   area.value = text;
   const problem = h('div', { class: 'problem', hidden: true }, t('advancement.jsonBad'));
   area.addEventListener('input', () => {
@@ -328,7 +323,7 @@ function displayForm(json: JsonObject): Node[] {
   const icon = display.icon;
   const iconId = iconOf(json) ?? '';
   const img = store.icons.get(iconId);
-  const iconObj: JsonObject = isObject(icon) ? icon : {};
+  const iconObj: JsonObject = isObject(icon) ? icon : {}, parts = isObject(iconObj.components) ? Object.keys(iconObj.components).length : 0;
   const setDisplay = (fn: (d: JsonObject) => void, key: string) => edit(j => { if (isObject(j.display)) fn(j.display); }, 'inspector', key);
   return [heading(t('advancement.display')), section('display', t('advancement.display'),
     row(t('advancement.icon'), h('div', { class: 'iconrow' },
@@ -339,15 +334,13 @@ function displayForm(json: JsonObject): Node[] {
         d.icon = { ...old, [k]: v.trim() };
       }, 'icon'), { list: datalist('item', store.registries.item ?? []), mono: true, placeholder: 'minecraft:diamond' }),
       // The components of the icon with the forms of the item component editor: what is here is kept and saved first.
-      h('button', { type: 'button', class: 'secondary editicon', title: t('advancement.editIconTip'), onclick: () => { close(true); document.dispatchEvent(new CustomEvent('editicon')); } }, t('advancement.editIcon'))), t('advancement.iconTip')),
-    h('details', { class: 'sub', 'data-key': 'iconmore', open: iconObj.components !== undefined || iconObj.count !== undefined },
-      h('summary', {}, t('advancement.components') + ' / count'),
-      row('count', input(iconObj.count === undefined ? '' : String(iconObj.count), v => setDisplay(d => {
-        if (!isObject(d.icon)) return;
-        const c = Number(v);
-        if (v.trim() === '' || !Number.isInteger(c)) delete d.icon.count; else d.icon.count = c;
-      }, 'count'), { type: 'number' })),
-      row(t('advancement.components'), jsonArea(iconObj.components, v => setDisplay(d => { if (isObject(d.icon)) setOrDelete(d.icon, 'components', v); }, 'components'), { oneLine: true, placeholder: '{"minecraft:enchantment_glint_override": true}' }))),
+      h('button', { type: 'button', class: 'secondary editicon', title: t('advancement.editIconTip'), onclick: () => { close(true); document.dispatchEvent(new CustomEvent('editicon')); } }, t('advancement.editIcon')),
+      parts ? h('span', { class: 'note' }, `(${parts})`) : undefined), t('advancement.iconTip')),
+    row('count', input(iconObj.count === undefined ? '' : String(iconObj.count), v => setDisplay(d => {
+      if (!isObject(d.icon)) return;
+      const c = Number(v);
+      if (v.trim() === '' || !Number.isInteger(c)) delete d.icon.count; else d.icon.count = c;
+    }, 'count'), { type: 'number' })),
     row(t('advancement.title'), withTextER(componentInput(display.title, v => setDisplay(d => { d.title = v; }, 'title'), 'title'), 'title'), t('advancement.textTip')),
     row(t('advancement.description'), withTextER(componentInput(display.description, v => setDisplay(d => { d.description = v; }, 'description'), 'description', true), 'description'), t('advancement.textTip')),
     row(t('advancement.frame'), frameButtons(frameOf(json))),

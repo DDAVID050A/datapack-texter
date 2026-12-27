@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.2
+
+- The icon of an advancement says how many components it has beside **Edit in Item ComponentER**, which edits them, in place of a field with their JSON; its count is always there.
+
 ## 1.12.1
 
 - The advancement editor shows the ID and the file at its top as the other editors do: the file from the workspace, which a click opens, in place of the folder of the datapack.

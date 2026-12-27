@@ -1542,7 +1542,6 @@
   "advancement.iconTip": "ID del objeto",
   "advancement.editIcon": "Editar en Item ComponentER",
   "advancement.editIconTip": "Edita los componentes del icono con el editor de componentes de objeto; los cambios sin guardar se guardan primero",
-  "advancement.components": "Componentes",
   "advancement.title": "Título",
   "advancement.description": "Descripción",
   "advancement.textTip": "Texto sin formato o un componente de texto JSON ({\"text\": ..., \"color\": ...})",

@@ -1542,7 +1542,6 @@
   "advancement.iconTip": "物品 ID",
   "advancement.editIcon": "在 Item ComponentER 中编辑",
   "advancement.editIconTip": "在物品组件编辑器中编辑图标的组件;未保存的更改会先保存",
-  "advancement.components": "组件",
   "advancement.title": "标题",
   "advancement.description": "描述",
   "advancement.textTip": "纯文本,或 JSON 文本组件 ({\"text\": ..., \"color\": ...})",

@@ -1542,7 +1542,6 @@
   "advancement.iconTip": "아이템 ID",
   "advancement.editIcon": "Item ComponentER에서 수정",
   "advancement.editIconTip": "아이템 구성 요소 편집 창에서 아이콘의 구성 요소를 편집합니다. 저장하지 않은 변경은 먼저 저장합니다",
-  "advancement.components": "컴포넌트",
   "advancement.title": "제목",
   "advancement.description": "설명",
   "advancement.textTip": "글자 그대로, 또는 JSON 텍스트 컴포넌트 ({\"text\": ..., \"color\": ...})",

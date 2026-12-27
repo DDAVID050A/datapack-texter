@@ -15,6 +15,9 @@ import { registriesFor } from './registries.ts';
 import { iconFor } from './icons.ts';
 import { backgroundImages, vanillaAdvancement, vanillaLists, vanillaRootBackground } from './vanilla.ts';
 import { spriteLimit } from '../../text/sprites.ts';
+import { GameAssets, type TextureData } from '../../item/ext/assets.ts';
+import { look, texturesOf, type Look } from '../../item/core/look.ts';
+import type { Obj } from '../../item/core/value.ts';
 import { ID_PATTERN, defaultBackground, newAdvancement, serialize } from '../core/model.ts';
 import { atLeast } from '../core/versions.ts';
 import { maximizeDelay, type Maximizer } from '../../text/maximize.ts';
@@ -67,6 +70,9 @@ export class GraphPanel {
   /** One question at a time when several windows close. */
   private static questions: Promise<void> = Promise.resolve();
   private focus?: string;
+  private select?: string;
+  /** The files the icons of the tree are read from, for the version in use. */
+  private assets?: { version: string; opened: Promise<GameAssets> };
   /** Texts this panel wrote lately, so that the watcher does not report them back. */
   private readonly written = new Map<string, string>();
   private pending = new Set<string>();
@@ -80,17 +86,19 @@ export class GraphPanel {
   /** What the datapacks name (scoreboards, storages, …), as TextER suggests it. */
   static project?: ProjectIndex;
 
-  /** One editor per advancement file (or per pack when opened without one). */
+  /** One editor per advancement file; without one, the tree of the whole datapack. */
   private static keyOf(root: string, focus?: string) {
     return pathKey(path.resolve(root)) + (focus ? '|' + focus : '');
   }
 
-  static async show(context: vscode.ExtensionContext, root: string, focus?: string): Promise<void> {
+  /** `select`: the advancement to show in the tree. */
+  static async show(context: vscode.ExtensionContext, root: string, focus?: string, select?: string): Promise<void> {
     const key = GraphPanel.keyOf(root, focus);
     const open = GraphPanel.panels.get(key);
     if (open) {
       open.panel.reveal();
       if (focus) open.post({ type: 'focus', id: focus });
+      if (select) open.post({ type: 'select', id: select });
       return;
     }
     // Where the other editors are, in their window; else a new maximized one, or beside the text editor.
@@ -103,6 +111,7 @@ export class GraphPanel {
       localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist')],
     });
     const made = new GraphPanel(context, panel, root, key, focus);
+    made.select = select;
     GraphPanel.panels.set(key, made);
     if (!inWindow) return;
     if (shared !== undefined) { GraphPanel.maximizer?.maximize(panel.title); return; }
@@ -154,6 +163,9 @@ export class GraphPanel {
   /** Version 2: left to right; places of the earlier layout from top to bottom are not taken. */
   private get positionsKey() { return 'parts2:' + this.key; }
 
+  /** Where the advancements of the tree were put: for the datapack, whichever window shows it. */
+  private get treeKey() { return 'tree:' + pathKey(path.resolve(this.root)); }
+
   private html(): string {
     const nonce = randomBytes(16).toString('hex');
     const webview = this.panel.webview;
@@ -179,7 +191,7 @@ export class GraphPanel {
   private post(m: ToPage) { if (!this.closed && (this.ready || m.type === 'init')) void this.panel.webview.postMessage(m); }
 
   private updateTitle() {
-    this.panel.title = (this.dirty ? '● ' : '') + (this.focus ?? path.basename(this.root)) + ' - ' + t('advancement.tabTitle');
+    this.panel.title = (this.dirty ? '● ' : '') + (this.focus ?? path.basename(this.root)) + ' - ' + (this.focus ? t('advancement.tabTitle') : t('advancement.tree'));
   }
 
   /** The names of the project, none when they cannot be read. */
@@ -205,6 +217,8 @@ export class GraphPanel {
       positions: this.context.workspaceState.get<Record<string, Point>>(this.positionsKey) ?? {},
       registries,
       focus: this.focus,
+      select: this.select,
+      treePlaces: this.context.workspaceState.get<Record<string, Point> | null>(this.treeKey, null),
       texts: textsFor('advancement.'),
       spriteLimit: spriteLimit(),
     });
@@ -296,6 +310,13 @@ export class GraphPanel {
         this.post({ type: 'icons', icons: out });
         return;
       }
+      case 'treeIcons': return this.treeIcons(m.icons);
+      case 'treePlaces': {
+        await this.context.workspaceState.update(this.treeKey, m.places ?? undefined);
+        for (const p of GraphPanel.panels.values()) if (p !== this && p.treeKey === this.treeKey) p.post({ type: 'treePlaces', places: m.places });
+        return;
+      }
+      case 'makeChild': return this.makeChild(m.parent, m.id);
       case 'setVersion': return setVersion(this.root, m.version);
       case 'copy': await vscode.env.clipboard.writeText(m.text); return;
       case 'error': void vscode.window.showErrorMessage(m.message); return;
@@ -322,6 +343,42 @@ export class GraphPanel {
     if (places) void this.context.workspaceState.update(this.positionsKey, places);
     GraphPanel.panels.set(this.key, this);
     this.updateTitle();
+  }
+
+  /** The icons of the tree with their models, components and the resource packs of the workspace. */
+  private async treeIcons(icons: Record<string, { id: string; components: unknown }>) {
+    const version = versionInfo(this.root).version;
+    if (this.assets?.version !== version) {
+      void this.assets?.opened.then(a => a.close());
+      this.assets = { version, opened: GameAssets.open(version) };
+    }
+    const a = await this.assets.opened;
+    const entries = Object.entries(icons);
+    // Some at a time, so that the first of many are there soon.
+    for (let i = 0; i < entries.length; i += 40) {
+      const looks: Record<string, Look | null> = {}, textures: Record<string, TextureData> = {};
+      await Promise.all(entries.slice(i, i + 40).map(async ([key, icon]) => {
+        const l = await look(a, { itemId: String(icon.id), components: (typeof icon.components === 'object' && icon.components !== null ? icon.components : {}) as Obj }).catch(() => null);
+        // Only the picture is needed: not the name, the lines and their letters.
+        looks[key] = l?.draws.length ? { ...l, glint: false, name: [], lines: [], font: { glyphs: {}, spaces: {} } } : null;
+        for (const p of looks[key] ? texturesOf(looks[key]!) : []) { const found = textures[p] ?? await a.texture(p); if (found) textures[p] = found; }
+      }));
+      this.post({ type: 'treeIcons', looks, textures });
+    }
+  }
+
+  /** A new advancement under another, with what the game needs; shown in the tree at once. */
+  private async makeChild(parent: string, id: string) {
+    if (!ID_PATTERN.test(id) || !ID_PATTERN.test(parent)) throw new Error(t('advancement.idAllowed'));
+    const file = this.fileFor(id, this.files.get(parent));
+    if (this.files.has(id) || await exists(file)) throw new Error(t('advancement.idTaken'));
+    const text = serialize(newAdvancement(parent, t('advancement.newTitle'), ''), indentSetting());
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    // Never over a file that is there after all.
+    await fs.writeFile(file, text, { encoding: 'utf8', flag: 'wx' });
+    this.files.set(id, file);
+    this.post({ type: 'external', nodes: [readNode(id, text, indentSetting())], removed: [] });
+    this.post({ type: 'select', id });
   }
 
   /** Makes the file of an advancement the pack does not have: the namespace and advancement folders with it. */
@@ -461,6 +518,7 @@ export class GraphPanel {
     clearTimeout(this.timer);
     for (const s of this.subscriptions) s.dispose();
     this.closed = true;
+    void this.assets?.opened.then(a => a.close());
     drafts.set(this, {});
     // As the other editors do: asked after the tab is gone, one question at a time.
     if (this.dirty && this.unsaved.length) GraphPanel.questions = GraphPanel.questions.then(() => this.askToSave()).catch(console.error);

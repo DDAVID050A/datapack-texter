@@ -33,8 +33,9 @@ export function packParents(): string[] {
 }
 
 /** The background of the tab of the advancement of this window, as written in its root; undefined for none (yet). */
-export function tabBackgroundValue(): string | undefined {
-  let id = store.current;
+export const tabBackgroundValue = () => backgroundOf(store.current);
+/** That of the tab any advancement is in. */
+export function backgroundOf(id: string): string | undefined {
   const seen = new Set<string>();
   while (!seen.has(id)) {
     seen.add(id);

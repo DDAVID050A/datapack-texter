@@ -1,5 +1,5 @@
 /**
- * Usage statistics: the country, the language and how much each editor is used, once a day, without anything that tells
+ * Usage statistics: the country, the language and how much each editor is used, every half an hour of use, without anything that tells
  * who sent them. Follows the telemetry of VS Code: nothing is counted or sent while that is off, or while
  * `datapackTexter.telemetry` is.
  */
@@ -28,8 +28,8 @@ export function registerUsage(ctx: vscode.ExtensionContext) {
     return (status >= 200 && status < 300) || status === 400;
   });
 
-  /** Said once, when an editor opens for the first time, and before anything is sent. */
-  const NOTICE = 'usageNotice';
+  /** Said once, when an editor opens for the first time, and before anything is sent. Up to 1.11 it said once a day. */
+  const NOTICE = 'usageNotice30';
   const told = () => chosen() === true || !!ctx.globalState.get(NOTICE);
   async function notice() {
     if (told()) return;

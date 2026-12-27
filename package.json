@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -193,6 +193,12 @@
         "title": "%cmd.advancements.edit%",
         "category": "Datapack EditER",
         "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "datapackTexter.advancements.tree",
+        "title": "%cmd.advancements.tree%",
+        "category": "Datapack EditER",
+        "icon": "$(list-tree)"
       },
       {
         "command": "datapackTexter.advancements.save",
@@ -400,6 +406,11 @@
         },
         {
           "command": "datapackTexter.advancements.edit",
+          "when": "datapackTexter.advancements.hasPack && (explorerResourceIsFolder || resourceExtname == .json || resourceFilename == pack.mcmeta)",
+          "group": "navigation@9"
+        },
+        {
+          "command": "datapackTexter.advancements.tree",
           "when": "datapackTexter.advancements.hasPack && (explorerResourceIsFolder || resourceExtname == .json || resourceFilename == pack.mcmeta)",
           "group": "navigation@9"
         },

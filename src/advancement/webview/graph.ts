@@ -262,7 +262,7 @@ export function renderGraph() {
   drawEdges(json);
 }
 
-function curve(a: Point, b: Point) {
+export function curve(a: Point, b: Point) {
   const dx = Math.max(40, Math.abs(b.x - a.x) / 2);
   return `M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}`;
 }

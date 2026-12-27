@@ -11,6 +11,7 @@ import { buildGraph, fit, onFocusField, onSelection, refreshTabBackground, rende
 import { editorOpen, openEditor, renderEditor } from './editor.ts';
 import { addCriterion, addDisplay, addParent, addRewards, duplicate, remove, setFrame } from './ops.ts';
 import { pickTrigger } from './picker.ts';
+import { arrangeTree, buildTree, fitTree, forgetTreeIcons, receiveTreeIcons, renderTree, selectInTree, setTreePlaces, undoTree, zoomTree } from './tree.ts';
 import { h, setTexts, t, toast, tr, typing, vscode, warn } from './ui.ts';
 
 declare const PACK_ROOT: string;
@@ -18,6 +19,12 @@ declare const FOCUS_ID: string | null;
 vscode.setState({ ...((vscode.getState() as object | null) ?? {}), root: PACK_ROOT, focus: FOCUS_ID });
 
 const app = document.getElementById('app')!;
+/** The window of the whole datapack shows its tree alone; that of an advancement can show it in place of its parts. */
+const TREE_ONLY = FOCUS_ID === null;
+let tree = TREE_ONLY || !!(vscode.getState() as { tree?: boolean } | undefined)?.tree;
+let graphArea: HTMLElement, treeArea: HTMLElement, treeButton: HTMLButtonElement;
+/** What is of no use while the tree is shown. */
+let partTools: HTMLElement[] = [];
 let started = false;
 
 // ---------- header and toolbars ----------
@@ -62,15 +69,22 @@ function build() {
   const header = h('header', {},
     h('h1', {}, t('advancement.tabTitle')), dot, title, detail,
     h('label', { class: 'versionlabel' }, t('advancement.minecraft'), versionSelect));
-  const toolbar = h('div', { class: 'toolbar' },
+  treeButton = tool(t('advancement.viewTree'), t('advancement.viewTreeTip'), () => showTree(!tree), 'tree');
+  const layoutButton = tool(t('advancement.layout'), tr(L('advancement.arrangeRootCriteriaRequirements')), () => (tree ? arrangeTree() : doLayout()));
+  partTools = [
     h('div', { class: 'group' }, saveButton),
     h('div', { class: 'group' }, undoButton, redoButton),
     h('div', { class: 'group' }, parentButton, displayButton, criterionButton, rewardsButton),
     h('div', { class: 'group' }, dupButton, delButton),
     h('div', { class: 'group' }, h('span', { class: 'grouplabel' }, t('advancement.frame')), frameButtons.task, frameButtons.goal, frameButtons.challenge),
-    h('div', { class: 'group' }, tool(t('advancement.layout'), tr(L('advancement.arrangeRootCriteriaRequirements')), doLayout), tool(t('advancement.fit'), t('advancement.fitTip'), () => fit()), tool('−', t('advancement.zoomOut'), () => zoom(1 / 1.2)), tool('+', t('advancement.zoomIn'), () => zoom(1.2))));
+  ];
+  const toolbar = h('div', { class: 'toolbar' }, h('div', { class: 'group', hidden: TREE_ONLY }, treeButton), ...partTools,
+    h('div', { class: 'group' }, layoutButton, tool(t('advancement.fit'), t('advancement.fitTip'), () => (tree ? fitTree() : fit())), tool('−', t('advancement.zoomOut'), () => (tree ? zoomTree(1 / 1.2) : zoom(1 / 1.2))), tool('+', t('advancement.zoomIn'), () => (tree ? zoomTree(1.2) : zoom(1.2)))));
 
-  mainArea = h('div', { class: 'workspace' }, buildGraph());
+  graphArea = buildGraph();
+  // The advancement of this window is edited here, any other in its own.
+  treeArea = buildTree(id => { if (id === store.current) showTree(false); else vscode.postMessage({ type: 'openAdvancement', id }); });
+  mainArea = h('div', { class: 'workspace' }, graphArea, treeArea);
 
   output = h('output', {});
   outputLabel = h('span', {}, t('advancement.outputNote'));
@@ -85,10 +99,30 @@ function build() {
   dragSize(footerResizer, 'y', v => { output.style.height = v + 'px'; output.style.maxHeight = 'none'; }, () => output.getBoundingClientRect().height, -1, 'outputHeight');
 
   app.replaceChildren(header, toolbar, mainArea, footerResizer, footer);
+  partTools.push(footerResizer, footer);
+  setView();
 
   const state = vscode.getState() as { outputHeight?: number } | undefined;
   if (state?.outputHeight) { output.style.height = state.outputHeight + 'px'; output.style.maxHeight = 'none'; }
 }
+
+/** The tree in place of the parts, or back. */
+function setView() {
+  graphArea.hidden = tree;
+  treeArea.hidden = !tree;
+  for (const el of partTools) el.hidden = tree;
+  treeButton.setAttribute('aria-pressed', String(tree));
+}
+function showTree(on: boolean) {
+  if (editorOpen()) return;
+  tree = on;
+  setView();
+  vscode.setState({ ...((vscode.getState() as object | null) ?? {}), tree });
+  renderAll();
+  if (tree) selectInTree(store.current); else if (!graphShown) { graphShown = true; fit(); }
+}
+/** The graph was drawn in its place once: it can be fitted only then. */
+let graphShown = !tree;
 
 /** Drags a resizer: `sign` -1 grows as the pointer moves left or up. */
 function dragSize(handle: HTMLElement, axis: 'x' | 'y', set: (v: number) => void, get: () => number, sign: number, key: string) {
@@ -131,7 +165,7 @@ function renderToolbar() {
     b.disabled = !json || !displayOf(json);
     b.setAttribute('aria-pressed', String(!!json && !!displayOf(json) && frameOf(json) === f));
   }
-  title.textContent = store.current;
+  title.textContent = TREE_ONLY ? store.packName : store.current;
   detail.textContent = store.packPath;
   detail.title = store.packPath;
   const list = dirty ? changes() : [];
@@ -186,6 +220,7 @@ function restorePending(): 'no' | 'same' | 'changed' {
 function renderAll(inspectorForce = true) {
   place();
   renderGraph();
+  if (tree) renderTree();
   renderToolbar();
   renderOutput();
   renderEditor(inspectorForce);
@@ -245,6 +280,11 @@ addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
   if (typing(e) || editorOpen() || document.querySelector('dialog[open]')) return;
+  if (tree) {
+    if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undoTree(); }
+    else if (!mod && (e.key === 'f' || e.key === 'F')) fitTree();
+    return;
+  }
   if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
   else if (mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); }
   else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
@@ -271,7 +311,8 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       store.registries = m.registries;
       store.spriteLimit = m.spriteLimit;
       load(m.nodes);
-      store.current = m.focus ?? FOCUS_ID ?? m.nodes[0]?.id ?? '';
+      setTreePlaces(m.treePlaces);
+      store.current = m.focus ?? FOCUS_ID ?? '';
       const restored = restorePending();
       // A new advancement in an empty file is laid out anew: places kept for the file are of what it had before
       // (or of changes that were not saved).
@@ -284,6 +325,7 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       const state = vscode.getState() as { view?: unknown } | undefined;
       if (state?.view && hadPositions) restoreView(state.view);
       else requestAnimationFrame(() => fit());
+      if (tree) requestAnimationFrame(() => { fitTree(); selectInTree(m.select ?? store.current); });
       break;
     }
     case 'backgroundImages':
@@ -329,6 +371,17 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       break;
     }
     case 'focus':
+      // Asked for from a tree: its parts, not the tree.
+      if (tree) showTree(false);
+      break;
+    case 'select':
+      if (tree) selectInTree(m.id);
+      break;
+    case 'treePlaces':
+      setTreePlaces(m.places);
+      break;
+    case 'treeIcons':
+      void receiveTreeIcons(m);
       break;
     case 'names':
       // Suggested from the next drawing of a field on; nothing typed is lost.
@@ -341,6 +394,7 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       resetIcons();
       forgetBackgroundImages();
       forgetVanillaRoots();
+      forgetTreeIcons();
       renderVersion();
       renderAll();
       break;

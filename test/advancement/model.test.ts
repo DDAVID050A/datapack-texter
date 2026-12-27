@@ -4,6 +4,7 @@ import { detectIndent, ID_PATTERN, formatRange, layOut, parseRange, plainText, p
 import { fieldsFor, triggerFor, triggersFor } from '../../src/advancement/core/triggers.ts';
 import { advancementFolder, packVersion } from '../../src/advancement/core/versions.ts';
 import { setTexts, tr } from '../../src/advancement/core/texts.ts';
+import { childId, treesOf, withChildren } from '../../src/advancement/core/tree.ts';
 import englishTexts from '../../lang/en_us.json';
 
 // Problems are written in English, as the tests read them.
@@ -85,4 +86,31 @@ test('an ID cannot lead out of the folder of the advancements', () => {
     assert.ok(ID_PATTERN.test(ok), ok);
   for (const bad of ['x:../y', 'x:a/../../y', 'x:..', 'x:.', 'x:a/./b', '..:y', '.:y', 'x:a//b', 'x:/a', 'x:a/', 'x:', 'X:y', 'x:a\b'])
     assert.equal(ID_PATTERN.test(bad), false, bad);
+});
+
+test('the trees of a datapack: placed as in the game, with what the game does not show', () => {
+  const trees = treesOf(new Map<string, string | undefined>([
+    ['a:root', undefined], ['a:x', 'a:root'], ['a:x2', 'a:x'], ['a:y', 'a:root'], ['a:z', 'a:root'],
+    ['a:own', 'minecraft:story/root'], ['a:one', undefined], ['a:two', undefined], ['b:l1', 'b:l2'], ['b:l2', 'b:l1'], ['b:l3', 'b:l1'],
+  ]));
+  assert.deepEqual(trees.map(t => [t.root, t.columns, t.rows]), [['a:root', 3, 3], ['b:l1', 2, 1], ['minecraft:story/root', 2, 1], [undefined, 3, 1]]);
+  const at = Object.fromEntries(trees[0].nodes.map(n => [n.id, [n.x, n.y, n.parent]]));
+  assert.deepEqual(at, { 'a:root': [0, 1, undefined], 'a:x': [1, 0, 'a:root'], 'a:x2': [2, 0, 'a:x'], 'a:y': [1, 1, 'a:root'], 'a:z': [1, 2, 'a:root'] });
+  assert.deepEqual(trees[2].nodes.map(n => [n.id, n.ghost]).sort(), [['a:own', false], ['minecraft:story/root', true]]);
+  // In a circle no line is drawn between the two; what hangs on them stays.
+  assert.deepEqual(trees.flatMap(t => t.nodes).filter(n => n.loop).map(n => [n.id, n.parent]).sort(), [['b:l1', undefined], ['b:l2', undefined]]);
+});
+
+test('a new child is in the folder of its parent, under a name that is free', () => {
+  const taken = (...ids: string[]) => (id: string) => ids.includes(id);
+  assert.equal(childId('a:shop/root', taken('a:shop/root'), 'x'), 'a:shop/new_advancement');
+  assert.equal(childId('a:root', taken('a:root', 'a:new_advancement'), 'x'), 'a:new_advancement_2');
+  assert.equal(childId('minecraft:story/root', taken(), 'x'), 'x:story/new_advancement');
+});
+
+test('an advancement with all under it, also in a circle', () => {
+  const parents = new Map<string, string | undefined>([['r', undefined], ['a', 'r'], ['b', 'a'], ['c', 'b'], ['d', 'r'], ['x', 'y'], ['y', 'x']]);
+  assert.deepEqual(withChildren('a', parents), ['a', 'b', 'c']);
+  assert.deepEqual(withChildren('x', parents), ['x', 'y']);
+  assert.deepEqual(withChildren('d', parents), ['d']);
 });

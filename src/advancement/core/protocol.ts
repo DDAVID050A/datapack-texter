@@ -1,5 +1,7 @@
 /** Messages between the extension and the page. */
 import type { Completions, Question } from '../../text/completions.ts';
+import type { Look } from '../../item/core/look.ts';
+import type { TextureData } from '../../item/webview/protocol.ts';
 import type { NodeData, Point } from './model.ts';
 
 export interface VersionInfo {
@@ -25,6 +27,10 @@ export interface Init {
   positions: Record<string, Point>;
   registries: Registries;
   focus?: string;
+  /** Of the tree of the whole datapack: the advancement to show. */
+  select?: string;
+  /** Where the user put the advancements of the tree; null while they are placed as the game does. */
+  treePlaces: Record<string, Point> | null;
   /** The texts of the page (advancement.*) in the language set, and in English for what it does not have. */
   texts: { lang: string; own: Record<string, string>; english: Record<string, string> };
   /** How many pictures a list shows at once (datapackTexter.spriteLimit); -1 for all. */
@@ -41,6 +47,12 @@ export type ToPage =
   | { type: 'saved'; ok: boolean; message?: string }
   | { type: 'icons'; icons: Record<string, string | null> }
   | { type: 'focus'; id: string }
+  /** The places of the tree were changed in another window of the datapack. */
+  | { type: 'treePlaces'; places: Record<string, Point> | null }
+  /** Shows one in the tree. */
+  | { type: 'select'; id: string }
+  /** The icons of the tree as the inventory shows them, by the key they were asked with; null where there is none. */
+  | { type: 'treeIcons'; looks: Record<string, Look | null>; textures: Record<string, TextureData> }
   | { type: 'version'; version: VersionInfo; registries: Registries }
   | { type: 'command'; name: 'save' | 'undo' | 'redo' }
   | { type: 'completions'; id: number; answer: Completions }
@@ -63,6 +75,10 @@ export type FromPage =
   /** Opens another advancement of the pack in a window of its own. */
   | { type: 'openAdvancement'; id: string }
   | { type: 'icons'; ids: string[] }
+  | { type: 'treeIcons'; icons: Record<string, { id: string; components: unknown }> }
+  | { type: 'treePlaces'; places: Record<string, Point> | null }
+  /** Makes the file of a new advancement with this parent. */
+  | { type: 'makeChild'; parent: string; id: string }
   | { type: 'setVersion'; version: string }
   | { type: 'copy'; text: string }
   | { type: 'error'; message: string }

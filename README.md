@@ -126,6 +126,9 @@ Advancements (JSON in an `advancement` or `advancements` folder) are edited as a
 | Edit a part | Double-click it: its form opens. Changes show in the graph and the output at once; **OK** keeps them, **Cancel** (Esc) takes them back |
 | Move around | Left drag selects, wheel-button drag pans, the wheel zooms, F fits; Ctrl+Z, Ctrl+Y, Ctrl+D duplicates criteria |
 | Change the Minecraft version | **Minecraft** at the top right, as in the other editors (`datapackTexter.minecraftVersion`) |
+| See how advancements are linked | **View as Tree** in the toolbar or above the file: the trees of the datapack, as in the game. Double-click one to edit it |
+| Make a child | In the tree, drag the dot at the right of an advancement onto empty space |
+| Arrange the tree | Drag advancements anywhere (Shift: with all under them), or a whole tree by its name. **Auto layout** places them as the game does again |
 
 - The conditions of a criterion are a form made per trigger and per Minecraft version from the definitions of [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc): conditions that are set are rows, those that are not yet are `+ name` chips, and entities, items, blocks and their components have forms of their own. What the game would refuse (missing or unknown keys, wrong values) is pointed out as Spyglass does; **Raw** edits the JSON as it is.
 - IDs are completed as in the other editors: items, triggers, parents, functions, recipes, loot tables and the other registries of the version, with what the datapack has. Several IDs are joined by commas; `datapackTexter.namespacedIds` says whether `minecraft:` is written.
@@ -228,7 +231,7 @@ The preview is drawn with the installed game and the resource packs of the works
 | Setting | Description |
 |---|---|
 | `datapackTexter.language` | The language of the editor: Auto (by default; the language of VS Code if `lang/` has a file for it, otherwise English), or one of the files in `lang/` (`en_us` English, `ko_kr` 한국어, `ja_jp` 日本語, `zh_cn` 简体中文, `es_es` Español) |
-| `datapackTexter.telemetry` | Send [usage statistics](#usage-statistics) once a day while VS Code's telemetry is on (true by default) |
+| `datapackTexter.telemetry` | Send [usage statistics](#usage-statistics) every 30 minutes of use while VS Code's telemetry is on (true by default) |
 | `datapackTexter.minecraftVersion` | The Minecraft version you are making a datapack for: Auto (by default) or 1.20.5 to 26.4 |
 | `datapackTexter.textEditor.openIn` | Open the editor in a new window or beside the text editor |
 | `datapackTexter.calculator.openIn` | Open the calculator in a new window or beside the text editor |
@@ -308,12 +311,13 @@ Every shortcut can be changed in the settings. Write it like `Ctrl+Shift+B`, sep
 
 ## Usage statistics
 
-To see which editors are worth more work, Datapack EditER sends this once a day it is used, **while the telemetry of VS Code is on**, and nothing else:
+To see which editors are worth more work, Datapack EditER sends this every 30 minutes while an editor is used, **while the telemetry of VS Code is on**, and nothing else:
 
 ```json
-{ "version": "1.9.0", "language": "en_us", "editors": { "text": { "opens": 5, "minutes": 32 } } }
+{ "version": "1.12.0", "language": "en_us", "first": true, "editors": { "text": { "opens": 2, "minutes": 12, "first": true } } }
 ```
 
+- `first` says whether it is the first report of the day (and the first with that editor), so that a day of use counts once. It is worked out on your computer.
 - The server adds the **country** the request came from (told by Cloudflare) and the day. Reports are added to the sums of the day and not kept, and the sums are **deleted after a year**. Countries, languages, versions and editors are summed apart, so that no combination that may be yours is kept.
 - The code of the server **neither reads nor stores IP addresses**, and its logs are off. Cloudflare, which runs it, sees the address of every request, as any server does ([its privacy policy](https://www.cloudflare.com/privacypolicy/)).
 - There is **no ID** of you or your computer, and nothing of your files, their names or paths, your settings or your projects.
@@ -441,6 +445,9 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 | 부분 수정 | 더블 클릭하면 폼이 열립니다. 바꾸는 동안 그래프와 출력에 바로 보이고, **확인**은 남기고 **취소**(Esc)는 되돌립니다 |
 | 화면 다루기 | 좌클릭 드래그로 선택, 휠 버튼 드래그로 이동, 휠로 확대·축소, F로 화면 맞춤; Ctrl+Z, Ctrl+Y, Ctrl+D로 기준 복제 |
 | 마인크래프트 버전 바꾸기 | 오른쪽 위의 **Minecraft**, 다른 편집 창과 같음(`datapackTexter.minecraftVersion`) |
+| 발전과제들의 연결 보기 | 도구 모음이나 파일 위의 **Tree로 보기**: 데이터팩의 트리를 게임처럼 표시. 더블클릭하면 수정 |
+| 자식 만들기 | 트리에서 발전과제 오른쪽의 점을 빈 곳으로 끌기 |
+| 트리 배치 바꾸기 | 발전과제를 원하는 곳으로 끌기(Shift: 자식까지 함께). 트리 이름을 끌면 전체 이동. **자동 정렬**은 게임 배치로 되돌림 |
 
 - 기준의 조건은 [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc)의 정의로 트리거·마인크래프트 버전마다 만든 폼입니다: 정한 조건은 줄로, 아직 없는 조건은 `+ 이름` 칩으로 나오고, 엔티티·아이템·블록과 그 구성 요소도 각자의 폼이 있습니다. 게임이 거부할 내용(빠진 키, 모르는 키, 잘못된 값)은 Spyglass처럼 알려 주고, **원본**으로 JSON을 그대로 고칠 수 있습니다.
 - ID는 다른 편집 창처럼 자동 완성됩니다: 그 버전의 아이템, 트리거, 부모, 함수, 제작법, 전리품 테이블과 그 밖의 레지스트리, 그리고 데이터팩에 있는 것. 여러 ID는 쉼표로 잇고, `minecraft:`를 쓸지는 `datapackTexter.namespacedIds`를 따릅니다.
@@ -543,7 +550,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | 설정 | 설명 |
 |---|---|
 | `datapackTexter.language` | 편집창의 언어: Auto(기본값; VS Code의 언어로 하되, `lang/`에 그 언어 파일이 없으면 영어) 또는 `lang/`의 파일 중 하나(`en_us` English, `ko_kr` 한국어, `ja_jp` 日本語, `zh_cn` 简体中文, `es_es` Español) |
-| `datapackTexter.telemetry` | 하루에 한 번 [사용 통계](#사용-통계) 보내기. VS Code의 원격 분석이 켜져 있을 때만 (기본값 true) |
+| `datapackTexter.telemetry` | 쓰는 동안 30분마다 [사용 통계](#사용-통계) 보내기. VS Code의 원격 분석이 켜져 있을 때만 (기본값 true) |
 | `datapackTexter.minecraftVersion` | 데이터팩을 만들 마인크래프트 버전: Auto(기본값) 또는 1.20.5~26.4 |
 | `datapackTexter.textEditor.openIn` | 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.calculator.openIn` | 계산기를 새 창 또는 텍스트 편집기 옆에 열기 |
@@ -624,12 +631,13 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 
 ### 사용 통계
 
-어떤 편집 창에 더 힘을 쏟을지 알기 위해, Datapack EditER는 **VS Code의 원격 분석이 켜져 있을 때** 쓴 날마다 하루에 한 번 아래 내용만 보냅니다.
+어떤 편집 창에 더 힘을 쏟을지 알기 위해, Datapack EditER는 **VS Code의 원격 분석이 켜져 있을 때** 편집 창을 쓰는 동안 30분마다 아래 내용만 보냅니다.
 
 ```json
-{ "version": "1.9.0", "language": "ko_kr", "editors": { "text": { "opens": 5, "minutes": 32 } } }
+{ "version": "1.12.0", "language": "ko_kr", "first": true, "editors": { "text": { "opens": 2, "minutes": 12, "first": true } } }
 ```
 
+- `first`는 그날의 첫 보고인지(그 편집 창으로는 처음인지)를 뜻합니다. 하루 사용을 한 번만 세기 위한 것이며, 컴퓨터 안에서 계산합니다.
 - 서버는 요청이 온 **국가**(Cloudflare가 알려 줌)와 날짜를 더합니다. 보고는 그날의 합계에 더한 뒤 남기지 않고, 합계는 **1년이 지나면 지웁니다**. 국가, 언어, 버전, 편집 창을 따로따로 더하므로, 한 사람의 것일 수 있는 조합은 남지 않습니다.
 - 서버 코드는 **IP 주소를 읽지도 저장하지도 않으며**, 로그도 꺼 두었습니다. 서버를 운영하는 Cloudflare는 다른 모든 서버처럼 요청의 IP를 보게 됩니다([Cloudflare 개인정보처리방침](https://www.cloudflare.com/privacypolicy/)).
 - 사용자나 컴퓨터를 구분하는 **ID가 없고**, 파일 내용·이름·경로, 설정, 프로젝트에 관한 것은 보내지 않습니다.

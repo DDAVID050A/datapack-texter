@@ -454,3 +454,33 @@ dialog.bgdialog .bgpicker .sprites { height: min(420px, calc(100vh - 220px)); }
 /* The ⊕ that adds a key typed by hand, as misode has it */
 .sf-plus { flex: none; width: 24px; height: 24px; padding: 0; border: 1px solid var(--vscode-button-border, transparent); border-radius: 3px; background: var(--vscode-button-background); color: var(--vscode-button-foreground); font-weight: 700; }
 .sf-plus:hover { background: var(--vscode-button-hoverBackground); }
+
+/* ---------- the tree of the datapack ---------- */
+.treelabel { position: absolute; height: 24px; cursor: grab; font-weight: 600; white-space: nowrap; color: #f0f0f0; text-shadow: 0 1px 2px #000; }
+.treelabel .sub { margin-left: 8px; font-weight: 400; font-size: .85em; opacity: .7; font-family: var(--vscode-editor-font-family); }
+/* A tab of the game: its background, two screen pixels for one. */
+.treearea { position: absolute; border: 2px solid #000; background-color: #3a3a3a; background-size: 32px 32px; image-rendering: pixelated; box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
+.treearea.alone { border-color: transparent; background: none; box-shadow: none; }
+.treearea.tab::before { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .15); }
+.treelines > path { fill: none; stroke: #e6e6e6; stroke-width: 2; }
+.treenode { position: absolute; width: 52px; height: 52px; display: grid; place-items: center; cursor: grab; border-radius: 8px; background-size: 52px 52px; image-rendering: pixelated; }
+/* Without the frames of the game: a box as large as they look. */
+.treenode:not(.sprite)::before { content: ''; position: absolute; inset: 4px; border: 2px solid #000; border-radius: 5px; background: #7a5a14; }
+.treenode.plain::before { border-style: dashed; border-color: #cfcfcf; background: #2d2d2d; }
+.treenode.ghost::before { border-color: #8a8a8a; }
+.treenode.bad { box-shadow: 0 0 0 2px #f14c4c; }
+.treenode img { position: relative; width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+.treenode .letter { position: relative; color: #fff; font-weight: 600; pointer-events: none; }
+.treenode:hover { filter: brightness(1.2); }
+.treenode.current { outline: 2px solid #6cb2ff; outline-offset: 1px; }
+.treenode.selected, .treenode:focus-visible { outline: 2px solid #f39c32; outline-offset: 1px; }
+/* Dragged onto empty space, it makes a child. */
+.treedot { position: absolute; right: -4px; top: 19px; width: 14px; height: 14px; border: 3px solid transparent; border-radius: 50%; background: #fff; background-clip: padding-box; cursor: crosshair; opacity: .55; z-index: 1; }
+.treenode:hover .treedot, .treenode.selected .treedot { opacity: 1; background-color: #f39c32; }
+.treelead { z-index: 2; }
+.treenew { fill: rgba(243, 156, 50, .25); stroke: #f39c32; stroke-width: 2; stroke-dasharray: 6 4; }
+.treetip { position: absolute; z-index: 5; max-width: 320px; padding: 6px 10px; pointer-events: none; overflow-wrap: anywhere; color: #fff; background: rgba(16, 0, 16, .94); border: 2px solid #2d0a63; border-radius: 3px; }
+.treetip .title { font-weight: 600; }
+.treetip .about { color: #55ff55; white-space: pre-line; }
+.treetip .id { color: #a0a0a0; font-family: var(--vscode-editor-font-family); font-size: .9em; }
+.treetip .note { color: #ffcc55; }

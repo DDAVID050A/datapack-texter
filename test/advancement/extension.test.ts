@@ -142,9 +142,7 @@ test('the open command opens the editor of the sample pack', async () => {
   // "발전과제 수정" above advancement files only.
   const provider = fake.lenses[0];
   const shown = provider.provideCodeLenses({ uri: fake.Uri.file(file) });
-  assert.equal(shown.length, 1);
-  assert.equal(shown[0].command.title, '발전과제 수정');
-  assert.equal(shown[0].command.command, 'datapackTexter.advancements.edit');
+  assert.deepEqual(shown.map((l: any) => [l.command.title, l.command.command]), [['발전과제 수정', 'datapackTexter.advancements.edit'], ['Tree로 보기', 'datapackTexter.advancements.tree']]);
   assert.deepEqual(provider.provideCodeLenses({ uri: fake.Uri.file(path.join(fake.pack.root, 'pack.mcmeta')) }), []);
   // While AdvancementER is installed it shows its own lens there: one is enough.
   fake.installed.add('ddavid050a.advancementer');

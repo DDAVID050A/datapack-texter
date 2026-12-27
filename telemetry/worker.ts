@@ -34,6 +34,8 @@ async function tables(env: Env) {
   ready = true;
 }
 
+/** Told to anyone, so that it can be seen which reports the server reads: 2 has `first`, and FiltER and DialogER. */
+const FORMAT = '2';
 const say = (status: number, text = '', headers: Record<string, string> = {}) => new Response(text || null, { status, headers });
 const dayAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
@@ -46,18 +48,19 @@ async function take(request: Request, env: Env): Promise<Response> {
   if (!report) return say(400);
   const from = (request as { cf?: { country?: unknown } }).cf?.country;
   const country = typeof from === 'string' && /^[A-Z][A-Z0-9]$/.test(from) ? from : 'XX', day = dayAgo(0);
-  const sum = env.DB.prepare(`INSERT INTO sums VALUES (?, ?, ?, 1, ?, ?) ${add('excluded')}`);
+  // A day of use counts once, however many reports come of it: so the numbers mean the same as when there was one a day.
+  const sum = env.DB.prepare(`INSERT INTO sums VALUES (?, ?, ?, ?, ?, ?) ${add('excluded')}`), once = (first?: boolean) => (first === false ? 0 : 1);
   await tables(env);
   await env.DB.batch([
-    ...[['all', ''], ['country', country], ['language', report.language], ['version', report.version]].map(([kind, name]) => sum.bind(day, kind, name, 0, 0)),
-    ...Object.entries(report.editors).map(([editor, use]) => sum.bind(day, 'editor', editor, use.opens, use.minutes)),
+    ...[['all', ''], ['country', country], ['language', report.language], ['version', report.version]].map(([kind, name]) => sum.bind(day, kind, name, once(report.first), 0, 0)),
+    ...Object.entries(report.editors).map(([editor, use]) => sum.bind(day, 'editor', editor, once(use.first), use.opens, use.minutes)),
   ]);
   return say(204);
 }
 
 // ---- the statistics --------------------------------------------------------------------------------------
 
-const NAMES: Record<Editor, string> = { text: 'TextER', calculator: 'ComputER', items: 'Item ComponentER', recipes: 'RecipER', advancements: 'AdvancementER', enchantments: 'EnchantER', predicates: 'PredicatER', modifiers: 'ModifiER' };
+const NAMES: Record<Editor, string> = { text: 'TextER', calculator: 'ComputER', items: 'Item ComponentER', recipes: 'RecipER', advancements: 'AdvancementER', enchantments: 'EnchantER', predicates: 'PredicatER', modifiers: 'ModifiER', filters: 'FiltER', dialogs: 'DialogER' };
 /** Days the sums are kept. */
 const KEPT = 365;
 const PERIODS = [7, 30, 90, KEPT];
@@ -129,7 +132,7 @@ export default {
     if (request.method === 'POST') return (await env.REPORTS.limit({ key: 'all' })).success ? take(request, env) : say(429);
     if (request.method !== 'GET') return say(405);
     if (!(await env.STATISTICS.limit({ key: 'all' })).success) return say(429);
-    if (!(await mayRead(request, env))) return say(401, 'STATS_KEY', { 'www-authenticate': 'Basic realm="statistics", charset="UTF-8"' });
+    if (!(await mayRead(request, env))) return say(401, 'STATS_KEY', { 'www-authenticate': 'Basic realm="statistics", charset="UTF-8"', 'x-reports': FORMAT });
     return statistics(url, env);
   },
   /** Once a day (wrangler.jsonc). */

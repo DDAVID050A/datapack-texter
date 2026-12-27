@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.0
+
+- **View as Tree** in the advancement editor (also above advancement files, in the context menu of the explorer, and as **Open Advancement Tree** in the command palette) shows how the advancements of a datapack are linked, as the tabs of the game do: a tree for each root on its background, with frames, icons and tooltips. A double click opens an advancement in its editor. The dot at the right of an advancement, dragged onto empty space, makes a child of it. Advancements can be dragged anywhere (with Shift all under them too, by the name of a tree all of it); their places are kept for the datapack, not in its files, and **Auto layout** places them as the game does again.
+- The tree also shows what the game does not: advancements without a display, parents that are not in the datapack, files that are not JSON, and parents that go round in a circle.
+- Usage statistics are sent every 30 minutes of use, before once a day, and count FiltER and DialogER too. Whether it is the first report of the day is sent with them, so that a day of use still counts once. The notice about them comes once more, as it said once a day.
+
 ## 1.11.1
 
 - The extension is now called **Datapack EditER**, as it edits far more than text components. TextER stays the name of the text component editor. Its ID (`ddavid050a.datapack-texter`) and its settings (`datapackTexter.*`) are the same, so nothing has to be set again.

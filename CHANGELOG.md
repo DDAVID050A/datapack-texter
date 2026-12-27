@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0
+
+- TagER, the tag editor: **Edit Tag** above a file in a `tags` folder shows what is in the tag beside everything its registry has, which it knows from the folder. IDs are searched by themselves or by their names in the game, and added one by one or all at once, with pictures of items, blocks, mobs, effects and paintings. Each can be required or not, and be dragged to another place.
+- It finds tags that contain each other, also over other tags of the game and the open folders, and IDs that are not there, with which the game does not load the tag.
+- Several can be selected with Shift and Ctrl, to be added, removed (Delete), dragged or made optional together. The values can also be shown in one line each.
+- **Ctrl+F** in TagER opens a find box like that of VS Code, also with regular expressions, that adds or removes everything it finds.
+- Usage statistics count TagER too.
+
 ## 1.12.2
 
 - The icon of an advancement says how many components it has beside **Edit in Item ComponentER**, which edits them, in place of a field with their JSON; its count is always there.

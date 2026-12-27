@@ -11,6 +11,7 @@ import { registerPredicates } from './predicate/feature.ts';
 import { registerModifiers } from './modifier/feature.ts';
 import { registerDialogs } from './dialog/feature.ts';
 import { registerLoots } from './loot/feature.ts';
+import { registerTags } from './tag/feature.ts';
 import { registerTextComponents } from './text/feature.ts';
 import { registerUsage } from './usage/feature.ts';
 import { registerPack } from './pack/feature.ts';
@@ -34,6 +35,7 @@ export function activate(context: vscode.ExtensionContext) {
   registerModifiers(context, shared);
   registerDialogs(context, shared);
   registerLoots(context, shared);
+  registerTags(context, shared);
   registerUsage(context);
   registerPack(context, shared);
 }

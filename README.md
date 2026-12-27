@@ -11,7 +11,7 @@
 | **EnchantER · Enchantments**<br>[![EnchantER: Enchantments](images/enchanter.png)](images/enchanter.png) | **PredicatER · Predicates**<br>[![PredicatER: Predicates](images/predicater.png)](images/predicater.png) |
 | **ModifiER · Item modifiers**<br>[![ModifiER: Item modifiers](images/modifier.png)](images/modifier.png) | **DialogER · Dialogs**<br>[![DialogER: Dialogs](images/dialoger.png)](images/dialoger.png) |
 
-Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, their predicates as a tree, their item modifiers as a list of functions, and their loot tables with chances and a simulation.
+Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, their predicates as a tree, their item modifiers as a list of functions, their loot tables with chances and a simulation, and their tags with everything of their registry beside them.
 
 [한국어](#한국어)
 
@@ -211,6 +211,25 @@ LootER edits the loot tables of a datapack (JSON in a `loot_table` folder, `loot
 - Tables written for another version can be rewritten for that of the datapack with one click.
 - It opens and saves as the enchantment editor does (`datapackTexter.loots.openIn`).
 
+## Tags
+
+TagER edits the tags of a datapack (JSON in a `tags` folder). It knows the registry from the folder, such as `tags/item` or `tags/worldgen/biome`, and lists only what is in it: the IDs of the Minecraft version, and those of the open folders.
+
+| Goal | How |
+|---|---|
+| Edit a tag | The **Edit Tag** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Add something | Search it by ID or by its name in the game and click **+**, or double-click it. **Add All** adds everything that is listed |
+| Select several | Click one, then another with **Shift** for all between them, or with **Ctrl** for one more. **Add Selected** or Enter adds those at the left, **Delete** removes them from the tag |
+| See more at once | The button at the top right of the tag values shows each in one line |
+| Add an ID of another pack | **+ Add custom entry** |
+| Add or remove what is found | **Ctrl+F**, as in VS Code, with regular expressions: **Add** and **Remove** do it with all results, **+** and **−** with the current one |
+| Let it be missing | Turn **Required** off |
+| Change the order | Drag the cards |
+
+- Tags that contain each other are found, also over other tags of the game and the open folders, and shown with their way. Tags that would make a circle cannot be added from the list.
+- Pictures come from the installed game and the resource packs of the workspace; registries without pictures have icons.
+- It opens and saves as the enchantment editor does (`datapackTexter.tags.openIn`).
+
 ## Dialogs
 
 DialogER shows a dialog (Minecraft 1.21.6 and later) as the game does, and edits it. **Edit Dialog** is above files in a `dialog` folder and above `dialog show` commands of functions.
@@ -279,6 +298,8 @@ The preview is drawn with the installed game and the resource packs of the works
 | `datapackTexter.dialogs.codeLens` | Show "Edit Dialog" above dialog files and `dialog show` commands (true by default) |
 | `datapackTexter.loots.openIn` | Open the loot table editor in a new window or beside the text editor |
 | `datapackTexter.loots.codeLens` | Show "Edit Loot Table" above loot table files (true by default) |
+| `datapackTexter.tags.openIn` | Open the tag editor in a new window or beside the text editor |
+| `datapackTexter.tags.codeLens` | Show "Edit Tag" above tag files (true by default) |
 | `datapackTexter.universal.font` | The font of the previews that show what the game shows (tooltips of items, the screen of DialogER): the font of VS Code (by default) or the font of Minecraft, read from the installed game. It was `datapackTexter.items.tooltipFont`, which is read until this one is set |
 | `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
@@ -367,7 +388,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 **마인크래프트 데이터팩을 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
-Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로, 조건식을 트리로, 아이템 수정자를 함수 목록으로, 전리품 표를 확률과 시뮬레이션으로 편집합니다.
+Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로, 조건식을 트리로, 아이템 수정자를 함수 목록으로, 전리품 표를 확률과 시뮬레이션으로, 태그를 레지스트리의 목록에서 골라 편집합니다.
 
 ▶ [전체 영상 보기 (YouTube)](https://youtu.be/ZB28Wy_q8oI)
 
@@ -548,6 +569,25 @@ LootER는 데이터팩의 전리품 표(`loot_table` 폴더의 JSON, 1.21 전에
 - 다른 버전의 형식으로 쓰인 표는 한 번에 데이터팩 버전의 형식으로 바꿀 수 있습니다.
 - 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.loots.openIn`).
 
+### 태그
+
+TagER는 데이터팩의 태그(`tags` 폴더의 JSON)를 편집합니다. `tags/item`, `tags/worldgen/biome` 같은 폴더에서 레지스트리를 인식해, 그 레지스트리에 속하는 것만 보여 줍니다. 마인크래프트 버전의 ID와 열려 있는 폴더의 ID가 함께 나옵니다.
+
+| 하고 싶은 것 | 방법 |
+|---|---|
+| 태그 편집 | 파일 맨 위의 **태그 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 추가 | ID나 게임 속 이름으로 검색해 **+**를 누르거나 더블클릭. **전체 추가**는 목록에 나온 것을 모두 추가 |
+| 여러 개 선택 | 하나를 클릭하고 **Shift**+클릭하면 그 사이 전부, **Ctrl**+클릭하면 하나씩 더. 왼쪽에서는 **선택 추가**나 Enter로 추가, **Delete**로 태그에서 삭제 |
+| 한 번에 더 많이 보기 | 태그 값 오른쪽 위의 버튼으로 한 줄씩 간단히 표시 |
+| 다른 팩의 ID 추가 | **+ 직접 추가** |
+| 찾은 것을 추가하거나 삭제 | VS Code와 같은 **Ctrl+F**(정규식 지원). **추가하기**와 **삭제하기**는 찾은 것 모두, **+**와 **−**는 현재 결과만 |
+| 없어도 되게 하기 | **필수** 끄기 |
+| 순서 바꾸기 | 카드를 끌기 |
+
+- 서로를 포함하는 태그(순환 참조)를 게임과 열려 있는 폴더의 다른 태그까지 따라가며 찾아 경로와 함께 알려 줍니다. 순환이 되는 태그는 목록에서 추가할 수 없습니다.
+- 그림은 설치된 게임과 작업 영역의 리소스팩에서 가져오며, 그림이 없는 레지스트리는 아이콘으로 표시합니다.
+- 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.tags.openIn`).
+
 ### 대화창
 
 DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이는 모습 그대로 보여 주며 편집합니다. **대화창 수정**은 `dialog` 폴더의 파일과 함수의 `dialog show` 명령어 위에 나옵니다.
@@ -616,6 +656,8 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | `datapackTexter.dialogs.codeLens` | 대화창 파일과 `dialog show` 명령어 위에 "대화창 수정" 표시 (기본값 true) |
 | `datapackTexter.loots.openIn` | 전리품 표 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.loots.codeLens` | 전리품 표 파일 위에 "전리품 표 수정" 표시 (기본값 true) |
+| `datapackTexter.tags.openIn` | 태그 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.tags.codeLens` | 태그 파일 위에 "태그 수정" 표시 (기본값 true) |
 | `datapackTexter.universal.font` | 게임 화면을 보여 주는 미리보기(아이템 툴팁, DialogER의 화면)의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴. 전에는 `datapackTexter.items.tooltipFont`였으며, 새 설정을 정하기 전까지는 그 값을 씀 |
 | `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |

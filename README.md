@@ -2,7 +2,14 @@
 
 *Formerly Datapack TextER. TextER is now the name of its text component editor.*
 
-**The best tool for editing Minecraft text components — WYSIWYG: what you see is what you get in the game.**
+**The best tool for editing Minecraft datapacks — WYSIWYG: what you see is what you get in the game.**
+
+| TextER · Text components | Item ComponentER · Item components |
+|:---|:---|
+| [![TextER: Text components](images/texter.png)](images/texter.png) | [![Item ComponentER: Item components](images/item-componenter.png)](images/item-componenter.png) |
+| **AdvancementER · Advancements**<br>[![AdvancementER: Advancements](images/advancementer.png)](images/advancementer.png) | **AdvancementER · Tree View**<br>[![AdvancementER: Tree View](images/advancement-tree.png)](images/advancement-tree.png) |
+| **EnchantER · Enchantments**<br>[![EnchantER: Enchantments](images/enchanter.png)](images/enchanter.png) | **PredicatER · Predicates**<br>[![PredicatER: Predicates](images/predicater.png)](images/predicater.png) |
+| **ModifiER · Item modifiers**<br>[![ModifiER: Item modifiers](images/modifier.png)](images/modifier.png) | **DialogER · Dialogs**<br>[![DialogER: Dialogs](images/dialoger.png)](images/dialoger.png) |
 
 Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, their predicates as a tree, their item modifiers as a list of functions, and their loot tables with chances and a simulation.
 
@@ -358,7 +365,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 *예전 이름은 Datapack TextER입니다. TextER는 이제 텍스트 편집 창의 이름입니다.*
 
-**마인크래프트 텍스트 구성 요소를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
+**마인크래프트 데이터팩을 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
 Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로, 조건식을 트리로, 아이템 수정자를 함수 목록으로, 전리품 표를 확률과 시뮬레이션으로 편집합니다.
 

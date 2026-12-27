@@ -29,7 +29,7 @@ let started = false;
 
 // ---------- header and toolbars ----------
 
-let saveButton: HTMLButtonElement, undoButton: HTMLButtonElement, redoButton: HTMLButtonElement, dot: HTMLElement, detail: HTMLElement, title: HTMLElement;
+let saveButton: HTMLButtonElement, undoButton: HTMLButtonElement, redoButton: HTMLButtonElement, dot: HTMLElement, detail: HTMLButtonElement, title: HTMLElement;
 let versionSelect: HTMLSelectElement;
 let parentButton: HTMLButtonElement, displayButton: HTMLButtonElement, criterionButton: HTMLButtonElement, rewardsButton: HTMLButtonElement, dupButton: HTMLButtonElement, delButton: HTMLButtonElement;
 let frameButtons: Record<Frame, HTMLButtonElement>;
@@ -47,8 +47,9 @@ function build() {
   undoButton = tool('↶', t('advancement.undo'), undo);
   redoButton = tool('↷', t('advancement.redo'), redo);
   dot = h('span', { class: 'dot', hidden: true, title: t('advancement.unsaved') });
-  title = h('span', { class: 'currentid' });
-  detail = h('span', { class: 'detail' });
+  title = h('span');
+  const source = () => vscode.postMessage({ type: 'open', id: current()?.origin ?? store.current });
+  detail = h('button', { class: 'idchip', onclick: source });
   versionSelect = h('select', { class: 'version', title: 'Minecraft' });
   versionSelect.addEventListener('change', () => vscode.postMessage({ type: 'setVersion', version: versionSelect.value }));
 
@@ -67,7 +68,7 @@ function build() {
     challenge: tool(h('span', {}, shapeIcon('challenge'), t('advancement.challenge')), t('advancement.frame') + ': challenge', () => setFrame('challenge'), 'frame'),
   };
   const header = h('header', {},
-    h('h1', {}, t('advancement.tabTitle')), dot, title, detail,
+    h('div', { class: 'title-block' }, h('h1', {}, title, dot), detail),
     h('label', { class: 'versionlabel' }, t('advancement.minecraft'), versionSelect));
   treeButton = tool(t('advancement.viewTree'), t('advancement.viewTreeTip'), () => showTree(!tree), 'tree');
   const layoutButton = tool(t('advancement.layout'), tr(L('advancement.arrangeRootCriteriaRequirements')), () => (tree ? arrangeTree() : doLayout()));
@@ -165,18 +166,23 @@ function renderToolbar() {
     b.disabled = !json || !displayOf(json);
     b.setAttribute('aria-pressed', String(!!json && !!displayOf(json) && frameOf(json) === f));
   }
-  title.textContent = TREE_ONLY ? store.packName : store.current;
-  detail.textContent = store.packPath;
-  detail.title = store.packPath;
+  // The tree is of the whole datapack, not of a file.
+  title.textContent = tree ? store.packName : store.current;
+  detail.textContent = tree ? 'AdvancementER - Tree View' : pathOf(store.current);
+  detail.title = tree ? '' : t('advancement.treeOpenJson');
+  detail.disabled = tree;
   const list = dirty ? changes() : [];
   vscode.postMessage({ type: 'dirty', dirty, changes: list });
   const n = current();
   vscode.setState({ ...((vscode.getState() as object | null) ?? {}), pending: dirty && n ? { node: n, base: n.origin === undefined ? undefined : store.base.get(n.origin) } : undefined });
 }
 
+/** The file of an advancement, from the workspace. */
+const pathOf = (id: string) => `${store.dataPath}/${id.split(':')[0]}/${store.folder}/${id.split(':')[1]}.json`;
+
 function renderOutput() {
   const n = current();
-  outputLabel.textContent = n ? `data/${n.id.split(':')[0]}/…/${n.id.split(':')[1]}.json` : '';
+  outputLabel.textContent = n ? pathOf(n.id) : '';
   output.textContent = n ? textOf(n) : '';
 }
 
@@ -306,7 +312,8 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       setTexts(m.texts.lang, m.texts.own, m.texts.english);
       if (!started) { build(); started = true; }
       store.packName = m.packName;
-      store.packPath = m.packPath;
+      store.dataPath = m.dataPath;
+      store.folder = m.folder;
       store.version = m.version;
       store.registries = m.registries;
       store.spriteLimit = m.spriteLimit;

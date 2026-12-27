@@ -211,7 +211,8 @@ export class GraphPanel {
     this.post({
       type: 'init',
       packName: path.basename(this.root),
-      packPath: vscode.workspace.asRelativePath(this.root),
+      dataPath: vscode.workspace.asRelativePath(path.join(this.root, 'data')),
+      folder: path.relative(path.join(this.root, 'data'), this.files.get(this.focus ?? '') ?? this.fileFor(this.focus ?? 'minecraft:x')).split(path.sep)[1],
       version: info,
       nodes: scan.nodes,
       positions: this.context.workspaceState.get<Record<string, Point>>(this.positionsKey) ?? {},

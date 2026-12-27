@@ -13,6 +13,7 @@ telemetry/**
 dist/test/**
 dist/*.test.cjs
 *.gif
+images/**
 *.mp4
 .github/**
 .cache/**

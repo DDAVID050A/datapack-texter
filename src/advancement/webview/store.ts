@@ -14,7 +14,8 @@ interface Snapshot { nodes: WNode[]; positions: [string, Point][]; current: stri
 
 export const store = {
   packName: '',
-  packPath: '',
+  dataPath: '',
+  folder: '',
   version: { setting: 'Auto', version: '26.4', auto: '26.4', versions: [] } as VersionInfo,
   registries: {} as Registries,
   nodes: new Map<string, WNode>(),

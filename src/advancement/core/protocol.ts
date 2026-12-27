@@ -21,7 +21,9 @@ export interface Init {
   type: 'init';
   /** The folder of the data pack, for the header. */
   packName: string;
-  packPath: string;
+  /** Its data folder from the workspace, such as data, and the folder of its advancements in a namespace. */
+  dataPath: string;
+  folder: string;
   version: VersionInfo;
   nodes: NodeData[];
   positions: Record<string, Point>;

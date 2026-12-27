@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.1
+
+- The advancement editor shows the ID and the file at its top as the other editors do: the file from the workspace, which a click opens, in place of the folder of the datapack.
+- The README shows the editors in pictures at its top.
+
 ## 1.12.0
 
 - LootER, the loot table editor: **Edit Loot Table** above a file in a `loot_table` folder shows its pools and entries with their pictures at the left, and the settings of the chosen one beside them. Entries are dragged to other places, groups and pools, and entries and pools are copied with **Ctrl+C** and **Ctrl+V**, also to another table. Conditions open in PredicatER, functions in ModifiER, components of an item in Item ComponentER, formulas in ComputER, and tables written out in an entry in a tab of their own.

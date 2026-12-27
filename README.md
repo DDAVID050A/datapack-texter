@@ -4,7 +4,7 @@
 
 **The best tool for editing Minecraft text components — WYSIWYG: what you see is what you get in the game.**
 
-Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, their predicates as a tree, and their item modifiers as a list of functions.
+Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, their predicates as a tree, their item modifiers as a list of functions, and their loot tables with chances and a simulation.
 
 [한국어](#한국어)
 
@@ -188,6 +188,22 @@ ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` fold
 - Functions written for another version (`function`, `conditions` and lists before 26.3, `type` and `condition` since) can be rewritten for that of the datapack with one click.
 - It opens and saves as the enchantment editor does (`datapackTexter.modifiers.openIn`).
 
+## Loot tables
+
+LootER edits the loot tables of a datapack (JSON in a `loot_table` folder, `loot_tables` before 1.21): the pools and their entries at the left, the properties of the chosen one beside them, chances and a simulation at the right.
+
+| Goal | How |
+|---|---|
+| Edit a loot table | The **Edit Loot Table** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Set up a pool or an entry | Click it. Drag it to move it, also into a group or another pool. **Delete** removes it, **Ctrl+C** and **Ctrl+V** copy it, also to another table |
+| Set the chances | Move the slider of an entry, or type its weight |
+| Edit conditions, functions, components | **Edit in PredicatER**, **ModifiER**, **Item ComponentER** |
+| See what drops | Choose the runs and the luck, then **Run Simulation** |
+
+- The simulation follows the rolls, weights, quality, conditions and counts of the game, and opens tags and other loot tables. Conditions only the game can test, such as who killed the mob, are listed to choose whether they pass.
+- Tables written for another version can be rewritten for that of the datapack with one click.
+- It opens and saves as the enchantment editor does (`datapackTexter.loots.openIn`).
+
 ## Dialogs
 
 DialogER shows a dialog (Minecraft 1.21.6 and later) as the game does, and edits it. **Edit Dialog** is above files in a `dialog` folder and above `dialog show` commands of functions.
@@ -254,6 +270,8 @@ The preview is drawn with the installed game and the resource packs of the works
 | `datapackTexter.filters.openIn` | Open the filter editor in a new window or beside the text editor |
 | `datapackTexter.dialogs.openIn` | Open the dialog editor in a new window or beside the text editor |
 | `datapackTexter.dialogs.codeLens` | Show "Edit Dialog" above dialog files and `dialog show` commands (true by default) |
+| `datapackTexter.loots.openIn` | Open the loot table editor in a new window or beside the text editor |
+| `datapackTexter.loots.codeLens` | Show "Edit Loot Table" above loot table files (true by default) |
 | `datapackTexter.universal.font` | The font of the previews that show what the game shows (tooltips of items, the screen of DialogER): the font of VS Code (by default) or the font of Minecraft, read from the installed game. It was `datapackTexter.items.tooltipFont`, which is read until this one is set |
 | `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
@@ -342,7 +360,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 **마인크래프트 텍스트 구성 요소를 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
-Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로, 조건식을 트리로, 아이템 수정자를 함수 목록으로 편집합니다.
+Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로, 조건식을 트리로, 아이템 수정자를 함수 목록으로, 전리품 표를 확률과 시뮬레이션으로 편집합니다.
 
 ▶ [전체 영상 보기 (YouTube)](https://youtu.be/ZB28Wy_q8oI)
 
@@ -507,6 +525,22 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 - 다른 버전의 형식으로 쓰인 함수(26.3 전의 `function`, `conditions`, 목록과 26.3부터의 `type`, `condition`)는 한 번에 데이터팩 버전의 형식으로 바꿀 수 있습니다.
 - 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.modifiers.openIn`).
 
+### 전리품 표
+
+LootER는 데이터팩의 전리품 표(`loot_table` 폴더의 JSON, 1.21 전에는 `loot_tables`)를 편집합니다. 왼쪽에 풀과 항목, 가운데에 고른 것의 설정, 오른쪽에 확률과 시뮬레이션이 나옵니다.
+
+| 하고 싶은 것 | 방법 |
+|---|---|
+| 전리품 표 편집 | 파일 맨 위의 **전리품 표 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 풀이나 항목 설정 | 클릭. 끌면 묶음이나 다른 풀로도 옮겨지고, **Delete**로 삭제, **Ctrl+C**와 **Ctrl+V**로 복사(다른 전리품 표로도) |
+| 확률 정하기 | 항목의 슬라이더를 움직이거나 가중치 입력 |
+| 조건, 함수, 구성 요소 편집 | **PredicatER**, **ModifiER**, **Item ComponentER에서 수정** |
+| 무엇이 나오는지 보기 | 횟수와 행운을 고르고 **시뮬레이션 실행** |
+
+- 시뮬레이션은 게임의 뽑는 횟수, 가중치, 품질, 조건, 개수 계산을 따르고 태그와 다른 전리품 표도 펼칩니다. 누가 처치했는지처럼 게임 안에서만 알 수 있는 조건은 목록에서 만족 여부를 고릅니다.
+- 다른 버전의 형식으로 쓰인 표는 한 번에 데이터팩 버전의 형식으로 바꿀 수 있습니다.
+- 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.loots.openIn`).
+
 ### 대화창
 
 DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이는 모습 그대로 보여 주며 편집합니다. **대화창 수정**은 `dialog` 폴더의 파일과 함수의 `dialog show` 명령어 위에 나옵니다.
@@ -573,6 +607,8 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | `datapackTexter.filters.openIn` | 필터 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.dialogs.openIn` | 대화창 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.dialogs.codeLens` | 대화창 파일과 `dialog show` 명령어 위에 "대화창 수정" 표시 (기본값 true) |
+| `datapackTexter.loots.openIn` | 전리품 표 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.loots.codeLens` | 전리품 표 파일 위에 "전리품 표 수정" 표시 (기본값 true) |
 | `datapackTexter.universal.font` | 게임 화면을 보여 주는 미리보기(아이템 툴팁, DialogER의 화면)의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴. 전에는 `datapackTexter.items.tooltipFont`였으며, 새 설정을 정하기 전까지는 그 값을 씀 |
 | `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |

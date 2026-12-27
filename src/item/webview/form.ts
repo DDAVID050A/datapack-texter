@@ -33,6 +33,8 @@ export interface FormHost {
 	editPatch?(path: Path): void;
 	/** Opens an item modifier, or a list of functions, in a tab of its own. */
 	editModifier?(path: Path, root: 'modifier' | 'functions'): void;
+	/** Opens a loot table written out in another one in a tab of its own. */
+	editLoot?(path: Path): void;
 	/** Text components are not drawn as forms, but as a button of the text component editor. */
 	textButtons?: boolean;
 	/** What a value starts as, where it is not the least there can be. */
@@ -145,6 +147,7 @@ export function form(host: FormHost, ref: Ref, path: Path, depth = 0): HTMLEleme
 		const inner = isObj(value) && short(String(value.type ?? value.function ?? '')) === 'sequence' ? value.functions : value;
 		return opens(tr('component.editInModifiER'), tr('component.editInModifiERTip'), () => host.editModifier?.(path, type === MODIFIER ? 'modifier' : 'functions'), `(${Array.isArray(inner) ? inner.length : 1})`);
 	}
+	if (host.editLoot && type === '::java::data::loot::LootTable' && isObj(value)) return opens(tr('component.editInLootER'), tr('component.editInLootERTip'), () => host.editLoot?.(path), `(${Array.isArray(value.pools) ? value.pools.length : 0})`);
 	// The same components as those of an item: edited as those are.
 	if (host.editComponents && type === EXACT && isObj(value)) return h('div', { class: 'union-row' },
 		h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInItemComponentERTip'), onclick: () => host.editComponents?.(path) }, tr('component.editInItemComponentER')),

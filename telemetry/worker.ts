@@ -34,8 +34,8 @@ async function tables(env: Env) {
   ready = true;
 }
 
-/** Told to anyone, so that it can be seen which reports the server reads: 2 has `first`, and FiltER and DialogER. */
-const FORMAT = '2';
+/** Told to anyone, so that it can be seen which reports the server reads: 2 has `first`, and FiltER and DialogER; 3 has LootER. */
+const FORMAT = '3';
 const say = (status: number, text = '', headers: Record<string, string> = {}) => new Response(text || null, { status, headers });
 const dayAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
@@ -60,7 +60,7 @@ async function take(request: Request, env: Env): Promise<Response> {
 
 // ---- the statistics --------------------------------------------------------------------------------------
 
-const NAMES: Record<Editor, string> = { text: 'TextER', calculator: 'ComputER', items: 'Item ComponentER', recipes: 'RecipER', advancements: 'AdvancementER', enchantments: 'EnchantER', predicates: 'PredicatER', modifiers: 'ModifiER', filters: 'FiltER', dialogs: 'DialogER' };
+const NAMES: Record<Editor, string> = { text: 'TextER', calculator: 'ComputER', items: 'Item ComponentER', recipes: 'RecipER', advancements: 'AdvancementER', enchantments: 'EnchantER', predicates: 'PredicatER', modifiers: 'ModifiER', filters: 'FiltER', dialogs: 'DialogER', loots: 'LootER' };
 /** Days the sums are kept. */
 const KEPT = 365;
 const PERIODS = [7, 30, 90, KEPT];

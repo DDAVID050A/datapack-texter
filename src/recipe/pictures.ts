@@ -33,7 +33,7 @@ export function datapackOf(file: string): string | undefined {
 
 export class RecipePictures {
   private readonly assets = new Map<string, Promise<GameAssets>>();
-  private readonly looks = new Map<string, Promise<Look | null>>();
+  protected readonly looks = new Map<string, Promise<Look | null>>();
 
   /** Forgets what was read, after the game or the resource packs may have changed. */
   forget() {
@@ -42,14 +42,14 @@ export class RecipePictures {
     this.looks.clear();
   }
 
-  private open(version: string): Promise<GameAssets> {
+  protected open(version: string): Promise<GameAssets> {
     let a = this.assets.get(version);
     if (!a) { a = GameAssets.open(version); this.assets.set(version, a); }
     return a;
   }
 
   /** The items of a tag, from the datapack of the recipe over the game's, with the tags in it opened. */
-  private async tag(a: GameAssets, datapack: string | undefined, id: string, seen = new Set<string>()): Promise<string[]> {
+  protected async tag(a: GameAssets, datapack: string | undefined, id: string, seen = new Set<string>(), most = CHOICES): Promise<string[]> {
     if (seen.has(id)) return [];
     seen.add(id);
     const [ns, p] = full(id).split(':');
@@ -70,10 +70,10 @@ export class RecipePictures {
     for (const v of values) {
       const s = typeof v === 'string' ? v : typeof (v as any)?.id === 'string' ? (v as any).id : undefined;
       if (!s) continue;
-      out.push(...(s.startsWith('#') ? await this.tag(a, datapack, s.slice(1), seen) : [full(s)]));
-      if (out.length >= CHOICES) break;
+      out.push(...(s.startsWith('#') ? await this.tag(a, datapack, s.slice(1), seen, most) : [full(s)]));
+      if (out.length >= most) break;
     }
-    return [...new Set(out)].slice(0, CHOICES);
+    return [...new Set(out)].slice(0, most);
   }
 
   /** The item tags of the game, as #minecraft:path. */

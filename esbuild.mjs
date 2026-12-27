@@ -32,6 +32,9 @@ const builds = [
   // DialogER, the dialog editor, with a picture of the screen of the game.
   { ...common, entryPoints: ['src/dialog/webview/main.ts'], outfile: 'dist/dialog.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/dialog/webview/page.css'], outfile: 'dist/dialog.css' },
+  // LootER, the loot table editor, with the same forms.
+  { ...common, entryPoints: ['src/loot/webview/main.ts'], outfile: 'dist/loot.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/loot/webview/page.css'], outfile: 'dist/loot.css' },
   // FiltER, the editor of the filter of a pack.mcmeta.
   { ...common, entryPoints: ['src/pack/webview/main.ts'], outfile: 'dist/filter.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/pack/webview/page.css'], outfile: 'dist/filter.css' },

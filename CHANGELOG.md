@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.0
+
+- LootER, the loot table editor: **Edit Loot Table** above a file in a `loot_table` folder shows its pools and entries with their pictures at the left, and the settings of the chosen one beside them. Entries are dragged to other places, groups and pools, and entries and pools are copied with **Ctrl+C** and **Ctrl+V**, also to another table. Conditions open in PredicatER, functions in ModifiER, components of an item in Item ComponentER, formulas in ComputER, and tables written out in an entry in a tab of their own.
+- It shows how likely each entry is, with a slider for its weight, and simulates the table up to 100,000 times with luck, the level of an enchantment and the conditions that should pass. Rolls, weights, quality, groups, counts, tags and other loot tables are worked out as the game does.
+- In the fields of every editor, the first suggestion that starts with what is typed is chosen already, and **Tab** or **Enter** writes it, as in TextER.
+- Usage statistics count LootER too.
+
 ## 1.11.2
 
 - **View as Tree** in the advancement editor (also above advancement files, in the context menu of the explorer, and as **Open Advancement Tree** in the command palette) shows how the advancements of a datapack are linked, as the tabs of the game do: a tree for each root on its background, with frames, icons and tooltips. A double click opens an advancement in its editor. The dot at the right of an advancement, dragged onto empty space, makes a child of it. Advancements can be dragged anywhere (with Shift all under them too, by the name of a tree all of it); their places are kept for the datapack, not in its files, and **Auto layout** places them as the game does again.

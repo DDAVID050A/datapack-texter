@@ -6,7 +6,7 @@ export interface FileState {
   /** Its address, which the page keeps to be opened again after a restart. */
   uri: string;
   /** What may stand there, when it is a condition inside of another file. */
-  root?: 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'modifier' | 'functions' | 'dialog';
+  root?: 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'modifier' | 'functions' | 'dialog' | 'loot';
   /** The condition is in a command, whose parts the other editors cannot open. */
   inCommand?: boolean;
   /** `line`: its line starts with $, so $(name) is filled when the function runs; `head`: there is one before the part. */

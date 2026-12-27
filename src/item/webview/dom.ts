@@ -53,9 +53,11 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 			return o.hint && words.every((w) => o.hint!.toLowerCase().includes(w)) ? 3 : 9;
 		};
 		found = all.map((o) => [score(o), o] as const).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0]).map(([, o]) => o);
-		active = -1;
 		pop.replaceChildren();
 		more();
+		// As in the text component editor, the first one is chosen already; but not in place of something that is right as it is.
+		active = words.length && found.length && score(found[0]) < 2 && !all.some((o) => o.value === filter) ? 0 : -1;
+		pop.children[active]?.classList.add('active');
 		pop.scrollTop = 0;
 		pop.hidden = !found.length;
 		input.setAttribute('aria-expanded', String(!pop.hidden));
@@ -85,7 +87,7 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 		const opts = [...pop.children] as HTMLElement[];
 		if (!opts.length) return;
 		opts[active]?.classList.remove('active');
-		active = (active + d + opts.length) % opts.length;
+		active = active < 0 && d < 0 ? opts.length - 1 : (active + d + opts.length) % opts.length;
 		opts[active].classList.add('active');
 		opts[active].scrollIntoView({ block: 'nearest' });
 	}
@@ -95,9 +97,10 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 	input.addEventListener('blur', () => { hide(); });
 	input.addEventListener('change', () => onvalue(input.value, true));
 	input.addEventListener('keydown', (e) => {
+		if (e.isComposing) return;
 		if (e.key === 'ArrowDown') { e.preventDefault(); if (pop.hidden) show(''); move(1); }
 		else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
-		else if (e.key === 'Enter' && !pop.hidden && active >= 0) { e.preventDefault(); choose((pop.children[active] as HTMLElement).dataset.value!); }
+		else if ((e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) && !pop.hidden && active >= 0) { e.preventDefault(); choose((pop.children[active] as HTMLElement).dataset.value!); }
 		else if (e.key === 'Enter') { hide(); onvalue(input.value, true); }
 		else if (e.key === 'Escape') hide();
 	});

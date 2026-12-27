@@ -416,7 +416,7 @@ function openPicker(anchor: HTMLElement, onPick: (type: string) => void) {
     if (e.isComposing) return;
     if (e.key === 'ArrowDown') mark(active + 1);
     else if (e.key === 'ArrowUp') mark(active - 1);
-    else if (e.key === 'Enter') { const x = choices()[active]; if (x) choose(x.dataset.type!); }
+    else if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) { const x = choices()[active]; if (x) choose(x.dataset.type!); }
     else if (e.key === 'Escape') { close(); anchor.focus(); }
     else return;
     e.preventDefault();

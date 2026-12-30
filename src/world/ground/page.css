@@ -91,24 +91,17 @@ body.vscode-light .rule .atom.if { color: #0b63a8; }
 .climate-chart + .hint { min-height: 1.4em; margin-top: -6px; }
 .still summary { cursor: pointer; color: var(--muted); }
 .still > :not(summary) { margin-top: 8px; }
-.entry-editor { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 4px; background: rgb(128 128 128 / 0.06); }
 .entry-head { display: flex; align-items: center; gap: 8px; }
 .entry-head .swatch, .layer .swatch { width: 18px; height: 18px; }
 .realm-card .icon { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; }
-.range { display: grid; grid-template-columns: 7.4em minmax(60px, 1fr) 58px 58px; align-items: center; gap: 8px; }
-.range .number { width: 100%; min-width: 0; padding-left: 5px; padding-right: 5px; }
-.range-track { position: relative; height: 22px; cursor: pointer; touch-action: none; }
-.range-track::before { content: ''; position: absolute; inset: 9px 0; border-radius: 2px; background: rgb(128 128 128 / 0.35); }
-.range-fill { position: absolute; top: 9px; bottom: 9px; background: var(--link); }
-.range-grip { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--link); outline: none; }
-.range-grip:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .biome-list { display: grid; gap: 2px; max-height: 340px; overflow: auto; }
 .biome-row { display: flex; align-items: center; gap: 6px; padding-right: 2px; border-radius: 3px; }
 .biome-row:hover { background: var(--hover); }
 .biome-row.chosen { background: color-mix(in srgb, var(--link) 28%, transparent); }
 .biome-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 6px; text-align: left; }
 .biome-name span { overflow: hidden; text-overflow: ellipsis; }
-.biome-row .field-of { width: 44%; }
+.biome-row .field-of { width: 34%; }
+.biome-row .textER { flex: none; }
 .biome-row .combo-input { padding-top: 2px; padding-bottom: 2px; }
 .flat-sides { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; }
 .layer-list { display: grid; gap: 8px; align-content: start; }

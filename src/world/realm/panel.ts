@@ -8,11 +8,13 @@ import { combo, h } from '../../item/webview/dom.ts';
 import { form } from '../../item/webview/form.ts';
 import { colorOf } from '../ground/colors.ts';
 import { icon } from '../webview/icons.ts';
-import { number, slider } from '../webview/slider.ts';
+import { slider } from '../webview/slider.ts';
 import { named, type Shell } from '../webview/shell.ts';
 import { biomeColor, css } from './colors.ts';
 import { Climates, jsonOf, PARAMETERS, type Entry } from './climate.ts';
+import { biomeButton } from './biomeButton.ts';
 import { heightOf, layersOf, moved } from './flat.ts';
+import { LISTS, SOURCES, sourceStart } from './source.ts';
 
 export interface PanelHost {
   shell(): Shell;
@@ -23,10 +25,12 @@ export interface PanelHost {
   file(kind: 'types' | 'settings' | 'biomes', id: string): Val | undefined; game(kind: 'types' | 'settings' | 'biomes', id: string): Val | undefined;
   /** The entries of the source, its own or those of the game; the heights of the dimension. */
   climates(): Climates | undefined; bottom(): number;
+  /** Opens the source of the biomes in a tab of its own. */
+  editSource(): void;
   /** What a new dimension of a kind has. */
   start(kind: string): Obj;
 }
-const GENERATORS = ['noise', 'flat', 'debug'], SOURCES = ['multi_noise', 'fixed', 'checkerboard', 'the_end'], LISTS = ['overworld', 'nether'];
+const GENERATORS = ['noise', 'flat', 'debug'];
 const SOURCE: Path = ['generator', 'biome_source'], FLAT: Path = ['generator', 'settings'];
 export const generatorOf = (v: Obj): string => { const g = v.generator; return isObj(g) && typeof g.type === 'string' ? short(full(g.type)) : ''; };
 export const sourceOf = (v: Obj): string => { const s = get(v, SOURCE) as Val | undefined; return isObj(s) && typeof s.type === 'string' ? short(full(s.type)) : ''; };
@@ -54,11 +58,8 @@ export function realmPanel(host: PanelHost) {
     return h('div', { class: 'field-of id-field' }, combo(id ?? '', () => ids(registry), { 'data-path': key(path), 'aria-label': editor, onvalue: (t, done) => { if (t.trim() && t.trim() !== at(path)) put(path, t.trim(), false, 'id ' + key(path)); if (done) setTimeout(host.redraw); } }), edit);
   }
 
-  /** The way to the editor of a biome; of one of the game, to a copy of it. `n`: how often it is named, all of which the copy takes. */
-  function editBiome(name: string, n = 1): HTMLElement | undefined {
-    const id = full(name), own = host.file('biomes', id) != null, json = own ? undefined : host.game('biomes', id);
-    return own || json != null ? h('button', { type: 'button', class: 'secondary textER', title: own ? id : tr('realm.copyBiomeTip', short(id)), onclick: () => shell().send(own ? { type: 'open', kind: 'biomes', id } : { type: 'copy', kind: 'biomes', id, json }) }, tr('realm.editIn', 'BiomER'), n > 1 ? ` (${n.toLocaleString('en-US')})` : '') : undefined;
-  }
+  /** The way to the editor of a biome. `n`: how often it is named, all of which the copy takes. */
+  const editBiome = (name: string, n = 1, row = false) => biomeButton(shell(), name, (id) => host.file('biomes', id), (id) => host.game('biomes', id), n > 1 && !row ? ` (${n.toLocaleString('en-US')})` : '');
 
   // ---- multi noise -----------------------------------------------------------------------------------------
 
@@ -132,40 +133,6 @@ export function realmPanel(host: PanelHost) {
     if (all.length <= 200) all.forEach((q, i) => { if (i !== chosen) dot(q, 4.5); });
     if (e) dot(e, 8);
   }
-  /** From and to of a parameter, with two grips; both at the same place are one value. */
-  function range(name: string, value: [number, number], change: (v: [number, number], done: boolean) => void): HTMLElement {
-    let now: [number, number] = [...value];
-    const most = Math.max(1, ...value.map(Math.abs)) > 1.2 ? 2 : 1.2, track = h('div', { class: 'range-track' }), fill = h('div', { class: 'range-fill' }), grips = [0, 1].map((i) => h('div', { class: 'range-grip', role: 'slider', tabIndex: 0, 'aria-label': `${name} ${i ? tr('realm.to') : tr('realm.from')}` })), fields = [0, 1].map(() => h('input', { type: 'text', inputMode: 'decimal', class: 'number' }));
-    const show = () => { const x = (v: number) => `${((Math.max(-most, Math.min(most, v)) + most) / (2 * most)) * 100}%`; grips.forEach((g, i) => { g.style.left = x(now[i]); g.setAttribute('aria-valuenow', String(now[i])); }); fill.style.left = x(now[0]); fill.style.right = `calc(100% - ${x(now[1])})`; fields.forEach((f, i) => { if (f !== document.activeElement) f.value = number(now[i]); }); };
-    const take = (i: number, v: number, done = false) => { const x = round(Math.max(-2, Math.min(2, v))); now = i ? [Math.min(now[0], x), x] : [x, Math.max(now[1], x)]; show(); change(now, done); };
-    track.append(fill, ...grips);
-    track.onpointerdown = (e) => {
-      const r = track.getBoundingClientRect(), v = (x: number) => ((x - r.left) / r.width) * 2 * most - most, at = v(e.clientX);
-      // Where both are at the same place, the way that is dragged tells which one it is.
-      let i = Math.abs(at - now[0]) < Math.abs(at - now[1]) ? 0 : Math.abs(at - now[0]) > Math.abs(at - now[1]) ? 1 : at < now[0] ? 0 : 1;
-      const same = now[0] === now[1];
-      e.preventDefault();
-      track.setPointerCapture(e.pointerId);
-      if (!same || Math.abs(at - now[0]) > most * 0.03) take(i, Math.round(at * 100) / 100);
-      let first = same;
-      track.onpointermove = (m) => { const x = v(m.clientX); if (first && Math.abs(m.clientX - e.clientX) > 2) { i = m.clientX < e.clientX ? 0 : 1; first = false; } if (!first) take(i, Math.round(x * 100) / 100); };
-      track.onlostpointercapture = () => { track.onpointermove = null; change(now, true); };
-    };
-    grips.forEach((g, i) => { g.onkeydown = (e) => { const d = { ArrowLeft: -0.01, ArrowDown: -0.01, ArrowRight: 0.01, ArrowUp: 0.01 }[e.key]; if (d) { e.preventDefault(); take(i, now[i] + d * (e.shiftKey ? 10 : 1)); } }; });
-    fields.forEach((f, i) => { f.oninput = () => { const v = Number(f.value), ok = !!f.value.trim() && Number.isFinite(v) && Math.abs(v) <= 2; f.classList.toggle('invalid', !ok); if (ok) take(i, v); }; f.setAttribute('aria-label', `${name} ${i ? tr('realm.to') : tr('realm.from')}`); });
-    show();
-    return h('div', { class: 'range field-of' }, h('span', { class: 'range-name' }, name), track, fields[0], fields[1]);
-  }
-  function entryEditor(): HTMLElement | undefined {
-    const list = own(), e = entries()[chosen];
-    if (!list || !e) return undefined;
-    const now = () => entries()[chosen] ?? e;
-    return h('div', { class: 'entry-editor' },
-      h('div', { class: 'entry-head' }, swatch(biomeColor(e.biome)), h('div', { class: 'field-of grow' }, combo(e.biome, biomes, { 'data-path': key([...pathOf(chosen), 'biome']), 'aria-label': tr('realm.biome'), onvalue: (v, done) => { if (v.trim() && v.trim() !== now().biome) write(chosen, { ...now(), biome: v.trim() }, false, 'biome ' + chosen); if (done) setTimeout(host.redraw); } })),
-        h('button', { type: 'button', class: 'icon danger', title: tr('realm.remove'), 'aria-label': tr('realm.remove'), onclick: () => { const i = chosen; chosen = -1; put(LIST, list.filter((_, k) => k !== i)); } }, icon('trash'))), editBiome(e.biome, entries().filter((x) => x.biome === e.biome).length),
-      ...PARAMETERS.map((_, i) => range(PARAMETER(i), e.ranges[i], (v) => write(chosen, { ...now(), ranges: now().ranges.map((x, k) => (k === i ? v : x)) }, false, `range ${chosen} ${i}`))),
-      slider('Offset', e.offset, [0, 1, 0.01], [...pathOf(chosen), 'parameters', 'offset'], (v) => { if (v >= 0 && v <= 1) write(chosen, { ...now(), offset: v }, false, 'offset ' + chosen); }));
-  }
   /** The biomes with how many entries there are of each. */
   function groups(): HTMLElement {
     const list = own(), all = entries(), by = new Map<string, number[]>();
@@ -174,7 +141,9 @@ export function realmPanel(host: PanelHost) {
       const next = () => { chosen = of[(of.indexOf(chosen) + 1) % of.length]; const e = all[chosen]; PARAMETERS.forEach((_, i) => { still[i] = round(middle(e, i)); }); host.redraw(); };
       return h('div', { class: `biome-row${of.includes(chosen) ? ' chosen' : ''}`, 'data-biome': id }, h('button', { type: 'button', class: 'biome-name', title: tr('realm.show'), onclick: next }, swatch(biomeColor(id)), h('span', {}, short(id)), of.length > 1 ? h('small', { class: 'hint' }, `×${of.length.toLocaleString('en-US')}`) : undefined),
         ...(list ? [of.length > 1 ? h('div', { class: 'field-of' }, combo('', biomes, { placeholder: tr('realm.replace'), 'aria-label': tr('realm.replace'), onvalue: (v, done) => { const to = v.trim(); if (!done || !to || to === id) return; const set = new Set(of); put(LIST, list.map((x, i) => (set.has(i) && isObj(x) ? { ...x, biome: to } : x))); } })) : undefined,
-          h('button', { type: 'button', class: 'icon danger', title: tr('realm.remove'), 'aria-label': tr('realm.remove'), onclick: () => { const set = new Set(of); chosen = -1; put(LIST, list.filter((_, i) => !set.has(i))); } }, '✕')] : []));
+          // One that has no file yet can be begun from here.
+          editBiome(id, of.length, true) ?? idButton(shell().host, [...pathOf(of[0]), 'biome'], 'worldgen/biome', id),
+          h('button', { type: 'button', class: 'icon danger', title: tr('realm.remove'), 'aria-label': tr('realm.remove'), onclick: () => { const set = new Set(of); chosen = -1; put(LIST, list.filter((_, i) => !set.has(i))); } }, '✕')] : host.file('biomes', full(id)) != null ? [editBiome(id, of.length, true)] : []));
     }));
   }
   function multiNoise(): (HTMLElement | undefined)[] {
@@ -207,11 +176,8 @@ export function realmPanel(host: PanelHost) {
     return [h('label', { class: 'field-of small-field' }, h('span', {}, tr('realm.list')), pick),
       !list && total ? h('button', { type: 'button', class: 'secondary', title: tr('realm.takeTip'), onclick: () => { const { preset: _, ...rest } = source; put(SOURCE, { ...rest, biomes: entries().map(jsonOf) }); } }, `${tr('realm.take')} (${total.toLocaleString('en-US')})`) : undefined,
       h('div', { class: 'field-row' }, axis(0, 'X Axis'), axis(1, 'Y Axis')), canvas, name,
-      h('details', { class: 'still', open: stillOpen, ontoggle: (e: Event) => { stillOpen = (e.target as HTMLDetailsElement).open; } }, h('summary', {}, tr('realm.others')), ...PARAMETERS.flatMap((_, i) => (axes.includes(i) ? [] : [slider(PARAMETER(i), still[i], [-1, 1, 0.01], ['still', i], (v) => { still[i] = v; drawChart(false); })]))),
-      entryEditor(),
-      list ? h('button', { type: 'button', class: 'secondary', onclick: () => { chosen = list.length; put(LIST, [...list, jsonOf({ biome: 'minecraft:plains', ranges: PARAMETERS.map((_, i) => [still[i], still[i]]), offset: 0 })]); } }, '+ ' + tr('realm.addBiome')) : undefined, groups()];
+      groups()];
   }
-  let stillOpen = false;
   /** The kinds of generators in a list. */
   function pickGenerator(kind: string): HTMLElement {
     const pick = h('select', { 'aria-label': 'Generator', 'data-path': key(['generator', 'type']), onchange: () => { put(['generator'], clone(host.start(pick.value))); host.home(); } }, ...(GENERATORS.includes(kind) ? GENERATORS : [kind, ...GENERATORS]).map((k) => h('option', { value: k }, k ? NAMES[k] ?? k : '–')));
@@ -230,10 +196,9 @@ export function realmPanel(host: PanelHost) {
   function biomeSource(): HTMLElement {
     const kind = sourceOf(shell().draft), pick = h('select', { 'data-path': key(SOURCE), 'aria-label': 'Biome Source', onchange: () => { chosen = -1; put(SOURCE, sourceStart(pick.value)); } }, ...(SOURCES.includes(kind) ? SOURCES : [kind, ...SOURCES]).map((k) => h('option', { value: k }, NAMES[k] ?? k)));
     pick.value = kind;
-    return card('Biome Source', 'biomes', h('div', { class: 'field-of' }, pick), h('small', { class: 'hint' }, named('realm.source.', kind, '')),
+    return card('Biome Source', 'biomes', h('div', { class: 'field-of' }, pick), h('small', { class: 'hint' }, named('realm.source.', kind, '')), at(SOURCE) === undefined ? undefined : h('button', { type: 'button', class: 'secondary textER', onclick: () => host.editSource() }, tr('realm.editIn', 'Biome SourcER')),
       ...(kind === 'multi_noise' ? multiNoise() : kind === 'checkerboard' ? checkerboard() : kind === 'fixed' ? [h('div', { class: 'field-of entry-head' }, swatch(biomeColor(String(at([...SOURCE, 'biome']) ?? ''))), combo(String(at([...SOURCE, 'biome']) ?? ''), biomes, { 'data-path': key([...SOURCE, 'biome']), 'aria-label': tr('realm.biome'), onvalue: (v, done) => { if (v.trim() && v.trim() !== at([...SOURCE, 'biome'])) put([...SOURCE, 'biome'], v.trim(), false, 'fixed'); if (done) setTimeout(host.redraw); } }), editBiome(String(at([...SOURCE, 'biome']) ?? '')))] : []));
   }
-  const sourceStart = (kind: string): Obj => ({ type: 'minecraft:' + kind, ...(kind === 'multi_noise' ? { preset: 'minecraft:overworld' } : kind === 'fixed' ? { biome: 'minecraft:plains' } : kind === 'checkerboard' ? { biomes: ['minecraft:plains', 'minecraft:desert'], scale: 2 } : {}) });
 
   // ---- flat worlds -----------------------------------------------------------------------------------------
 

@@ -435,9 +435,15 @@ function draggable(el: HTMLElement, path: Path) {
   el.addEventListener('dragstart', (e) => { e.stopPropagation(); dragged = path; e.dataTransfer?.setData('text/plain', id(path)); el.classList.add('dragged'); });
   el.addEventListener('dragend', () => { dragged = undefined; el.classList.remove('dragged'); });
 }
+/** The problems by the pool or entry they are in: looked for once, and not for each of thousands of entries. */
+let marked: { of: Issue[]; in: unknown; is: Map<string, string> } | undefined;
 const marks = (path: Path) => {
-  const own = issues.filter((i) => id(L.ownerOf(value(), i.path)) === id(path));
-  return own.length ? ` has-${own.some((i) => i.severity === 'error') ? 'error' : 'warning'}` : '';
+  if (marked?.of !== issues || marked.in !== draft) {
+    marked = { of: issues, in: draft, is: new Map() };
+    for (const i of issues) { const owner = id(L.ownerOf(value(), i.path)); if (i.severity === 'error' || !marked.is.has(owner)) marked.is.set(owner, i.severity === 'error' ? 'error' : 'warning'); }
+  }
+  const is = marked.is.get(id(path));
+  return is ? ` has-${is}` : '';
 };
 /** What limits or changes a pool or an entry, in one line each. `counted`: how many there are is said beside its name. */
 function notes(path: Path, counted = false): HTMLElement[] {

@@ -6,7 +6,7 @@ export interface FileState {
   /** Its address, which the page keeps to be opened again after a restart. */
   uri: string;
   /** What may stand there, when it is a condition inside of another file. */
-  root?: 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'modifier' | 'functions' | 'dialog' | 'loot' | 'density' | 'noise' | 'block' | 'rule' | 'feature' | 'placed';
+  root?: 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'modifier' | 'functions' | 'dialog' | 'loot' | 'density' | 'noise' | 'block' | 'rule' | 'feature' | 'placed' | 'biomeSource';
   /** The condition is in a command, whose parts the other editors cannot open. */
   inCommand?: boolean;
   /** `line`: its line starts with $, so $(name) is filled when the function runs; `head`: there is one before the part. */
@@ -58,7 +58,7 @@ export type ToExtension =
   /** It could not be saved for the tab of a part; `clean`: as there was nothing to save. */
   | { type: 'saveRefused'; clean: boolean }
   /** `editor`: another one that edits it. Opens a tab for a part of what this one has, shows it, tells it what the part is now, or closes it as the part is gone. */
-  | { type: 'openPart'; id: string; path: (string | number)[]; name: string; json: unknown; editor?: 'noises' | 'worldPredicates' | 'features'; root?: 'block' | 'rule' | 'feature' | 'placed' }
+  | { type: 'openPart'; id: string; path: (string | number)[]; name: string; json: unknown; editor?: 'noises' | 'worldPredicates' | 'features' | 'biomeSources'; root?: 'block' | 'rule' | 'feature' | 'placed' | 'biomeSource' }
   | { type: 'showPart'; id: string }
   | { type: 'partIs'; id: string; path: (string | number)[]; name: string; json?: unknown; same?: boolean }
   | { type: 'partGone'; id: string }

@@ -287,7 +287,8 @@ Noise SettER edits noise settings (JSON in `worldgen/noise_settings`), which mak
 
 DimensionER edits dimensions (JSON in a `dimension` folder): the dimension type, the noise settings and where the biomes are. **Edit in Dimension TypER** and **Edit in Noise SettER** open their files, or copies of those of the game. The sky, fog and light of the type are seen in the 3D world while they are changed; as in the game, those of a biome go before them.
 
-- **Multi Noise** places biomes by climate. A chart shows which biome is where for two values of the climate; drag its points, or set the ranges of an entry below it. **Take the list** puts the list of the game into the file.
+- **Multi Noise** places biomes by climate. A chart shows which biome is where for two values of the climate.
+- **Edit in Biome SourcER** opens the source of the biomes in a tab of its own: all biomes at the left, a large map of the climates in the middle, whose areas you drag and resize, and the exact values at the right. The wheel zooms the map, and pressed it moves it. Biomes of the game and of your data packs can be added. **Take the list** puts the list of the game into the file.
 - **Flat** has an editor for layers: drag them, and set their blocks and thickness.
 - The preview is that of Noise SettER, with a map of the biomes. Click the map to see which entry a place comes from.
 
@@ -463,6 +464,7 @@ The preview is drawn with the installed game and the resource packs of the works
 | `datapackTexter.presets.codeLens` | Show "Edit World Preset (PresetER)" above preset files (true by default) |
 | `datapackTexter.timelines.openIn` | Open the timeline editor in a new window or beside the text editor |
 | `datapackTexter.timelines.codeLens` | Show "Edit Timeline (TimelinER)" above timeline and world clock files (true by default) |
+| `datapackTexter.biomeSources.openIn` | Open Biome SourcER in a new window or beside the text editor |
 | `datapackTexter.worldPredicates.openIn` | Open the predicate editor of WorldER in a new window or beside the text editor |
 | `datapackTexter.universal.font` | The font of the previews that show what the game shows (tooltips of items, the screen of DialogER): the font of VS Code (by default) or the font of Minecraft, read from the installed game. It was `datapackTexter.items.tooltipFont`, which is read until this one is set |
 | `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
@@ -528,7 +530,7 @@ To see which editors are worth more work, Datapack EditER sends this every 30 mi
 ```
 
 - `first` says whether it is the first report of the day (and the first with that editor), so that a day of use counts once. It is worked out on your computer.
-- The server adds the **country** the request came from (told by Cloudflare) and the day. Reports are added to the sums of the day and not kept, and the sums are **deleted after a year**. Countries, languages, versions and editors are summed apart, so that no combination that may be yours is kept. In the statistics, which only the developer sees, every country is **shown by its name, even with a single report**; those with few reports are no longer put together as "Other".
+- The server adds the **country** the request came from (told by Cloudflare) and the day. Reports are added to the sums of the day and not kept, and the sums are **deleted after a year**. Countries, languages, versions and editors are summed apart, which limits how specific they are.
 - The code of the server **neither reads nor stores IP addresses**, and its logs are off. Cloudflare, which runs it, sees the address of every request, as any server does ([its privacy policy](https://www.cloudflare.com/privacypolicy/)).
 - There is **no ID** of you or your computer, and nothing of your files, their names or paths, your settings or your projects.
 - It follows the telemetry setting of VS Code: nothing is counted or sent while `telemetry.telemetryLevel` is not `all`. A notice says so once, before anything is sent. To send nothing while VS Code's telemetry is on, turn off `datapackTexter.telemetry`. If you declined or closed the question that 1.9.0 asked, nothing is sent. What was counted but not sent is deleted when it is turned off. What was sent cannot be found again to delete it, as nothing tells whose it is.
@@ -791,7 +793,8 @@ WorldER는 데이터팩의 세계 생성을 편집하는 편집기 시리즈입�
 
 **DimensionER**는 차원(`dimension` 폴더의 JSON)을 편집합니다. 차원 유형과 노이즈 설정은 각각의 편집기로 이어지고, 생물 군계 배치와 평지의 층은 여기서 고칩니다. 차원 유형의 하늘, 안개, 빛은 수정하는 동안 바로 3D 월드에 보이며, 게임처럼 생물 군계에 정한 것이 있으면 그것이 우선합니다.
 
-- **Multi Noise**는 기후 값 두 개를 축으로 한 표에서 생물 군계의 점을 끌거나 범위를 조절해 배치합니다. **목록 가져오기**로 게임의 목록을 가져와 고칠 수 있습니다.
+- **Multi Noise**는 기후에 따라 생물 군계를 배치합니다. 기후 값 두 개를 축으로 한 표에서 어디에 어떤 생물 군계가 있는지 보입니다.
+- **Biome SourcER에서 수정**은 생물 군계 배치를 따로 엽니다. 왼쪽에 생물 군계 목록, 가운데에 영역을 끌어 옮기고 크기를 바꾸는 큰 기후 지도, 오른쪽에 정확한 값이 있습니다. 지도는 휠로 확대·축소하고, 휠을 누른 채 끌어 움직입니다. 게임의 생물 군계와 데이터팩의 생물 군계를 추가할 수 있고, **목록 가져오기**로 게임의 목록을 가져와 고칠 수 있습니다.
 - **Flat**은 층을 끌어 순서를 바꾸고 블록과 두께를 정합니다.
 - 프리뷰는 Noise SettER와 같고 생물 군계 지도가 더 있습니다. 지도를 누르면 그곳을 정한 항목이 선택됩니다.
 
@@ -953,6 +956,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | `datapackTexter.presets.codeLens` | 프리셋 파일 위에 "월드 유형 수정 (PresetER)" 표시 (기본값 true) |
 | `datapackTexter.timelines.openIn` | 타임라인 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.timelines.codeLens` | 타임라인과 월드 시계 파일 위에 "타임라인 수정 (TimelinER)" 표시 (기본값 true) |
+| `datapackTexter.biomeSources.openIn` | Biome SourcER를 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.worldPredicates.openIn` | WorldER의 조건식 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.universal.font` | 게임 화면을 보여 주는 미리보기(아이템 툴팁, DialogER의 화면)의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴. 전에는 `datapackTexter.items.tooltipFont`였으며, 새 설정을 정하기 전까지는 그 값을 씀 |
 | `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
@@ -1019,7 +1023,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 ```
 
 - `first`는 그날의 첫 보고인지(그 편집 창으로는 처음인지)를 뜻합니다. 하루 사용을 한 번만 세기 위한 것이며, 컴퓨터 안에서 계산합니다.
-- 서버는 요청이 온 **국가**(Cloudflare가 알려 줌)와 날짜를 더합니다. 보고는 그날의 합계에 더한 뒤 남기지 않고, 합계는 **1년이 지나면 지웁니다**. 국가, 언어, 버전, 편집 창을 따로따로 더하므로, 한 사람의 것일 수 있는 조합은 남지 않습니다. 개발자만 보는 통계 화면에는 **보고가 1건뿐인 국가도 이름이 그대로** 나옵니다. 보고가 적은 국가를 "기타"로 묶던 것은 없앴습니다.
+- 서버는 요청이 온 **국가**(Cloudflare가 알려 줌)와 날짜를 더합니다. 보고는 그날의 합계에 더한 뒤 남기지 않고, 합계는 **1년이 지나면 지웁니다**. 국가, 언어, 버전, 편집 창을 따로따로 더하여 특정성을 제한했습니다.
 - 서버 코드는 **IP 주소를 읽지도 저장하지도 않으며**, 로그도 꺼 두었습니다. 서버를 운영하는 Cloudflare는 다른 모든 서버처럼 요청의 IP를 보게 됩니다([Cloudflare 개인정보처리방침](https://www.cloudflare.com/privacypolicy/)).
 - 사용자나 컴퓨터를 구분하는 **ID가 없고**, 파일 내용·이름·경로, 설정, 프로젝트에 관한 것은 보내지 않습니다.
 - VS Code의 원격 분석 설정을 따릅니다. `telemetry.telemetryLevel`이 `all`이 아니면 세거나 보내지 않습니다. 보내기 전에 한 번 알림으로 알려 줍니다. VS Code의 원격 분석은 켜 두고 이것만 끄려면 `datapackTexter.telemetry`를 끄세요. 1.9.0에서 동의하지 않았거나 질문을 그냥 닫았다면 보내지 않습니다. 끄면 아직 보내지 않은 기록은 지워집니다. 이미 보낸 것은 누구 것인지 알 수 없어 따로 찾아 지울 수 없습니다.

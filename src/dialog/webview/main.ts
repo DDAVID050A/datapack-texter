@@ -222,8 +222,7 @@ function renderTop() {
 }
 const plainButton = () => h('button', { type: 'button', class: 'secondary small', onclick: () => send({ type: 'plainLine' }) }, tr('dialog.takeDollar'));
 /** The part a path is in. */
-function partAt(path: Path): Path {
-  const all = D.partsOf(shown()).map((p) => p.path);
+function partAt(path: Path, all = D.partsOf(shown()).map((p) => p.path)): Path {
   return all.filter((p) => p.every((x, i) => x === path[i])).sort((a, b) => b.length - a.length)[0] ?? [];
 }
 /** Whether the function has something to fill in the line. Without it, saving takes the $ away. */
@@ -272,10 +271,12 @@ let dragged: { key: string; i: number } | undefined;
 function renderSide() {
   side.querySelector('[data-text]')!.textContent = tr('dialog.structure');
   const scroll = parts.scrollTop;
-  const bad = (p: D.Part) => { const l = issues.filter((i) => id(partAt(i.path)) === id(p.path)); return l.some((i) => i.severity === 'error') ? ' has-error' : l.length ? ' has-warning' : ''; };
+  const all = D.partsOf(shown()), paths = all.map((p) => p.path), marked = new Map<string, string>();
+  for (const i of issues) { const at = id(partAt(i.path, paths)); if (i.severity === 'error' || !marked.has(at)) marked.set(at, i.severity === 'error' ? ' has-error' : ' has-warning'); }
+  const bad = (p: D.Part) => marked.get(id(p.path)) ?? '';
   const out: HTMLElement[] = [];
   let group = '';
-  for (const p of D.partsOf(shown())) {
+  for (const p of all) {
     const g = GROUP[p.kind] ?? '';
     if (g && g !== group) out.push(h('h3', {}, named('dialog.group.', g)));
     group = g;

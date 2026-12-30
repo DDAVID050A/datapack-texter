@@ -58,6 +58,8 @@ import { presetPanel, titled } from '../preset/panel.ts';
 import { generatorOf, realmPanel, sourceOf } from '../realm/panel.ts';
 import { blockOf, blockState, make, refsOf, ruleKey, textOf, unreached } from './rules.ts';
 import { ruleList } from './list.ts';
+import { nameFor } from '../webview/known.ts';
+import { Parts } from '../webview/parts.ts';
 
 type Struct = Extract<Resolved, { kind: 'struct' }>;
 const presets = SETTINGS as unknown as Presets, functions = DENSITIES as unknown as Presets, noises = NOISES as unknown as Presets, rules = RULES as unknown as Presets, biomeFiles = unpacked(BIOMES as never), warmths = WARMTHS as Record<string, number>, types = TYPES as unknown as Presets, realms = REALMS as unknown as Presets, reports = CLIMATES as unknown as Reports;
@@ -163,10 +165,14 @@ function tagged(tag: string, seen = new Set<string>()): string[] {
 let atHeight: 'surface' | 'y' = 'surface';
 const heightAsked = () => (atHeight === 'y' ? cut.y : undefined);
 const PROBLEMS = () => CLIMATE.flatMap((k) => ready(['noise_router', k], 8).problems);
+/** The sources of biomes that are open in Biome SourcER: of a preset, those of all its dimensions. */
+const sources = new Parts(() => whole_);
+let sourceLater: ReturnType<typeof setTimeout> | undefined;
 const panel = realmPanel({
   shell: () => outer, redraw: () => redraw(), home: () => home(),
   file: (kind, id) => files[kind].get(id) ?? undefined, game: (kind, id) => vanilla(kind === 'types' ? types : kind === 'biomes' ? biomeFiles : presets, id),
   climates: () => climatesNow(), bottom: () => heights().bottom,
+  editSource: () => sources.open(presetIs ? outward(presetIs, dimensionNow() ?? OVERWORLD, ['generator', 'biome_source']) : ['generator', 'biome_source'], short(outer.id), 'biomeSources', 'biomeSource'),
   start: (kind) => (kind === 'noise' ? preset(realms, 'overworld', outer.version)!.generator : kind === 'flat' ? preset(realms, 'flat/classic_flat', outer.version)!.generator : { type: 'minecraft:debug' }) as Obj,
 });
 /** What PresetER has above that. */
@@ -385,7 +391,7 @@ function draw(now: Shell, body: HTMLElement) {
   if (left.parentElement !== body) body.replaceChildren(picker.el, left, between, right, rulesOf.box);
   share();
   left.scrollTop = scroll;
-  if (what === 'realm') panel.shown();
+  if (what === 'realm') { sources.tell(); panel.shown(); }
   if (focus) { const el = values.querySelector<HTMLElement>(`[data-path="${CSS.escape(focus)}"]`); if (el && el.getAttribute('role') !== 'combobox') el.focus({ preventScroll: true }); }
   rulesOf.follow();
   ask();
@@ -418,7 +424,7 @@ function home(again = true) {
 const canvas = h('canvas', { class: 'noise-canvas cut', tabIndex: 0 }), spaceCanvas = h('canvas', { class: 'noise-canvas space', tabIndex: 0 }), climate = h('div', { class: 'climate-maps' }), modes = h('div', { class: 'noise-modes', role: 'tablist' });
 const which = h('select', { id: 'target' }), worlds = h('select', { id: 'world' }), legend = h('div', { class: 'legend' }), spot = h('span', { class: 'hint' }), tools = h('div', { class: 'noise-tools' }), trouble = h('p', { class: 'hint warn' });
 /** What there is of a world, as it can be asked for. */
-const idNow = (lit?: Path) => { const { version } = shell, draft = live(); return JSON.stringify([draft[ruleKey(version)], draft.default_block, draft.default_fluid, draft.sea_level, draft.aquifers, draft.aquifers_enabled, draft.noise_router, draft.noise, ...(what === 'realm' ? [outer.draft, files.types.size, files.tags.size] : [biomeNow()]), seed, revision, version, lit]); };
+const idNow = (lit?: Path) => { const { version } = shell, draft = live(); return [draft[ruleKey(version)], draft.default_block, draft.default_fluid, draft.sea_level, draft.aquifers, draft.aquifers_enabled, draft.noise_router, draft.noise, ...(what === 'realm' ? [outer.draft, files.types.size, files.tags.size] : [biomeNow()]), seed, revision, version, lit].map(nameFor).join(); };
 let telling: ReturnType<typeof setTimeout> | undefined;
 /** The blocks of the game. */
 const shelf = new Shelf(), skins = new Skins(shelf, (blocks) => shell.send({ type: 'looks', version: shell.version, blocks }));
@@ -447,7 +453,7 @@ let looked: { by: string; is: ReturnType<typeof lookOf> } | undefined;
 const presetFile = (): Record<string, string> => (presetIs ? { [fileOf(presetIs === 'world' ? 'worldgen/world_preset' : 'worldgen/flat_level_generator_preset', full(whole_.id))]: JSON.stringify(preset(PRESETS as unknown as Presets, presetIs === 'world' ? 'normal' : 'flat/classic_flat', shell.version)) } : {});
 let exactBy: { by: string; is: { dimension: string; extra: Record<string, string>; files: WorldFiles } } | undefined;
 function exactOf() {
-  const by = JSON.stringify([shell.version, what, shell.id, outer.draft, what === 'settings' ? biomeNow() : '', filesRev]);
+  const by = [shell.version, what, shell.id, outer.draft, what === 'settings' ? biomeNow() : '', filesRev].map(nameFor).join();
   if (exactBy?.by === by || !worldFiles) return exactBy?.is;
   if (what === 'realm') return (exactBy = { by, is: { dimension: shell.id, extra: { [fileOf('dimension', full(shell.id))]: JSON.stringify(outer.draft), ...presetFile() }, files: withFiles(worldFiles, { dimensions: { [shell.id]: outer.draft } }) } }).is;
   const s = shapeOf(outer.draft, shell.version), like = s.fluid === 'minecraft:lava' ? 'the_nether' : s.block === 'minecraft:end_stone' ? 'the_end' : 'overworld', p = previewOf(preset(types, like, shell.version)!, s, full(shell.id), { type: 'minecraft:fixed', biome: full(biomeNow()) });
@@ -764,13 +770,15 @@ worldPage({
     forget();
     const span = document.getElementById('span'), low = num(at(['noise', 'min_y'])) ?? 0;
     if (span) span.textContent = tr('ground.span', low, low + (num(at(['noise', 'height'])) ?? 0) - 1);
-    if (what === 'realm') { panel.sync(); if (presetIs) preset_.sync(); } else rulesOf.sync();
+    if (what === 'realm') { sources.tell(); panel.sync(); if (presetIs) preset_.sync(); } else rulesOf.sync();
     picker.show();
     ask();
     soon();
   },
   receive(m, now) {
     shell = around(now);
+    // The lists are drawn anew when it rests for a moment, and not with each step of what is dragged there.
+    if (sources.receive(m)) { clearTimeout(sourceLater); sourceLater = setTimeout(() => { if (typing() && document.hasFocus() && document.activeElement instanceof HTMLInputElement) late = true; else redraw(); }, 200); return; }
     if (m.type === 'settings') { invert3d(m.inverted3d); paces(m); stage.sight = Math.max(2, Math.min(32, Number(m.renderDistance) || 16)); }
     if (m.type === 'parts') { partsAt++; parts = m.parts.map((p: { path: Path; json: Val }) => ({ ...p, path: [...inside(), ...p.path] })); forget(); ask(); soon(); }
     if (m.type === 'itemLook') { preset_.looks(m as never); return; }

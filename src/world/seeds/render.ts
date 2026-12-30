@@ -11,6 +11,7 @@ import { layerOf } from '../tiles/build.ts';
 import { Sheets, type Picture, type Told } from '../tiles/sheet.ts';
 import { coordinate } from '../webview/coordinate.ts';
 import { icon } from '../webview/icons.ts';
+import { docked } from '../webview/dock.ts';
 import { tall } from '../webview/tall.ts';
 import { compareView } from './compare.ts';
 import { exactly, type RealAsking } from './exact.ts';
@@ -187,7 +188,8 @@ export function renderView(host: RenderHost) {
     }
     legend.replaceChildren(...parts);
     const w = host.world(), list = kinds();
-    sorts.hidden = !placed || !list.length;
+    sorts.hidden = dock.place.hidden = !placed || !list.length;
+    dock.look();
     if (!w || !placed) return;
     const by = JSON.stringify([list, [...hidden], [...far]]);
     if (sorts.dataset.by === by) return;
@@ -197,7 +199,8 @@ export function renderView(host: RenderHost) {
     sorts.replaceChildren(h('button', { type: 'button', class: 'secondary', onclick: () => change(() => { for (const id of list) if (any) hidden.add(id); else hidden.delete(id); }) }, any ? tr('seed.hideAll') : tr('seed.showAll')),
       ...list.map((id, i) => h('button', { type: 'button', class: `sort${far.has(id) ? ' far' : ''}`, role: 'checkbox', 'aria-checked': String(!hidden.has(id)), 'data-structure': id, title: far.has(id) ? `${id}\n${tr('seed.nearer')}` : id, onclick: () => change(() => { if (!hidden.delete(id)) hidden.add(id); }) }, ...signsOf(id, i), short(id))));
   }
-  const sorts = h('div', { class: 'structure-sorts' });
+  /** The kinds of structures; far down on a tall map they are where the tabs are. */
+  const sorts = h('div', { class: 'structure-sorts' }), dock = docked(box, sorts, () => document.querySelector<HTMLElement>('.er-tabs'));
   function showLayers() {
     askArt();
     const now = layerNow(), check = (name: string, is: boolean, tip: string, can: boolean, change: (v: boolean) => void) => { const c = h('input', { type: 'checkbox', checked: is && can, disabled: !can, 'aria-label': name, onchange: () => { change(c.checked); showLayers(); drawMap(); showLegend(); } }); return h('label', { class: 'round-check', title: tip }, c, name); };
@@ -234,7 +237,7 @@ export function renderView(host: RenderHost) {
     if (mode === 'map') { space.rest(); showLayers(); drawMap(); showTools(); showLegend(); } else { sheet.rest(); tip.hidden = true; space.show(); }
   }
   const stage = h('div', { class: 'noise-stage tall' }, canvas, over, tip), tallness = tall({ box, stage, usual: 1.5, keep, active: () => mode === 'map' });
-  box.append(layers, extra, sorts, stage, tallness.grip, legend, tools);
+  box.append(layers, extra, dock.place, stage, tallness.grip, legend, tools);
   new ResizeObserver(() => drawMap()).observe(canvas);
   tallness.watch();
   let hold: { x: number; y: number; at: [number, number]; far: boolean } | undefined;

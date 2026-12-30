@@ -24,6 +24,7 @@ import { Ground, type Lookup } from '../src/world/ground/ground.ts';
 import { always, countOf, make, move, refsOf, rowOf, ruleKey, RULES, CONDITIONS, textOf, unreached } from '../src/world/ground/rules.ts';
 import { plain, preset, presetOf, type Presets } from '../src/world/presets.ts';
 import { Climates, entryOf, jsonOf, listOf, PARAMETERS, placesOf, type Entry, type Reports } from '../src/world/realm/climate.ts';
+import { dragged, isId as isBiome, nameOf, namesOn, panned, roomFor, stepOf, zoomed } from '../src/world/source/core.ts';
 import { flatCode, layerAt, layersOf, moved, readFlatCode, settingsOf } from '../src/world/realm/flat.ts';
 import { dimensionsIn, inward, LISTS, nameKey, outward } from '../src/world/preset/part.ts';
 import { foldersOf, isId, LINKS } from '../src/erLinks.ts';
@@ -851,4 +852,33 @@ test('what the game does not take of a timeline is said, and which timelines a d
   assert.deepEqual(L.membersOf(tags, 'minecraft:in_nether'), ['minecraft:villager_schedule', 'a:b', 'a:c']);
   tags['minecraft:in_nether'][1].replace = true;
   assert.deepEqual(L.membersOf(tags, 'minecraft:in_nether'), ['a:b', 'a:c']);
+});
+
+test('Biome SourcER drags areas and their sides, and stays between the least and the greatest value', () => {
+  const ranges: Entry['ranges'] = [[-0.25, 0.25], [0, 0.5], [0, 0], [0, 0], [0, 0], [0, 0]], go = (x: -1 | 0 | 1, y: -1 | 0 | 1, by: [number, number]) => dragged(ranges, [0, 1], { x, y }, by).slice(0, 2);
+  assert.deepEqual(go(0, 0, [0.1, -0.1]), [[-0.15, 0.35], [-0.1, 0.4]]);
+  assert.deepEqual(go(0, 0, [9, 0]), [[1.5, 2], [0, 0.5]]);
+  assert.deepEqual(go(1, 0, [0.1, 0.3]), [[-0.25, 0.35], [0, 0.5]]);
+  // A side goes no farther than to the other one.
+  assert.deepEqual(go(-1, 1, [9, -9]), [[0.25, 0.25], [0, 0]]);
+  assert.deepEqual(dragged(ranges, [2, 0], { x: 0, y: 0 }, [0.2, 0]).slice(0, 3), [[-0.25, 0.25], [0, 0.5], [0.2, 0.2]]);
+});
+
+test('Biome SourcER zooms to the place below the mouse, and not beyond the values there are', () => {
+  const near = (a: unknown, b: number[]) => (a as number[][]).flat().forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${v} is not ${b[i]}`));
+  near(zoomed([[-1, 1], [-1, 1]], 2, [0.5, -1]), [-0.25, 0.75, -1, 0]);
+  near(zoomed([[-1, 1], [-1, 1]], 0.01, [0.5, 0]), [-2.2, 2.2, -2.2, 2.2]);
+  near(zoomed([[0, 0.05], [0, 0.05]], 9, [0.01, 0.02]), [0, 0.05, 0, 0.05]);
+  near(panned([[-1, 1], [0, 1]], [0.5, 9]), [-0.5, 1.5, 1.2, 2.2]);
+  assert.deepEqual([4.4, 2, 1, 0.3, 0.05].map(stepOf), [1, 0.5, 0.2, 0.05, 0.01]);
+});
+
+test('Biome SourcER puts one more biome where it can be seen, and names where there is room', () => {
+  const at = (biome: string, t: number, h: number): Entry => ({ biome, ranges: [[t, t], [h, h], [0, 0], [0, 0], [0, 0], [0, 0]], offset: 0 }), still = [0, 0, 0, 0, 0, 0];
+  assert.deepEqual(roomFor([], [0, 1], still), still);
+  const list = [at('minecraft:plains', 0, 0), at('minecraft:desert', 0.8, 0.8)], place = roomFor(list, [0, 1], still), one = { ...at('example:mine', 0, 0), ranges: place.map((v): [number, number] => [v, v]) };
+  assert.equal(new Climates([...list, one]).find(place), 2);
+  assert.deepEqual(namesOn([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 4, 3).map(({ kind, wide }) => [kind, wide]), [[0, 3], [1, 1]]);
+  assert.deepEqual(['minecraft:old_growth_pine_taiga', 'example:plains'].map(nameOf), ['Old Growth Pine Taiga', 'example:plains']);
+  assert.deepEqual(['plains', 'example:a/b', 'Example:a', 'a b', ''].map(isBiome), [true, true, false, false, false]);
 });

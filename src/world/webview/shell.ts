@@ -51,6 +51,8 @@ export interface Shell {
 export interface PageSpec {
   /** Of minecraft:resource[…] in the definitions. */
   resource: string | ((shell: Shell) => string);
+  /** The type of something the definitions have no file for; `of`: that of a file. */
+  root?(shell: Shell, value: Obj, of: Shell['rootOf']): Ref | undefined;
   /** What a new file starts as. */
   start(shell: Shell): Obj;
   /** What is edited of a file that is not an object, but something that `accepts` of its editor lets in. */
@@ -72,7 +74,14 @@ export interface PageSpec {
 }
 
 export function worldPage(spec: PageSpec) {
-  const vscode = acquireVsCodeApi(), send = (m: ToExtension | object) => vscode.postMessage(m), json = (v: unknown) => JSON.stringify(v ?? null);
+  const vscode = acquireVsCodeApi(), send = (m: ToExtension | object) => vscode.postMessage(m), texts = new Map<object, string>();
+  /** What is asked for again and again, such as whether anything is unsaved, is written out once: of a large file that takes its time. */
+  const json = (v: unknown): string => {
+    if (typeof v !== 'object' || v === null) return JSON.stringify(v ?? null);
+    let text = texts.get(v);
+    if (text === undefined) { text = JSON.stringify(v); if (text.length > 20_000) { if (texts.size > 3) texts.delete(texts.keys().next().value!); texts.set(v, text); } }
+    return text;
+  };
   let raw: RawData, file: FileState, engine: Engine | undefined, uri = '';
   let draft: Obj = {}, baseline: Obj = {}, conflict = false, saving = false, savedDraft = '', showIssues = false;
   let undoStack: Obj[] = [], redoStack: Obj[] = [], names: Record<string, string[]> = {};
@@ -94,6 +103,7 @@ export function worldPage(spec: PageSpec) {
     return { n: (all.find((x) => getEngine().data.active(x)) ?? all[0]).t, e: { frame: { value } } };
   };
 
+  const whole = (value: Obj): Ref => spec.root?.(shell, value, (resource, v) => rootFor(v, resource)) ?? rootFor(value);
   const shell: Shell = {
     get draft() { return draft; },
     get saved() { return baseline; },
@@ -103,7 +113,7 @@ export function worldPage(spec: PageSpec) {
     get file() { return file.file; },
     get within() { return !!file.within; },
     get part() { return file.root; },
-    root: () => rootFor(draft),
+    root: () => whole(draft),
     rootOf: (resource, value) => rootFor(value, resource),
     issues: [],
     change, send,
@@ -134,7 +144,7 @@ export function worldPage(spec: PageSpec) {
     const same = (a: Path, b: Path) => a.length === b.length && a.every((x, i) => String(x) === String(b[i])), under = (i: Issue) => i.path.length === at.length + 1 && same(i.path.slice(0, -1), at);
     let next = value;
     for (let pass = 0; pass < 3; pass++) {
-      const found = getEngine().validate(rootFor(next), next).filter((i) => (i.code === 'missing' && same(i.path, at)) || (['unknown', 'key', 'type'].includes(i.code) && under(i)));
+      const found = getEngine().validate(whole(next), next).filter((i) => (i.code === 'missing' && same(i.path, at)) || (['unknown', 'key', 'type'].includes(i.code) && under(i)));
       if (!found.length) break;
       for (const i of found) for (const op of (i.code === 'missing' ? i.fixes?.find((x) => x.preferred) ?? i.fixes?.[0] : i.code === 'type' ? i.fixes?.[0] : i.fixes?.at(-1))?.ops ?? []) next = set(next, op.path, op.value) as Obj;
     }
@@ -148,7 +158,9 @@ export function worldPage(spec: PageSpec) {
     showProblem(undefined);
     if (json(next) === json(draft)) return;
     const on = goesOn();
-    if (hold ? held.by !== hold || Date.now() - held.at > 800 : !on) undoStack.push(clone(draft) as Obj);
+    // One drag is one step, however long it rests in between.
+    // A large one is kept as it is and not copied: changes make new objects, so what stays is there only once.
+    if (hold ? held.by !== hold || (!hold.startsWith('drag ') && Date.now() - held.at > 800) : !on) undoStack.push(kept());
     held = { by: hold, at: Date.now() };
     if (undoStack.length > 200) undoStack.shift();
     redoStack = [];
@@ -156,6 +168,7 @@ export function worldPage(spec: PageSpec) {
     report();
     if (redraw) render(); else { check(); renderTop(); spec.follow?.(shell); }
   }
+  const kept = () => (json(draft).length > 200_000 ? draft : clone(draft) as Obj);
   function report() {
     const d = dirty();
     if (file.within) { send({ type: 'dirty', dirty: d, json: inner(draft) }); vscode.setState({ uri, base: file.text }); return; }
@@ -164,7 +177,7 @@ export function worldPage(spec: PageSpec) {
   }
   function travel(from: Obj[], to: Obj[]) {
     if (file.error || !from.length) return;
-    to.push(clone(draft) as Obj);
+    to.push(kept());
     draft = from.pop()!;
     held = { at: 0 };
     report();
@@ -204,11 +217,13 @@ export function worldPage(spec: PageSpec) {
   const problemBar = h('div', { class: 'banner error', role: 'alert', hidden: true });
   const banner = h('div', { class: 'banner', hidden: true });
   const body = h('main', { id: 'body' });
-  const output = h('pre', { class: 'output' });
-  document.getElementById('app')!.append(top, issuesBox, lostBar, problemBar, banner, body, h('details', { class: 'output-box' }, h('summary', {}, 'JSON'), output));
+  const output = h('pre', { class: 'output' }), outputBox = h('details', { class: 'output-box', ontoggle: () => showJson() }, h('summary', {}, 'JSON'), output);
+  /** Only while it is open: a large one takes longer than all else. */
+  const showJson = () => { output.textContent = outputBox.open ? JSON.stringify(inner(draft), null, 2) : ''; };
+  document.getElementById('app')!.append(top, issuesBox, lostBar, problemBar, banner, body, outputBox);
 
   function check() {
-    shell.issues = file.error ? [] : [...getEngine().validate(rootFor(draft), draft).filter((i) => i.severity !== 'info' && i.path[0] !== '$'), ...(spec.problems?.(shell) ?? [])]
+    shell.issues = file.error ? [] : [...getEngine().validate(whole(draft), draft).filter((i) => i.severity !== 'info' && i.path[0] !== '$'), ...(spec.problems?.(shell) ?? [])]
       .sort((a, b) => Number(b.severity === 'error') - Number(a.severity === 'error'));
   }
   function render() {
@@ -244,7 +259,7 @@ export function worldPage(spec: PageSpec) {
       h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length || lost, onclick: undo }, '↶'),
       h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length || lost, onclick: redo }, '↷'),
       h('button', { type: 'button', class: 'save-button', disabled: !savable(), title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
-    output.textContent = JSON.stringify(inner(draft), null, 2);
+    showJson();
     issuesBox.hidden = !showIssues || !issues.length;
     issuesBox.replaceChildren(h('ul', { class: 'issue-list' }, ...issues.slice(0, 30).map((i) => h('li', { class: 'sev-' + i.severity },
       h('button', { type: 'button', class: 'link', onclick: () => show(i.path) }, i.path.join('.') || '/'), ' ', i.message))));

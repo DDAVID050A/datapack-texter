@@ -45,9 +45,9 @@ body.vscode-light, body.vscode-high-contrast-light { --series-1: #257de0; --seri
 .share, .track { height: 5px; border-radius: 3px; background: var(--btn2); overflow: hidden; }
 .share { margin-top: 6px; }
 .share i, .track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--series-1); }
-.add-entry, .add-pool { width: 100%; margin-top: 6px; padding: 5px; border: 1px solid var(--border); border-radius: 5px; color: var(--fg); }
+.add-entry, .add-pool { width: 100%; margin-top: 6px; padding: 5px; border: 1px solid var(--btn-line); border-radius: 2px; background: var(--btn2); color: var(--btn2-fg); }
 .add-pool { padding: 9px; margin-top: 0; }
-.add-entry:hover, .add-pool:hover { background: var(--hover); }
+.add-entry:hover, .add-pool:hover { background: var(--btn2-hover); }
 .dragged { opacity: 0.45; }
 .drop-before { box-shadow: 0 -2px 0 var(--focus); }
 .drop-after { box-shadow: 0 2px 0 var(--focus); }

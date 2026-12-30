@@ -30,8 +30,8 @@
 .biome-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border: 1px solid var(--border); border-radius: 6px; background: rgb(128 128 128 / 0.07); }
 .biome-card hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--border); }
 .biome-card h2 { margin-bottom: 4px; }
-.add-wide { width: 100%; min-height: 34px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); }
-.add-wide:hover { background: var(--hover); color: var(--fg); }
+.add-wide { width: 100%; min-height: 34px; border: 1px solid var(--btn-line); border-radius: 2px; background: var(--btn2); color: var(--btn2-fg); }
+.add-wide:hover { background: var(--btn2-hover); }
 
 .palette { display: flex; height: 26px; margin-bottom: 4px; border-radius: 4px; overflow: hidden; }
 .palette span { flex: 1; }

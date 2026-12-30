@@ -10,7 +10,7 @@ import { VERSIONS } from './text/versions.ts';
  * items, each editor has an item of the installed game.
  */
 
-export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments' | 'predicates' | 'modifiers' | 'filters' | 'dialogs' | 'loots' | 'tags' | 'dimensionTypes' | 'noises' | 'densities' | 'noiseSettings' | 'dimensions' | 'biomes' | 'features' | 'carvers' | 'structures' | 'presets' | 'timelines' | 'seeds' | 'worldPredicates';
+export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments' | 'predicates' | 'modifiers' | 'filters' | 'dialogs' | 'loots' | 'tags' | 'dimensionTypes' | 'noises' | 'densities' | 'noiseSettings' | 'dimensions' | 'biomes' | 'features' | 'carvers' | 'structures' | 'presets' | 'timelines' | 'seeds' | 'worldPredicates' | 'biomeSources';
 type Icon = vscode.Uri | { light: vscode.Uri; dark: vscode.Uri } | undefined;
 
 /** Textures of the game for each editor: a book and quill, a diamond pickaxe, redstone dust, a crafting table, a grass block, an enchanted book, a comparator, a smithing table, a hopper, an oak sign, a barrel, a name tag, an eye of ender, a note block. */
@@ -36,6 +36,7 @@ const ITEMS: Record<EditorKind, string> = {
   noiseSettings: 'assets/minecraft/textures/block/podzol_side.png',
   dimensions: 'assets/minecraft/textures/block/nether_portal.png',
   biomes: 'assets/minecraft/textures/block/oak_sapling.png',
+  biomeSources: 'assets/minecraft/textures/block/grass_block_side.png',
   features: 'assets/minecraft/textures/block/redstone_ore.png',
   carvers: 'assets/minecraft/textures/block/pointed_dripstone_down_tip.png',
   structures: 'assets/minecraft/textures/block/structure_block.png',

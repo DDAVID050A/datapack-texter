@@ -21,6 +21,7 @@ import { presets } from './preset/editor.ts';
 import { timelines } from './timeline/editor.ts';
 import { structureAt, structures } from './structure/editor.ts';
 import { worldPredicates } from './predicate.ts';
+import { biomeSources } from './source/editor.ts';
 import { DRAWING, drawing } from './settings.ts';
 
 export interface WorldEditor {
@@ -47,7 +48,7 @@ export interface WorldEditor {
   receive?: FormEditorSpec['receive'];
   closed?: FormEditorSpec['closed'];
 }
-const EDITORS: WorldEditor[] = [dimensionTypes, noises, densities, noiseSettings, dimensions, biomes, features, carvers, structures, presets, timelines, worldPredicates];
+const EDITORS: WorldEditor[] = [dimensionTypes, noises, densities, noiseSettings, dimensions, biomes, features, carvers, structures, presets, timelines, worldPredicates, biomeSources];
 
 /** namespace:path of a file in a folder of a data pack; undefined for another file. */
 export function idIn(folder: string, file: string): string | undefined {

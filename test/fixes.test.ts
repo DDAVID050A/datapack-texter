@@ -80,3 +80,13 @@ test('a deleted file does not come back in the names of the datapack', async () 
   assert.ok(!(await index.facts()).functions.includes('n:old'), 'not found');
   index.dispose();
 });
+
+test('a long file is written in one go: only what differs, and as fast as a short one', () => {
+  const pad = 'p'.repeat(61_000), old = `{\n    // first\n    "a": [\n        1, // one\n        2, // two\n        3\n    ],\n    "pad": "${pad}", /* p */\n    "z": 1,\n}\n`;
+  assert.equal(editJson(old, { a: [1, 2, 5, 6], pad, y: { q: [1] } }, 4, '\n')!.replace(pad, ''), '{\n    // first\n    "a": [\n        1, // one\n        2, // two\n        5,\n        6\n    ],\n    "pad": "",\n    "y": {\n        "q": [\n            1\n        ]\n    },\n}\n');
+  const list = Array.from({ length: 7000 }, (_, i) => ({ biome: `example:b${i % 60}`, parameters: { temperature: [i / 7000, 1], offset: 0 } })), text = JSON.stringify({ list }, null, 4), read = (json: unknown) => JSON.parse(editJson(text, json, 4, '\n')!);
+  const start = Date.now();
+  // One gone, one more, one at the beginning, each with another name, none.
+  for (const next of [list.slice(1), [...list, list[0]], [list[5], ...list], list.map((x) => ({ ...x, biome: 'a:b' })), []]) assert.deepEqual(read({ list: next, more: 1 }), { list: next, more: 1 });
+  assert.ok(Date.now() - start < 8000, `${Date.now() - start} ms`);
+});

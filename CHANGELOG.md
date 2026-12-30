@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0
+
+- Biome SourcER, the editor of biome sources: **Edit in Biome SourcER** in DimensionER and PresetER opens a tab with all biomes, a large map of their climates, which is zoomed with the wheel and whose areas are dragged and resized, and the exact values. Biomes of the game and of data packs can be added. What is changed there is seen in DimensionER at once, and is saved with the file. The form for the values of an entry in DimensionER is now there.
+- In DimensionER each biome in the list of a Multi Noise source has a button to BiomER.
+- Saving a large file, such as a dimension with the whole biome list of the game, takes less than a second and no longer stops the extension for minutes. The previews of such a dimension are faster too.
+- All buttons have the look of the standard buttons of VS Code, also in themes whose buttons have no color of their own.
+- On the 2D map of World RenderER, the buttons of the structures take the place of the tabs when one scrolls down.
+
 ## 2.0.1
 
 - **Edit in DialogER** in the event dialog of TextER looks like the other buttons.

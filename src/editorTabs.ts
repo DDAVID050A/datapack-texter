@@ -10,6 +10,8 @@ import { type Editor, EDITORS } from './usage/core.ts';
 export function editorKind(tab: vscode.Tab): Editor | undefined {
   // VS Code puts a prefix of its own before the type.
   const input = tab.input;
+  // Biome SourcER is a part of DimensionER.
+  if (input instanceof vscode.TabInputWebview && input.viewType.endsWith('datapackTexter.biomeSources')) return 'dimensions';
   return input instanceof vscode.TabInputWebview ? EDITORS.find(e => input.viewType.endsWith('datapackTexter.' + e)) : undefined;
 }
 export const isEditorTab = (tab: vscode.Tab) => editorKind(tab) !== undefined;

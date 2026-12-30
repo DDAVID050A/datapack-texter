@@ -202,7 +202,18 @@ export function fieldsOf(hooks: Hooks) {
   }
   /** The values that a type needs and that are not there. */
   function fill(path: Path, ref: Ref) { const v = at(path), s = structOf(ref, v); if (!s || !isObj(v)) return; let next: Obj = v; for (const f of s.fields) if (!f.optional && !(f.key in next)) next = { ...next, [f.key]: FIRST[f.key] !== undefined ? clone(FIRST[f.key]) : engine().generate(f.type) }; if (!same(next, v)) put(path, next, false, 'new'); }
-  const refAt = (path: Path): Ref | undefined => engine().at(shell().root(), shell().draft, path);
+  /** The types of places, by their paths: each is found from the one it is in, as finding the kind of a long list anew for each of its entries takes long. */
+  let types: { of: Obj; by: unknown; names: unknown; is: Map<string, Ref | undefined> } | undefined;
+  const refAt = (path: Path): Ref | undefined => {
+    const draft = shell().draft, by = engine(), names = by.data.workspace;
+    if (types?.of !== draft || types.by !== by || types.names !== names) types = { of: draft, by, names, is: new Map() };
+    if (!path.length) return shell().root();
+    const id = key(path);
+    if (types.is.has(id)) return types.is.get(id);
+    const to = path.slice(0, -1), within = refAt(to), ref = within && by.child(within, get(draft, to), path.at(-1)!);
+    types.is.set(id, ref);
+    return ref;
+  };
   const stateRef = (path: Path): Ref | undefined => refAt(path);
 
   // ---- conditions ------------------------------------------------------------------------------------------

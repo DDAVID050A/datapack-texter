@@ -78,7 +78,9 @@
 .layer-bar button:disabled { opacity: 0.4; }
 .noise-tools .density-field, .noise-tools .density-field .combo, .noise-tools .density-field input { width: 320px; }
 .structure-sorts { display: flex; flex-wrap: wrap; gap: 5px; max-height: 92px; overflow: auto; }
-.structure-sorts[hidden] { display: none; }
+.structure-sorts[hidden], .dock-place[hidden] { display: none; }
+.dock { position: fixed; z-index: 5; left: 0; right: 0; box-sizing: border-box; display: flex; align-items: center; padding-top: 5px; padding-bottom: 5px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.dock[hidden] { display: none; }
 .structure-sorts .sort { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border: 1px solid var(--border); border-radius: 12px; }
 .structure-sorts .sort[aria-checked='false'] { opacity: 0.42; text-decoration: line-through; }
 .structure-sorts .sign { width: 20px; height: 20px; margin: -1px 0; }

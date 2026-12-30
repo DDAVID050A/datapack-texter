@@ -8,7 +8,7 @@ export class Parts {
   /** `base`: where the file begins in the draft. `redraw`: whether the page is drawn anew when a part was changed in its tab. */
   constructor(private readonly shell: () => Shell, private readonly base: () => Path = () => [], private readonly redraw = false) {}
   private at(path: Path) { return get(this.shell().draft, path) as Val | undefined; }
-  open(path: Path, name: string, editor: 'noises' | 'worldPredicates' | 'features', root?: 'block' | 'rule' | 'feature' | 'placed') {
+  open(path: Path, name: string, editor: 'noises' | 'worldPredicates' | 'features' | 'biomeSources', root?: 'block' | 'rule' | 'feature' | 'placed' | 'biomeSource') {
     const there = this.tabs.find((t) => JSON.stringify(t.path) === JSON.stringify(path)), json = this.at(path);
     if (there) { this.shell().send({ type: 'showPart', id: there.id }); return; }
     if (json === undefined) return;

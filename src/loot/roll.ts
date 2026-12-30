@@ -243,7 +243,7 @@ export function chances(pool: Val, path: Path, w: World): Map<string, number> {
       return passed[at++];
     } });
     const total = all.reduce((sum, c) => sum + c.weight, 0);
-    for (const c of all) out.set(JSON.stringify(c.path), (out.get(JSON.stringify(c.path)) ?? 0) + (odds * c.weight) / total);
+    for (const c of all) { const key = JSON.stringify(c.path); out.set(key, (out.get(key) ?? 0) + (odds * c.weight) / total); }
   }
   return out;
 }

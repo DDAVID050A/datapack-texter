@@ -61,6 +61,8 @@ const builds = [
   { ...common, entryPoints: ['src/world/timeline/page.css'], outfile: 'dist/timeline.css' },
   { ...common, entryPoints: ['src/world/structure/page.ts'], outfile: 'dist/structure.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/world/seeds/page.ts'], outfile: 'dist/seeds.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/world/source/page.ts'], outfile: 'dist/biomeSource.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/world/source/page.css'], outfile: 'dist/biomeSource.css' },
   { ...common, entryPoints: ['src/world/biome/page.css'], outfile: 'dist/biome.css' },
   { ...common, entryPoints: ['src/world/feature/page.css'], outfile: 'dist/feature.css' },
   { ...common, entryPoints: ['src/world/structure/page.css'], outfile: 'dist/structure.css' },

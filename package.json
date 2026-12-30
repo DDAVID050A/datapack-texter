@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -85,6 +85,7 @@
     "onWebviewPanel:datapackTexter.timelines",
     "onWebviewPanel:datapackTexter.seeds",
     "onWebviewPanel:datapackTexter.worldPredicates",
+    "onWebviewPanel:datapackTexter.biomeSources",
     "onWebviewPanel:datapackTexter.filters",
     "workspaceContains:**/pack.mcmeta"
   ],
@@ -1498,6 +1499,19 @@
           "default": true,
           "description": "%cfg.biomes.codeLens%",
           "scope": "resource"
+        },
+        "datapackTexter.biomeSources.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.biomeSources.window%",
+            "%cfg.biomeSources.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.biomeSources.openIn%"
         },
         "datapackTexter.worldPredicates.openIn": {
           "type": "string",

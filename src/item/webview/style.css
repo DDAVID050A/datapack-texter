@@ -12,6 +12,9 @@
 	--btn-fg: var(--vscode-button-foreground, #ffffff);
 	--btn2: var(--vscode-button-secondaryBackground, #3a3a3a);
 	--btn2-fg: var(--vscode-button-secondaryForeground, #cccccc);
+	--btn2-hover: var(--vscode-button-secondaryHoverBackground, #4a4a4a);
+	/* Some themes have buttons without a color of their own: without a line they look like text. */
+	--btn-line: var(--vscode-button-border, var(--vscode-contrastBorder, #5a5a5a));
 	--hover: var(--vscode-list-hoverBackground, #2a2d2e);
 	--error: var(--vscode-errorForeground, #f85149);
 	--warning: var(--vscode-editorWarning-foreground, #cca700);
@@ -51,15 +54,16 @@ input[type='color'] { width: 30px; height: 26px; padding: 1px; border: 1px solid
 textarea { width: 100%; resize: vertical; font-family: var(--mono); }
 button { cursor: pointer; border: 1px solid transparent; border-radius: 2px; background: none; padding: 3px 8px; }
 button.primary { background: var(--btn); color: var(--btn-fg); }
-button.secondary { background: var(--btn2); color: var(--btn2-fg); }
+button.secondary, button.add { border-color: var(--btn-line); background: var(--btn2); color: var(--btn2-fg); }
+button.secondary:hover:not(:disabled), button.add:hover:not(:disabled) { background: var(--btn2-hover); }
 button.small { padding: 1px 8px; font-size: 0.92em; }
 button.link { color: var(--link); padding: 3px 4px; text-align: left; overflow-wrap: anywhere; }
 button.icon { padding: 0 6px; min-width: 22px; line-height: 20px; color: var(--muted); }
 button.icon:hover, button.tool:hover { background: var(--hover); color: var(--fg); }
 button.danger:hover { color: var(--error); }
 button.tool { color: var(--muted); padding: 1px 6px; font-size: 0.92em; white-space: nowrap; }
-button.add { color: var(--link); padding: 2px 4px; }
-button.add:hover, button.link:hover { text-decoration: underline; }
+button.add { padding: 2px 8px; }
+button.link:hover { text-decoration: underline; }
 
 .combo { position: relative; flex: 1; min-width: 120px; }
 .combo input { width: 100%; }
@@ -212,7 +216,7 @@ body.vscode-light .look-name { text-shadow: none; filter: brightness(.75); }
 .card.collapsed .card-foot { padding-top: 0; }
 
 /* Edit in TextER: a button as those of the advancement editor, lighter under the mouse. */
-button.textER { height: 26px; padding: 0 10px; border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, #5a5a5a)); border-radius: 2px; white-space: nowrap;
+button.textER { height: 26px; padding: 0 10px; border: 1px solid var(--btn-line); border-radius: 2px; white-space: nowrap;
 	color: var(--vscode-button-secondaryForeground, #cccccc); background: var(--vscode-button-secondaryBackground, #3a3a3a); }
 .tag-field { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
 .tag-field > .combo { min-width: 180px; }

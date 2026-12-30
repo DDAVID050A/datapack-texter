@@ -87,7 +87,7 @@ export function openEventDialog(request: EventRequest) {
       const line = el('label', {}, heading, input);
       if (field.label !== 'dialog') return line;
       // One that is written out here has no file.
-      const open = el('button', { type: 'button', className: 'to-editor', onclick: () => { const id = input.value.trim(); vscode.postMessage({ type: 'editDialog', id: id.includes(':') ? id : 'minecraft:' + id }); } }, S.editInDialogER), seen = () => { open.hidden = !isId(input.value.trim()); };
+      const open = el('button', { type: 'button', className: 'secondary to-editor', onclick: () => { const id = input.value.trim(); vscode.postMessage({ type: 'editDialog', id: id.includes(':') ? id : 'minecraft:' + id }); } }, S.editInDialogER), seen = () => { open.hidden = !isId(input.value.trim()); };
       input.addEventListener('input', seen);
       seen();
       return el('div', { className: 'field' }, line, open);

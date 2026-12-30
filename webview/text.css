@@ -244,6 +244,7 @@ dialog .primary { color: var(--vscode-button-foreground); background: var(--vsco
 dialog .primary:hover { background: var(--vscode-button-hoverBackground); }
 dialog .secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
 dialog .secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+dialog .to-editor { align-self: start; justify-self: start; height: 28px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; }
 dialog .remove { margin-right: auto; }
 
 /* Turns the pages of a written book. */

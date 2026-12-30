@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- **Edit in DialogER** in the event dialog of TextER looks like the other buttons.
+
 ## 2.0.0
 
 - WorldER, the editors of world generation, begins with Dimension TypER: **Edit Dimension Type** above a file in a `dimension_type` folder shows its values in tabs beside a picture of the dimension, with the dimensions of the game as presets and all environment attributes.

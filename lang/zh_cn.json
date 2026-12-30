@@ -1367,6 +1367,7 @@
   "seed.near": "候选种子",
   "seed.nearNone": "没有符合这么多条件的种子",
   "seed.nearMost": "仅显示最符合的 {0} 个",
+  "seed.nearFew": "符合结构的候选较多，因此只查找最多有 {0} 个条件不符的种子",
   "seed.nearShare": "{0}% 以上（{1} / {2}）",
   "seed.nearTip": "未完全符合条件的种子也会保留。选择至少符合百分之几才显示",
   "seed.nearNot": "不符合的条件：",

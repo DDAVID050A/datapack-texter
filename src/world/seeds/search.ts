@@ -200,8 +200,8 @@ export class Search {
       return this.upper(is, at, gates) ? { seed: String(is), at } : undefined;
     };
   }
-  /** The same, but it is told which of the filters fit, a bit for each, and none is left out; `at` is where they do. */
-  nearly(low: bigint): ((high: bigint, at?: Found['at']) => number) | undefined {
+  /** The same, but it is told which of the filters fit, a bit for each, and none is left out; `at` is where they do. With `misses` it is 0 as soon as more than so many do not fit, which takes a small part of the time. */
+  nearly(low: bigint, misses?: number): ((high: bigint, at?: Found['at']) => number) | undefined {
     const base: Found['at'] = this.filters.map(() => null), own = low & LOW;
     if (this.filters.length > 32 || !this.lower(signed(own), base)) return undefined;
     type Of = { seed: bigint; biomes: Biomes; growth?: Growth };
@@ -213,13 +213,27 @@ export class Search {
       }),
       ...this.biomes.map((b) => { const gates = b.at.length === 1 && b.f.y === undefined ? this.gateAt(this.boxesOf(b.ids), b.f.x * 16 + 8, b.f.z * 16 + 8) : []; return { n: b.n, not: b.f.not, is: (o: Of): [number, number] | undefined => { if (!this.open(gates, o.seed)) return undefined; const q = b.at.find(([i, k]) => b.ids.has(o.biomes.at(b.f.x + i, b.f.z + k, b.f.y))); return q && [(b.f.x + q[0]) * 16, (b.f.z + q[1]) * 16]; } }; }),
     ], rest = this.filters.reduce((m, _, n) => (parts.some((p) => p.n === n) ? m : m | (1 << n)), 0) >>> 0;
+    let first: typeof parts | undefined;
     return (high, at) => {
       const seed = signed(own | ((high & 0xffffn) << 48n)), o: Of = { seed, biomes: new Biomes(this.w, this.climates, String(seed)) };
-      let mask = rest;
+      let mask = rest, left = misses ?? 0;
+      if (misses !== undefined) { first ??= this.quickly(parts, (i) => { const other = signed(own | (BigInt(i * 1601) << 48n)); return { seed: other, biomes: new Biomes(this.w, this.climates, String(other)) }; }); for (const p of first) if (!!p.is(o) !== !!p.not) mask |= 1 << p.n; else if (--left < 0) return 0; return mask >>> 0; }
       if (at) at.splice(0, at.length, ...base);
       for (const p of parts) { const q = p.is(o); if (at) at[p.n] = q ?? null; if (!!q !== !!p.not) mask |= 1 << p.n; }
       return mask >>> 0;
     };
+  }
+  private readonly pace = new Map<number, number>();
+  /** First what soon tells that a seed is none: by how long each of them takes, and how many of some seeds it leaves out. */
+  private quickly<O, P extends { n: number; not?: boolean; is(o: O): unknown }>(parts: readonly P[], of: (i: number) => O): P[] {
+    for (const p of parts) {
+      if (this.pace.has(p.n)) continue;
+      let out = 0, from = 0;
+      // The first ones take longer, until the browser knows the code.
+      for (let i = 0; i < 60; i++) { if (i === 30) { from = performance.now(); out = 0; } if (!!p.is(of(i)) === !!p.not) out++; }
+      this.pace.set(p.n, (performance.now() - from) / (out + 0.5));
+    }
+    return [...parts].sort((a, b) => this.pace.get(a.n)! - this.pace.get(b.n)!);
   }
   /** One with the same lower bits as a seed that does not fit, and so with the same places of structures: a search goes on after the first of these. */
   other(seed: bigint): Found | undefined {

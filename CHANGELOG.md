@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.2
+
+- Seed ReversER lists candidate seeds also when many places fit the structures (more than 15 Structure Seeds): those that miss one or two of the conditions, with which ones.
+
 ## 2.1.1
 
 - On macOS the delete key removes what is chosen, texts name Cmd in place of Ctrl, and Cmd and the wheel zoom the timeline of TimelinER.

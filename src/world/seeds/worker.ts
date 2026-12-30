@@ -1,12 +1,13 @@
 /** Looks through seeds beside the page, on a processor of its own, until it is told to stop. */
 import { Cracker, randomSeed, randomSeeds, type Plan } from './crack.ts';
+import { countOf } from './nearly.ts';
 import { tellShot, type ShotAsk, type ShotTold } from './shot.ts';
 import { Finder, type Asked as Asked_ } from './turns.ts';
 import { biomeShare, Search, type Filter, type Found, type SeedWorld } from './search.ts';
 
 interface Asked { run: number; world: SeedWorld; filters: Filter[]; part: number; /** Only seeds that the game makes itself. */ random?: boolean }
 /** `check`: only these seeds, those that were found before. `crack`: by the lower bits; those that fit are told, or looked at here when there are `many`. `lift`: all seeds with such lower bits, each processor its share. `near`: which of what is asked each of all seeds with such lower bits has. */
-type Ask = (Asked & { type: 'check'; seeds: string[] }) | (Asked & { type: 'start'; from: string; step: number; /** Those that were looked at by themselves. */ skip: string[] }) | (Asked & { type: 'crack'; plan: Plan; parts: number; many: boolean; /** Whether it is told what those have that do not fit. */ keep?: boolean }) | (Asked & { type: 'odds' }) | { type: 'lift'; run: number; low: string } | (Asked & { type: 'near'; lows: string[]; parts: number }) | { type: 'stop' } | { type: 'shot'; run: number; ask: ShotAsk } | { type: 'places'; run: number; asked: Asked_; part: number; parts: number } | { type: 'biome'; key: string; world: SeedWorld; filter: Filter };
+type Ask = (Asked & { type: 'check'; seeds: string[] }) | (Asked & { type: 'start'; from: string; step: number; /** Those that were looked at by themselves. */ skip: string[] }) | (Asked & { type: 'crack'; plan: Plan; parts: number; many: boolean; /** Whether it is told what those have that do not fit. */ keep?: boolean }) | (Asked & { type: 'odds' }) | { type: 'lift'; run: number; low: string } | (Asked & { type: 'near'; lows: string[]; parts: number; /** Only those are told that have all but so many, at first one, then two and so on. */ misses?: number }) | { type: 'stop' } | { type: 'shot'; run: number; ask: ShotAsk } | { type: 'places'; run: number; asked: Asked_; part: number; parts: number } | { type: 'biome'; key: string; world: SeedWorld; filter: Filter };
 let run = 0, lift: ((low: string) => void) | undefined;
 const post = (m: unknown) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
 self.onmessage = ({ data: m }: MessageEvent<Ask>) => {
@@ -44,6 +45,18 @@ self.onmessage = ({ data: m }: MessageEvent<Ask>) => {
     const skip = m.skip.length ? new Set(m.skip.map(BigInt)) : undefined;
     let at = BigInt(m.from);
     again(() => { const r = search.run(at, m.step, 120, skip, m.random ? randomSeed : undefined); at = r.next; post({ run: m.run, part: m.part, next: String(at), checked: r.checked, tests: testsOf(search), found: r.found }); return true; });
+  } else if (m.type === 'near' && m.misses) {
+    let n = 0, k = m.part, misses = 1, is: ReturnType<Search['nearly']>;
+    const all = m.filters.length;
+    again(() => {
+      const until = performance.now() + 120, some: [string, number][] = [], low = BigInt(m.lows[n]);
+      let looked = 0;
+      is ??= search.nearly(low, misses);
+      for (; is && k < 65536 && performance.now() < until; k += m.parts) { const mask = is(BigInt(k)); looked++; if (mask && countOf(mask) === all - misses) some.push([String(BigInt.asIntN(64, low | (BigInt(k) << 48n))), mask]); }
+      if (!is || k >= 65536) { k = m.part; is = undefined; if (++n >= m.lows.length) { n = 0; misses++; } }
+      post({ run: m.run, some, looked, nearDone: misses > m.misses! });
+      return misses <= m.misses!;
+    });
   } else if (m.type === 'near') {
     let n = 0, k = m.part, is: ReturnType<Search['nearly']>;
     again(() => {

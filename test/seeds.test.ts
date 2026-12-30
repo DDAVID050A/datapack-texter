@@ -306,6 +306,8 @@ test('what seeds have that do not have all is kept, and those with a share of it
     assert.ok(store.many(need) === due && best.length === due && store.best(need, 7).length === Math.min(7, due));
     best.forEach((f, i) => { assert.equal(masks[Number(BigInt.asUintN(64, BigInt(f.seed)) >> 48n)], f.mask); if (i) assert.ok(countOf(best[i - 1].mask) >= countOf(f.mask)); });
   }
+  // Those that miss more are left out early, and are none by mistake.
+  for (const misses of [1, 2]) { const few = s.nearly(low, misses)!; masks.slice(0, 4000).forEach((m, k) => assert.equal(few(BigInt(k)), 4 - countOf(m) <= misses ? m : 0)); }
   assert.deepEqual([needOf(50, 8), needOf(50, 7), needOf(100, 8), needOf(75, 4), needOf(10, 3)], [4, 4, 8, 3, 1]);
 });
 

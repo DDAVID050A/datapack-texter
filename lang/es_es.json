@@ -1367,6 +1367,7 @@
   "seed.near": "Semillas candidatas",
   "seed.nearNone": "Ninguna semilla cumple tantas condiciones",
   "seed.nearMost": "Se muestran las {0} que más cumplen",
+  "seed.nearFew": "Hay muchos candidatos que cumplen las estructuras, así que solo se buscan semillas que fallan hasta {0} condiciones",
   "seed.nearShare": "{0} % o más ({1} / {2})",
   "seed.nearTip": "También se guardan las semillas que no cumplen todo. Elige qué parte debe cumplirse",
   "seed.nearNot": "No se cumple:",

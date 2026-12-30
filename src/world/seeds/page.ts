@@ -88,14 +88,21 @@ function hands(): Worker[] {
   workers = Array.from({ length: many }, () => { const w = hand(); w.onmessage = ({ data }) => take(data); w.onerror = (e) => { trouble = e.message; stop(); }; return w; });
   return workers;
 }
-function take(m: { run: number; part?: number; next?: string; checked?: number; tried?: string[]; done?: boolean; found?: Found[]; others?: Found[]; cracked?: number; took?: [number, number]; seen?: number; lows?: string[]; lifted?: number; ends?: boolean; tests?: number; odds?: number; near?: { low: string; from: number; step: number; masks: Uint32Array }; some?: [string, number][]; nearDone?: boolean; error?: string }) {
+function take(m: { run: number; part?: number; next?: string; checked?: number; tried?: string[]; done?: boolean; found?: Found[]; others?: Found[]; cracked?: number; took?: [number, number]; seen?: number; lows?: string[]; lifted?: number; ends?: boolean; tests?: number; odds?: number; near?: { low: string; from: number; step: number; masks: Uint32Array }; some?: [string, number][]; looked?: number; nearDone?: boolean; error?: string }) {
   if (m.run !== run || !running) return;
   if (m.error) { trouble = m.error; stop(); return; }
   if (m.odds !== undefined) { odds = m.odds; return; }
   if (m.some?.length) { store ??= new Nearly(state.rows.length); for (const [seed, mask] of m.some) store.add(seed, mask); }
+  if (m.looked !== undefined && nearing) {
+    nearing.looked += m.looked;
+    if (m.nearDone && !--nearing.left) nearOver();
+    soonTell();
+    return;
+  }
   if (m.near) {
     (store ??= new Nearly(state.rows.length)).put(m.near.low, m.near.from, m.near.step, m.near.masks);
-    if (m.nearDone && !--nearing!.left) { stop(); drawNear(); if (first && nearly.length) { first = false; choose(nearly[0].seed); } }
+    nearing!.looked = store.seen;
+    if (m.nearDone && !--nearing!.left) nearOver();
     soonTell();
     return;
   }
@@ -114,6 +121,8 @@ function take(m: { run: number; part?: number; next?: string; checked?: number; 
   else if (m.done && !--earlier.left) search();
   soonTell();
 }
+/** All were looked at that do not have everything: the best of them is shown when there is no other. */
+function nearOver() { stop(); drawNear(); if (first && nearly.length) { first = false; choose(nearly[0].seed); } }
 function start() {
   if (!world || !state.rows.length || state.rows.some(problemOf)) return;
   const all = hands(), filters = filtersOf();
@@ -141,8 +150,9 @@ function search() {
 }
 const wasm = (() => { try { return new WebAssembly.Module(new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0])) instanceof WebAssembly.Module; } catch { return false; } })();
 /** With more of the lower bits left than this, not all seeds of each are looked at. */
-const MANY = 2000, /** Up to a million seeds, which are so many of the lower bits, it is kept what each has; of more, those that do not fit are thrown away. */ NEAR = Math.floor(1e6 / 65536);
-let nearing: { all: number; left: number } | undefined;
+const MANY = 2000, /** Up to a million seeds, which are so many of the lower bits, it is kept what each has; of more, only those that have nearly all. */ NEAR = Math.floor(1e6 / 65536), MISSES = 2;
+/** `misses`: there are too many to keep what each has, so only those are looked for that have all but so many. */
+let nearing: { all: number; left: number; looked: number; misses?: number } | undefined;
 let cracking: { plan: Plan; done: number; /** So many of the lower bits were looked at when there are many. */ seen: number; ends: number; lows: Set<string>; lifts: number; began: number } | undefined, whole = false;
 /** How far the computing is: each of the lower bits that fit goes to all processors, which look at its seeds; at the end there are no others. */
 function followed(done: number, lows: string[], lifted: number, ends: boolean) {
@@ -153,9 +163,11 @@ function followed(done: number, lows: string[], lifted: number, ends: boolean) {
   if (c.ends >= workers.length && !c.lifts) {
     whole = true;
     // What was left out by a condition or two may be right all the same: so it is kept of all of them what they have.
-    if (!c.lows.size || c.lows.size > NEAR || state.rows.length < 2 || state.rows.length > 32 || state.random) { stop(); return; }
-    nearing = { all: c.lows.size * 65536, left: workers.length };
-    workers.forEach((w, i) => w.postMessage({ type: 'near', run, world, filters: filtersOf(), lows: [...c.lows], part: i, parts: workers.length }));
+    if (!c.lows.size || c.lows.size > MANY * 2 || state.rows.length < 2 || state.rows.length > 32 || state.random) { stop(); return; }
+    const misses = c.lows.size > NEAR ? Math.min(MISSES, state.rows.length - 1) : undefined;
+    if (misses) store ??= new Nearly(state.rows.length);
+    nearing = { all: c.lows.size * 65536 * (misses ?? 1), left: workers.length, looked: 0, misses };
+    workers.forEach((w, i) => w.postMessage({ type: 'near', run, world, filters: filtersOf(), lows: [...c.lows], part: i, parts: workers.length, misses }));
   }
 }
 function stop() { if (running) { try { localStorage.setItem('seeds.pace', JSON.stringify(pace)); } catch { /* Only for now then. */ } lasted = performance.now() - began; const now = found.map((f) => f.seed), is = new Set(now); state.pool = [...now, ...state.pool.filter((s) => !is.has(s))].slice(0, POOL); save(); } running = false; for (const w of [...workers, ...(teller ? [teller] : [])]) w.postMessage({ type: 'stop' }); tell(); }
@@ -343,7 +355,7 @@ const convert = converter();
 let nearBy: Search | undefined, nearAt = '';
 /** Which of the others are shown: those that have the share of the conditions that is chosen. */
 function drawNear() {
-  const all = state.rows.length, need = needOf(state.least ?? 50, all), at = `${need} ${store?.seen ?? 0} ${run}`;
+  const all = state.rows.length, need = needOf(state.least ?? 50, all), at = `${need} ${store?.seen ?? 0} ${running} ${run}`;
   if (nearAt === at) return;
   if (!nearAt.endsWith(` ${run}`)) { placed.clear(); nearBy = undefined; }
   nearAt = at;
@@ -351,7 +363,7 @@ function drawNear() {
   const many = store?.many(need) ?? 0;
   nearCount.textContent = `${tr('seed.near')} ${many.toLocaleString('en-US')}`;
   nearShare.textContent = tr('seed.nearShare', state.least ?? 50, need, all);
-  nearHint.textContent = !many ? tr('seed.nearNone') : many > CLOSE ? tr('seed.nearMost', CLOSE) : '';
+  nearHint.textContent = [nearing?.misses ? tr('seed.nearFew', nearing.misses) : '', !many ? (running ? '' : tr('seed.nearNone')) : many > CLOSE ? tr('seed.nearMost', CLOSE) : ''].filter(Boolean).join('. ');
 }
 function resultRow(f: Found & Partial<Near>, again: boolean): HTMLElement {
   const ok = f.mask === undefined ? undefined : state.rows.map((_, i) => !!((f.mask! >>> i) & 1)), off = ok ? state.rows.flatMap((r, i) => (ok[i] ? [] : [`${i + 1}. ${namesNow()[r.kind]} ${r.kind === 'biome' ? r.ids.map(short).join(', ') : short(r.id)}`.trim()])) : [];
@@ -365,7 +377,7 @@ function tell() {
   go.textContent = running ? tr('seed.stop') : tr('seed.start');
   go.classList.toggle('running', running);
   go.disabled = !running && (!world || !state.rows.length || state.rows.some((r) => !!problemOf(r)));
-  progress.textContent = trouble || ([earlier.of && (running || checked || earlier.fit.size) ? tr('seed.earlier', earlier.of, earlier.fit.size) : '', crackText(), nearing && running ? tr('seed.nearing', Math.floor(((store?.seen ?? 0) / nearing.all) * 100)) : ''].filter(Boolean).join(' · '));
+  progress.textContent = trouble || ([earlier.of && (running || checked || earlier.fit.size) ? tr('seed.earlier', earlier.of, earlier.fit.size) : '', crackText(), nearing && running ? tr('seed.nearing', Math.floor((nearing.looked / nearing.all) * 100)) : ''].filter(Boolean).join(' · '));
   progress.classList.toggle('warn', !!trouble);
   // Each seed keeps its row, and new ones are put below: a button that is made anew while it is pressed is never clicked.
   const rowsOf = (all: Found[]) => all.map((f) => { const again = earlier.fit.has(f.seed), key = JSON.stringify([f, again]), row = listed.get(key) ?? resultRow(f, again); row.classList.toggle('chosen', f.seed === shown); return [key, row] as const; }), now = rowsOf(found), close = rowsOf((drawNear(), nearly).map((f) => ({ ...f, at: placesOf(f) })));

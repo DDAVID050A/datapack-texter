@@ -1367,6 +1367,7 @@
   "seed.near": "Candidate seeds",
   "seed.nearNone": "No seed has that many of the conditions",
   "seed.nearMost": "The {0} that fit most are shown",
+  "seed.nearFew": "Many places fit the structures, so only seeds that miss up to {0} conditions are looked for",
   "seed.nearShare": "{0}% or more ({1} / {2})",
   "seed.nearTip": "Seeds that do not fit all conditions are kept too. Choose which share of them has to fit",
   "seed.nearNot": "Not as asked:",

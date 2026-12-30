@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.3
+
+- In Seed ReversER structures and features show the biomes they are in, and are found by them: so the right kind of a ruined portal or an abandoned camp is chosen.
+
 ## 2.1.2
 
 - Seed ReversER lists candidate seeds also when many places fit the structures (more than 15 Structure Seeds): those that miss one or two of the conditions, with which ones.

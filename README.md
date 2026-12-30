@@ -363,6 +363,7 @@ StructurER edits structures (`worldgen/structure`) and structure sets (`worldgen
 1. Add conditions: a structure, a biome, a slime chunk or a feature (sulfur springs, dungeons, pumpkins, desert wells, geodes, lone trees) that is there, or not there, at a place or within a radius of it. The pin takes the place from the map.
 2. **Search** lists the possible seeds. **View in RenderER** shows one, with your conditions on its map. With other conditions the seeds that were found before are tried first. When conditions were only added, those that did not fit are not looked at again.
 
+- A structure or feature shows the biomes it is in. Where there are several kinds, as of ruined portals, choose the one for the biome of the place; they are found by the names of biomes too.
 - Structures count only where the game finds a right biome for them. Their exact start may differ by the shape of the ground, and strongholds are moved up to 7 chunks. They have to be in a structure set to be found.
 - Turn off **Generate Structures** for a world that was made without them.
 - Features are looked for by blocks. The seed tells where they are tried; whether something stands there depends on the ground too.
@@ -856,6 +857,7 @@ WorldER는 데이터팩의 세계 생성을 편집하는 편집기 시리즈입�
 1. 구조물, 생물 군계, 슬라임 청크, 피처(유황 온천, 던전, 호박밭, 사막 우물, 자수정 정동, 평원의 나무 등) 조건을 추가합니다. 좌표와 반경을 정하고, **있음**이나 **없음**을 고릅니다. 핀 버튼을 누르면 지도에서 자리를 고를 수 있습니다.
 2. **검색**을 누르면 가능한 시드가 나옵니다. **RenderER에서 보기**를 누르면 그 월드가 나오고, 2D 지도에 조건이 함께 표시됩니다. 조건을 바꿔 다시 검색하면 이전 후보 시드부터 검사합니다. 조건을 추가만 했다면 이미 탈락한 시드는 다시 계산하지 않고 이어서 찾습니다.
 
+- 구조물이나 피처를 고르면 생기는 생물 군계가 나옵니다. 무너진 차원문처럼 종류가 여러 개면 그 자리의 생물 군계에 맞는 것을 고르세요. 생물 군계 이름으로도 검색됩니다.
 - 구조물은 어울리는 생물 군계에 있을 때만 셉니다. 지형에 따라 실제 시작 위치가 조금 다를 수 있고, 요새는 최대 7청크까지 옮겨집니다. 구조물 세트에 들어 있어야 찾을 수 있습니다.
 - 구조물 생성을 끄고 만든 월드라면 **구조물 생성**을 끄세요.
 - 피처는 블록 좌표로 찾습니다. 시드로 알 수 있는 것은 생성을 시도하는 위치이고, 실제로 생기는지는 지형에도 달려 있습니다.

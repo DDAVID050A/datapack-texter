@@ -220,17 +220,33 @@ function putPlace(i: number, text: string): boolean {
   changed();
   return true;
 }
+/** The biomes that a structure or a feature is in: kinds of the same one, such as ruined portals, are told apart by them. */
+const whereIs = (r: { kind: Row['kind'] }, id: string): string[] => (r.kind === 'structure' ? world?.structures[id]?.biomes : r.kind === 'feature' ? world?.rare[id]?.biomes : undefined) ?? [];
+const fewOf = (all: string[]) => all.slice(0, 2).map(short).join(', ') + (all.length > 2 ? ` +${all.length - 2}` : '');
+function whereOf(r: Row): { el: HTMLElement; show(): void } {
+  const el = h('div', { class: 'seed-where' });
+  let whole = false;
+  const show = () => {
+    const all = whereIs(r, r.id), few = whole || all.length <= 30 ? all : all.slice(0, 24);
+    el.hidden = !all.length;
+    el.replaceChildren(h('small', { class: 'hint' }, tr('seed.where')), ...few.map((id) => h('span', { class: 'where', title: id }, Object.assign(h('i', { class: 'dot' }), { style: `background: rgb(${biomeColor(id).join()})` }), short(id))), ...(few.length < all.length ? [button('secondary small', tr('seed.where'), () => { whole = true; show(); }, `+${all.length - few.length}`)] : []));
+  };
+  show();
+  return { el, show };
+}
 function row(r: Row, i: number): HTMLElement {
+  const where = whereOf(r);
   const blocks = h('small', { class: 'hint' }), about = () => { const a = areaOf(r); blocks.textContent = r.kind === 'pillars' ? '' : r.kind === 'feature' ? `Chunk ${Math.floor(r.x / 16)}, ${Math.floor(r.z / 16)}` : tr('seed.blocks', a.x0, a.x1 - 1, a.z0, a.z1 - 1); }, moved = () => { about(); changed(false); };
   const kind = h('select', { 'aria-label': tr('seed.filters'), onchange: () => { const to = kind.value as Row['kind'], scale = to === 'feature' ? (r.kind === 'feature' ? 1 : 16) : r.kind === 'feature' ? 1 / 16 : 1; state.rows[i] = { ...fresh(to), x: Math.floor(r.x * scale), z: Math.floor(r.z * scale), not: r.not }; changed(); } }, ...KINDS.map((k) => h('option', { value: k }, namesNow()[k])));
   kind.value = r.kind;
-  const known = () => (r.kind === 'feature' ? rares() : structures()), what = r.kind === 'structure' || r.kind === 'feature' ? combo(r.id, () => known().map((value) => ({ value, ...(r.kind === 'feature' ? { hint: [called(value), often(world!.rare[value].many)].filter(Boolean).join(' · ') } : { hint: called(value) }) })), { 'aria-label': namesNow()[r.kind], onvalue: (t, done) => { const id = t.trim(); if (!id || full(id) === r.id) return; if (done || known().includes(full(id))) { r.id = full(id); changed(done); } } })
+  const known = () => (r.kind === 'feature' ? rares() : structures()), what = r.kind === 'structure' || r.kind === 'feature' ? combo(r.id, () => known().map((value) => ({ value, find: whereIs(r, value).map(short).join(' '), hint: [called(value), r.kind === 'feature' ? often(world!.rare[value].many) : '', fewOf(whereIs(r, value))].filter(Boolean).join(' · ') })), { 'aria-label': namesNow()[r.kind], onvalue: (t, done) => { const id = t.trim(); if (!id || full(id) === r.id) return; if (done || known().includes(full(id))) { r.id = full(id); where.show(); changed(done); } } })
     : r.kind === 'biome' ? h('div', { class: 'seed-biomes' }, ...r.ids.map((id, k) => h('span', { class: 'chip' }, Object.assign(h('i', { class: 'dot' }), { style: `background: rgb(${(id.startsWith('#') ? [150, 150, 150] : biomeColor(id)).join()})` }), id.startsWith('#') ? '#' + short(id.slice(1)) : short(id), button('icon', tr('seed.remove'), () => { r.ids = r.ids.filter((_, n) => n !== k); changed(); }, '✕'))),
       combo('', () => [...(world ? biomesIn(world) : []), ...biomeTags(files, version).map((x) => '#' + x)].filter((x) => !r.ids.includes(x)).map((value) => ({ value })), { placeholder: '+ ' + tr('seed.biome'), 'aria-label': tr('seed.biome'), onvalue: (t, done) => { const id = t.trim(), is = id.startsWith('#') ? '#' + full(id.slice(1)) : full(id); if (done && id && !r.ids.includes(is)) { r.ids = [...r.ids, is]; changed(); } } })) : undefined;
   about();
   const place = (n: 'x' | 'z') => coordinate(n, (r.kind === 'feature' ? 'Block ' : 'Chunk ') + n.toUpperCase(), r[n], () => (r.kind === 'feature' ? 400 : 60), (v) => { r[n] = v; moved(); }), pick = button(`icon${picking === i ? ' on' : ''}`, tr('seed.pick'), () => { picking = picking === i ? undefined : i; drawRows(); if (picking !== undefined) { toTab('render'); view.toMap(); view.fit(); view.show(); } }, icon('target'));
   const el = h('div', { class: 'list-row seed-row', tabIndex: 0, 'data-row': String(i) }, h('div', { class: 'list-head' }, Object.assign(h('i', { class: 'dot' }), { style: `background: ${barOf(i)}` }), h('div', { class: 'grow field-of' }, kind), r.kind === 'pillars' ? undefined : segments(r.not, (v) => { r.not = v; changed(); }), button('icon danger', tr('seed.remove'), () => { state.rows.splice(i, 1); picking = undefined; changed(); }, '✕')),
     what && h('div', { class: 'field-of' }, what),
+    r.kind === 'structure' || r.kind === 'feature' ? where.el : undefined,
     r.kind === 'pillars' ? pillars(r) : h('div', { class: 'seed-place' }, h('span', { class: 'hint' }, r.kind === 'feature' ? 'Block' : 'Chunk'), place('x'), place('z'), pick, button('secondary f3', tr('seed.f3Tip'), () => vscode.postMessage({ type: 'paste', row: i }), 'F3+C'), number(tr('seed.radius'), r.kind === 'feature' ? tr('seed.radiusBlocks') : tr('seed.radiusTip'), r.radius, (v) => { r.radius = v ?? 0; moved(); }, '', 0, r.kind === 'feature' ? 300 : 1000), ...(r.kind === 'biome' ? [number(tr('seed.height'), tr('seed.heightTip'), r.y, (v) => { r.y = v; moved(); }, tr('seed.surface'), -2032, 2031)] : [])),
     h('div', { class: 'seed-about' }, blocks, h('small', { class: 'hint', 'data-bits': '', title: tr('seed.bitsTip') })), h('small', { class: 'hint warn', 'data-problem': '' }), ...(r.kind === 'structure' && world?.sets.some((s) => read(s.placement).kind === 'concentric_rings' && s.entries.some((e) => e.id === r.id)) ? [h('small', { class: 'hint' }, tr('seed.rings'))] : []), ...(r.kind === 'feature' ? [h('small', { class: 'hint' }, tr('seed.ground'))] : []));
   el.onkeydown = (e) => { if (isDelete(e) && e.target === el) { e.preventDefault(); state.rows.splice(i, 1); changed(); } };

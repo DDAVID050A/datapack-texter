@@ -1449,6 +1449,7 @@
   "seed.save.other": "其他文件夹…",
   "seed.save.none": "此文件夹中没有 Minecraft 世界",
   "seed.noSet": "此维度中没有放置 {0} 的结构集",
+  "seed.where": "生成的生物群系",
   "seed.noBiome": "请选择生物群系",
   "seed.notHere": "此维度中没有 {0}",
   "seed.rings": "游戏会将其移至合适的生物群系，最多偏移 7 个区块",

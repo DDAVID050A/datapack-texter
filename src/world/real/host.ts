@@ -16,7 +16,7 @@ export interface RealAsk { key: string; version: string; seed: string; dimension
 export interface OpenSave { name: string; seed: string; version: string; structures: boolean; place?: Save['place']; files: WorldFiles }
 export type RealState = { is: 'consent'; size: number } | { is: 'loading'; part: number } | { is: 'starting' } | { is: 'making' } | { is: 'ready' } | { is: 'failed'; why: string } | { is: 'java'; major: number };
 export type RealMessage = { type: 'real'; key: string; state: RealState } | { type: 'realChunks'; key: string; zoom: string; group: [number, number]; chunks: Bytes[]; /** Whether that is all of the group. */ whole: boolean } | { type: 'save'; save?: OpenSave };
-const AGREED = 'real.eula', IDLE = 5 * 60000, LOOK = 3000;
+const AGREED = 'real.eula', LOOK = 3000;
 /** What the game makes of a seed for the borders of biomes. */
 export function zoomOf(seed: string): string { const b = Buffer.alloc(8); b.writeBigInt64LE(BigInt.asIntN(64, BigInt(seed))); return String(createHash('sha256').update(b).digest().readBigInt64LE(0)); }
 /** A data pack, with what its files are. */
@@ -48,7 +48,6 @@ export class RealHost {
   private static readonly all = new Set<RealHost>();
   private failed = '';
   private state = '';
-  private idle?: ReturnType<typeof setTimeout>;
   private stop = new AbortController();
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly post: (m: RealMessage) => void, private readonly filesIn: (files: [name: string, text: string][]) => WorldFiles) { this.folder = path.join(ctx.globalStorageUri.fsPath, 'real'); RealHost.agreed ||= ctx.globalState.get(AGREED) === true; RealHost.all.add(this); }
   private tell(state: RealState, key = this.want?.key) { const s = JSON.stringify([key, state]); if (!key || (s === this.state && state.is !== 'failed')) return; this.state = s; this.now = state; this.post({ type: 'real', key, state }); }
@@ -113,23 +112,21 @@ export class RealHost {
     // While it is still at something, that is told to the new one too.
     if (other && this.busy && (this.now?.is === 'loading' || this.now?.is === 'starting')) this.tell(this.now);
     this.closed = false;
-    this.wait();
     this.bell();
     void this.go();
   }
   /** Something else is asked for. */
   private bell = () => {};
-  private wait() { clearTimeout(this.idle); this.idle = setTimeout(() => void this.close(), IDLE); }
   /** Files of the packs have changed: their world is another one from now on. */
   changed() { this.packs = undefined; this.failed = ''; }
   private packs?: ReturnType<typeof packsHere>;
   /** It was ended on purpose in the middle of something: that is no failure. */
   private closed = false;
-  /** The server is ended; the world stays for the next time. */
-  async close() { this.closed = this.busy; this.bell(); clearTimeout(this.idle); clearInterval(this.eye); this.eye = undefined; this.stop.abort(); this.stop = new AbortController(); const s = this.world?.server; if (this.world) this.world.server = undefined; await s?.stop(); }
-  /** Its page shows nothing of the game for now: nothing is made for it any more. */
-  async rest() { this.want = undefined; this.state = ''; await this.close(); }
-  dispose() { RealHost.all.delete(this); clearTimeout(this.idle); clearInterval(this.eye); this.stop.abort(); const s = this.world?.server; this.world = undefined; this.want = undefined; void s?.stop(); }
+  /** The server is ended, when its window is closed; the world stays for the next time. */
+  async close() { this.closed = this.busy; this.bell(); clearInterval(this.eye); this.eye = undefined; this.stop.abort(); this.stop = new AbortController(); const s = this.world?.server; if (this.world) this.world.server = undefined; await s?.stop(); }
+  /** Its page shows nothing of the game for now: nothing more is made, but the server stays, so that it is there at once when it is asked again. */
+  async rest() { this.want = undefined; this.state = ''; clearInterval(this.eye); this.eye = undefined; this.bell(); }
+  dispose() { RealHost.all.delete(this); clearInterval(this.eye); this.stop.abort(); const s = this.world?.server; this.world = undefined; this.want = undefined; void s?.stop(); }
   /** One thing after the other, always what is asked for last. */
   private async go(): Promise<void> {
     if (this.busy) return;
@@ -185,7 +182,6 @@ export class RealHost {
     // What was made before is shown meanwhile, wherever one goes.
     if (world.starting) { this.tell({ is: 'starting' }); await Promise.race([world.starting, new Promise<void>((r) => { this.bell = r; })]); return true; }
     this.tell({ is: 'making' });
-    this.wait();
     // Few at first, so that something is there soon, and then more at once.
     const some = left.slice(0, have.size < 1 ? 1 : have.size < 4 ? 2 : 4);
     await world.server!.make(w.dimension, some);

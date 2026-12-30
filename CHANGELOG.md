@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.5
+
+- The server of **Exact** keeps running when one goes back to Light, and after some minutes without use; it stops when World AnalyzER, or the editor, is closed.
+
 ## 2.1.4
 
 - **Exact** keeps the last 5 worlds it made, not 20, which took up to some hundreds of MB; `datapackTexter.exact.keptWorlds` sets how many.

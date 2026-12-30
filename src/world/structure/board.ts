@@ -1,4 +1,5 @@
 /** Flat pictures that one goes about in: dragged, with the wheel, with the keys, and from above, in blocks. What they show is drawn by others. */
+import { turns } from '../../item/webview/keys.ts';
 import { Glide } from '../webview/glide.ts';
 
 export interface View { g: CanvasRenderingContext2D; w: number; h: number; /** How many pixels a block has. */ per: number; /** A place of the world in the picture. */ x(v: number): number; z(v: number): number; /** What of the world is seen. */ x0: number; z0: number; x1: number; z1: number }
@@ -22,7 +23,7 @@ export class Board {
       e.preventDefault();
       // What is below the mouse stays there.
       const p = at(e), was = this.size;
-      this.size = Math.max(this.limits[0], Math.min(this.limits[1], this.size * 1.2 ** Math.sign(e.deltaY)));
+      this.size = Math.max(this.limits[0], Math.min(this.limits[1], this.size * 1.2 ** turns(e)));
       if (p) { const k = 1 - this.size / was; this.x = Math.round(this.x + (p.x - this.x) * k); this.z = Math.round(this.z + (p.z - this.z) * k); }
       this.moved(); this.draw();
     }, { passive: false });

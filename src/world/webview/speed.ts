@@ -1,4 +1,5 @@
 /** How fast one goes in 3D, in blocks a second: the wheel changes it, and it can be written. The same for all pictures. */
+import { stepper } from '../../item/webview/keys.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { h } from '../../item/webview/dom.ts';
 
@@ -22,6 +23,7 @@ export function speedField(): HTMLElement {
 }
 /** The wheel over a picture in 3D changes how fast one goes, and does nothing when it is pressed. */
 export function speedWheel(el: HTMLElement) {
-  el.addEventListener('wheel', (e) => { e.preventDefault(); change(nextSpeed(speed, -Math.sign(e.deltaY))); }, { passive: false });
+  const step = stepper();
+  el.addEventListener('wheel', (e) => { e.preventDefault(); const by = step(e); if (by) change(nextSpeed(speed, -by)); }, { passive: false });
   el.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
 }

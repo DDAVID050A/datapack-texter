@@ -1,6 +1,7 @@
 // The page of the recipe editor: the window of the block a recipe is made in (a crafting table, a furnace,
 // a brewing stand, …), drawn with the game's own texture, whose slots are edited by double-clicking them.
 // Changes stay here, with undo and redo, until they are saved, as in the text component editor.
+import { isDelete } from '../../item/webview/keys.ts';
 import { canvas, image, show, SIZE } from '../../item/webview/look.ts';
 import type { Look, Span } from '../../item/core/look.ts';
 import { pressed, readShortcuts, type Shortcuts } from '../../text/shortcuts.ts';
@@ -921,7 +922,7 @@ function neighbour(place: number, key: string): number | undefined {
 function slotKeys(e: KeyboardEvent, place: number) {
   const mod = mac ? e.metaKey : e.ctrlKey;
   const p = placeOf(place);
-  if (e.key === 'Delete' && !mod && !e.altKey) {
+  if (isDelete(e) && !mod && !e.altKey) {
     e.preventDefault();
     if (p?.result) { saveProblem = tr('recipe.resultCannotBeEmpty'); render(); }
     else if (p?.value) keyed(place, '');

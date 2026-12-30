@@ -1,4 +1,5 @@
 /** The page of StructurER and TemplatER: at the left the values of a structure, of a set of them, of a pool or of a list of processors; at the right what comes of them. */
+import { isDelete } from '../../item/webview/keys.ts';
 import { speedField, speedWheel } from '../webview/speed.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { full, short } from '../../item/core/data.ts';
@@ -110,7 +111,7 @@ function rows(path: Path, body: (p: Path) => (HTMLElement | undefined)[], fresh:
     grip.ondragend = () => { dragged = undefined; mark(); };
     row.ondragover = (e) => { if (dragged?.from !== name) return; e.preventDefault(); mark(row, under(e)); };
     row.ondrop = (e) => { if (dragged?.from !== name) return; e.preventDefault(); const { i: from } = dragged, to = under(e) ? i + 1 : i, next = [...list()], [x] = next.splice(from, 1), end = to > from ? to - 1 : to; dragged = undefined; mark(); parts.moved(path, (k) => (k === from ? end : k - (k > from ? 1 : 0) + (k - (k > from ? 1 : 0) >= end ? 1 : 0))); next.splice(end, 0, x); F.put(path, next); };
-    row.onkeydown = (e) => { if (e.key === 'Delete' && e.target === row) { e.preventDefault(); gone(); } };
+    row.onkeydown = (e) => { if (isDelete(e) && e.target === row) { e.preventDefault(); gone(); } };
     return row;
   }), add ?? h('button', { type: 'button', class: 'add-wide', onclick: () => F.put(path, [...list(), fresh()]) }, '+ ' + tr('dimension.add'))];
 }
@@ -223,7 +224,7 @@ function spawnRows(): HTMLElement[] {
   const o = isObj(at(['spawn_overrides'])) ? at(['spawn_overrides']) as Obj : {}, all = ['monster', 'creature', 'ambient', 'axolotls', 'underground_water_creature', 'water_creature', 'water_ambient', 'misc'], entries = Object.keys(o), left = all.filter((k) => !(k in o)), add = h('select', { 'aria-label': 'Category', onchange: () => { if (add.value) F.put(['spawn_overrides', add.value], { bounding_box: 'piece', spawns: [] }); } }, h('option', { value: '' }, '+ ' + tr('dimension.add')), ...left.map((k) => h('option', { value: k }, title(k))));
   return [...entries.map((k) => {
     const p: Path = ['spawn_overrides', k], v = o[k], list = isObj(v) ? listOf(v.spawns) : [];
-    return h('div', { class: 'list-row', tabIndex: 0, 'data-field': key(p), onkeydown: (e: KeyboardEvent) => { if (e.key === 'Delete' && e.target === e.currentTarget) { e.preventDefault(); F.put(p, undefined); } } }, h('div', { class: 'list-head' }, h('strong', { class: 'grow' }, title(k)), F.choice([...p, 'bounding_box'], String((v as Obj)?.bounding_box ?? 'piece'), ['piece', 'full'], (x) => F.put([...p, 'bounding_box'], x, false), 'Bounding Box'), button('icon danger', tr('biome.remove'), () => F.put(p, undefined), '✕')),
+    return h('div', { class: 'list-row', tabIndex: 0, 'data-field': key(p), onkeydown: (e: KeyboardEvent) => { if (isDelete(e) && e.target === e.currentTarget) { e.preventDefault(); F.put(p, undefined); } } }, h('div', { class: 'list-head' }, h('strong', { class: 'grow' }, title(k)), F.choice([...p, 'bounding_box'], String((v as Obj)?.bounding_box ?? 'piece'), ['piece', 'full'], (x) => F.put([...p, 'bounding_box'], x, false), 'Bounding Box'), button('icon danger', tr('biome.remove'), () => F.put(p, undefined), '✕')),
       list.length ? F.weighted([...p, 'spawns'], (q) => [h('div', { class: 'mob' }, combo(String((at(q) as Obj)?.type ?? ''), () => options('entity_type'), { 'aria-label': 'Mob', 'data-path': key([...q, 'type']), onvalue: (t, done) => { if (done && t.trim()) F.put([...q, 'type'], t.trim(), false); } }), groupOf(q))], () => ({ type: 'minecraft:zombie' }), 'weight', []) : h('div', { class: 'row-of' }, h('small', { class: 'hint grow' }, tr('structure.noSpawns')), h('button', { type: 'button', class: 'add-value', onclick: () => F.put([...p, 'spawns'], [mob()]) }, '+ Mob')));
   }), ...(left.length ? [add] : [])];
 }

@@ -514,6 +514,7 @@ Every shortcut can be changed in the settings. Write it like `Ctrl+Shift+B`, sep
 
 ## Notes
 
+- On macOS, Ctrl is Cmd, and the delete key removes what is chosen too. With a touchpad, hold Space and drag where the wheel button is dragged with a mouse.
 - The editor window is maximized when it opens on Windows. For this, the extension runs a small PowerShell helper while VS Code is open.
 - Data formats come from [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc), command syntax from [mcmeta](https://github.com/misode/mcmeta). The calculator follows `context_float.mcdoc` and `context_int.mcdoc` of vanilla-mcdoc, [misode's context provider generators](https://misode.github.io/context-float-provider/) and the [Minecraft Wiki on /compute](https://minecraft.wiki/w/Commands/compute).
 
@@ -1006,6 +1007,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 
 ### 알아둘 점
 
+- macOS에서는 Ctrl 대신 Cmd를 쓰고, delete 키로도 선택한 것을 지웁니다. 터치패드에서는 휠 버튼으로 끄는 대신 스페이스바를 누르고 끕니다.
 - Windows에서는 편집 창이 열릴 때 최대화됩니다. 이를 위해 VS Code가 켜져 있는 동안 작은 PowerShell 도우미를 실행합니다.
 - 명령어 저장소에는 무엇이든 들어갈 수 있으므로 아이템(`{id: …, components: {…}}`)의 구성 요소와 텍스트 구성 요소 형태로 쓰인 값(`{text: …, color: …}`)만 감지합니다. 그 밖의 문자열(`data merge storage test {text:""}`)에는 파란 물결 밑줄이 표시되며, 마우스를 올리면 텍스트 구성 요소로 취급해 편집할 수 있습니다. 함수 인자, NBT 경로 필터, 문자열 안의 명령어는 감지하지 않습니다.
 - 계산기는 vanilla-mcdoc의 `context_float.mcdoc`, `context_int.mcdoc`, [misode의 context provider 생성기](https://misode.github.io/context-float-provider/), [Minecraft Wiki의 /compute](https://minecraft.wiki/w/Commands/compute)를 따릅니다.

@@ -1,4 +1,5 @@
 /** The page of Noise SettER and of DimensionER, also for rules and conditions in files of their own: its parts at the left, each with its values below, and at the right the world they make. */
+import { stepper } from '../../item/webview/keys.ts';
 import { Shelf } from '../feature/view.ts';
 import { Skins } from '../chunks/skins.ts';
 import type { Looks } from '../feature/looks.ts';
@@ -566,7 +567,8 @@ function buildView() {
   };
   canvas.onpointercancel = () => { from = undefined; };
   canvas.onpointerleave = () => { spot.textContent = ''; };
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); const r = canvas.getBoundingClientRect(), k = scale(); zoom(e.deltaY > 0 ? 2 : 0.5, (e.clientX - r.left - LEFT - (r.width - LEFT) / 2) / k, (e.clientY - r.top - (r.height - BELOW) / 2) / k); }, { passive: false });
+  const step = stepper();
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); const by = step(e), r = canvas.getBoundingClientRect(), k = scale(); if (by) zoom(2 ** by, (e.clientX - r.left - LEFT - (r.width - LEFT) / 2) / k, (e.clientY - r.top - (r.height - BELOW) / 2) / k); }, { passive: false });
 }
 const scale = () => (canvas.clientHeight - BELOW) / cut.size;
 function zoom(by: number, u = 0, v = 0) {

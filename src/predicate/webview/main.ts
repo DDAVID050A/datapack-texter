@@ -2,6 +2,7 @@
  * The page of PredicatER: the conditions of a predicate as a tree, and beside it the values of the chosen one, drawn
  * with the forms of the item component editor from the definitions of vanilla-mcdoc.
  */
+import { isDelete } from '../../item/webview/keys.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
 import { GameData, setNamespacedIds, short, writtenKey, type RawData } from '../../item/core/data.ts';
 import { Engine, type Issue, type Ref } from '../../item/core/engine.ts';
@@ -733,7 +734,7 @@ document.addEventListener('keydown', (e) => {
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
   const typing = (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') || e.target instanceof HTMLTextAreaElement;
   // The chosen condition, wherever the focus is; in a field, Delete is for its text.
-  if (e.key === 'Delete' && !mod && !e.altKey && !e.shiftKey && !typing && !file.error && !left.hidden && root() !== undefined) { e.preventDefault(); remove(selected); }
+  if (isDelete(e) && !mod && !e.altKey && !e.shiftKey && !typing && !file.error && !left.hidden && root() !== undefined) { e.preventDefault(); remove(selected); }
 });
 
 send({ type: 'ready' });

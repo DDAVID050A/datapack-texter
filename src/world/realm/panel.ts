@@ -1,4 +1,5 @@
 /** The left side of DimensionER: what the dimension is made of, with an editor for each source of biomes and one for flat worlds. */
+import { isDelete } from '../../item/webview/keys.ts';
 import { idButton, tagButton } from '../../item/webview/form.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { full, short } from '../../item/core/data.ts';
@@ -213,7 +214,7 @@ export function realmPanel(host: PanelHost) {
       const el = h('div', { class: 'layer', tabIndex: 0, 'data-field': key([...path, i]) }, h('div', { class: 'layer-head' }, h('span', { class: 'grip', draggable: true, title: tr('ground.drag') }, '⠿'), swatch(colorOf(l.block)),
         h('div', { class: 'field-of grow' }, combo(l.block, () => ids('block'), { 'data-path': key([...path, i, 'block']), 'aria-label': tr('ground.block'), onvalue: (v, done) => { if (v.trim() && v.trim() !== at([...path, i, 'block'])) put([...path, i, 'block'], v.trim(), false, 'block ' + i); if (done) setTimeout(host.redraw); } })), high,
         h('button', { type: 'button', class: 'icon danger', title: tr('realm.remove'), 'aria-label': tr('realm.remove'), onclick: () => put(path, json.filter((_, k) => k !== i)) }, '✕')), bar);
-      el.onkeydown = (e) => { if (e.key === 'Delete' && e.target === el) { e.preventDefault(); put(path, json.filter((_, k) => k !== i)); } };
+      el.onkeydown = (e) => { if (isDelete(e) && e.target === el) { e.preventDefault(); put(path, json.filter((_, k) => k !== i)); } };
       const grip = el.querySelector<HTMLElement>('.grip')!, below = (e: DragEvent) => { const r = el.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
       grip.ondragstart = (e) => { dragged = i; e.dataTransfer!.effectAllowed = 'move'; e.dataTransfer!.setData('text/plain', l.block); e.dataTransfer!.setDragImage(el, 8, 8); };
       grip.ondragend = () => { dragged = undefined; mark(); };

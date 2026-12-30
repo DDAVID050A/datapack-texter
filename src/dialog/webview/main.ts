@@ -2,6 +2,7 @@
  * The page of DialogER: the parts of the dialog in a list at the left, the screen of the game in the middle, and the
  * properties of the chosen part at the right.
  */
+import { isDelete } from '../../item/webview/keys.ts';
 import { GameData, setNamespacedIds, short, written, type RawData } from '../../item/core/data.ts';
 import { Engine, rangeText, type Field, type Issue, type Ref } from '../../item/core/engine.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
@@ -288,7 +289,7 @@ function renderSide() {
       ondragover: (e: DragEvent) => { if (!p.listed || dragged?.key !== key) return; e.preventDefault(); el.classList.toggle('drop-after', dragged.i < (i as number)); el.classList.toggle('drop-before', dragged.i > (i as number)); },
       ondragleave: () => el.classList.remove('drop-after', 'drop-before'),
       ondrop: (e: DragEvent) => { if (dragged?.key !== key) return; e.preventDefault(); const from = dragged!.i; dragged = undefined; shift(String(key), from, i as number); },
-      onkeydown: (e: KeyboardEvent) => { if (e.key === 'Delete' && !p.needed) { e.preventDefault(); apply(D.remove(changing(p.path[0]), p.path)); } },
+      onkeydown: (e: KeyboardEvent) => { if (isDelete(e) && !p.needed) { e.preventDefault(); apply(D.remove(changing(p.path[0]), p.path)); } },
     }, h('span', { class: 'part-name' }, name), about ? h('span', { class: 'part-about' }, about) : undefined);
     out.push(el);
   }

@@ -2,6 +2,7 @@
  * The page of TagER: everything the registry of the tag has at the left, to search and add, and what is in the tag at
  * the right.
  */
+import { isDelete } from '../../item/webview/keys.ts';
 import { FILE, isId, LINKS } from '../../erLinks.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
 import { compareVersions, setNamespacedIds, written, type RawData } from '../../item/core/data.ts';
@@ -274,7 +275,7 @@ function pickedKey(e: KeyboardEvent): boolean {
     return true;
   }
   if (e.key === 'Escape') { unpick(); return true; }
-  if (e.key === 'Delete') {
+  if (isDelete(e)) {
     if (active === 'values' && pickedValues.keys.size) removeSelected();
     else if (active === 'list') removeIds(listPicked());
     return true;

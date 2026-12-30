@@ -1,4 +1,5 @@
 /** The page of NoisER: the values of a noise at the left, and at the right what it looks like in a world. */
+import { stepper } from '../../item/webview/keys.ts';
 import { speedField, speedWheel } from '../webview/speed.ts';
 import { tr } from '../../item/core/i18n.ts';
 import type { Issue } from '../../item/core/engine.ts';
@@ -169,10 +170,13 @@ function buildView(shell: Shell) {
   el.onpointerup = el.onpointercancel = () => { from = undefined; };
   el.onpointerleave = () => { spot.textContent = ''; cross.hidden = true; };
   if (el === land) { speedWheel(el); continue; }
+  const step = stepper();
   el.addEventListener('wheel', (e) => {
     e.preventDefault();
+    const by = step(e);
+    if (!by) return;
     const box = el.getBoundingClientRect();
-    zoom(e.deltaY > 0 ? 2 : 0.5, ((e.clientX - box.left) / box.width - 0.5) * (mode === 'map' ? box.width / box.height : 1), mode === 'map' ? (e.clientY - box.top) / box.height - 0.5 : 0);
+    zoom(2 ** by, ((e.clientX - box.left) / box.width - 0.5) * (mode === 'map' ? box.width / box.height : 1), mode === 'map' ? (e.clientY - box.top) / box.height - 0.5 : 0);
   }, { passive: false });
   }
 }

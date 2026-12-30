@@ -61,6 +61,8 @@ export function textsFor(prefix: string, lang: Language = language()): { lang: L
   return { lang, own: lang === ENGLISH ? {} : pick(bundle(lang)), english: pick(bundle(ENGLISH)) };
 }
 
+/** The texts with the key of a Mac. Those of package.json are read by VS Code itself. */
+export const withCmd = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.replace(/\bCtrl\b/g, 'Cmd')]));
 function bundle(lang: Language): Record<string, string> {
   let found = bundles.get(lang);
   if (!found) {
@@ -70,6 +72,8 @@ function bundle(lang: Language): Record<string, string> {
       console.error(e);
       found = {};
     }
+    // Its keys are those of the computer; Alt is written on a Mac too.
+    if (process.platform === 'darwin') found = withCmd(found);
     bundles.set(lang, found);
   }
   return found;

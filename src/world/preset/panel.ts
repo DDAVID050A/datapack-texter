@@ -1,4 +1,5 @@
 /** The left side of PresetER: where the preset is found in the game, and the dimensions of a world type; below them is what DimensionER has for one of these. */
+import { isDelete } from '../../item/webview/keys.ts';
 import type { TextureData } from '../../item/ext/assets.ts';
 import { full, short } from '../../item/core/data.ts';
 import { tr } from '../../item/core/i18n.ts';
@@ -88,7 +89,7 @@ export function presetPanel(host: PresetHost) {
     const cards = all.map((k) => {
       const id = full(k), known = VANILLA.includes(id) ? short(id) : 'other', open = () => { host.choose(k); host.redraw(); }, el = h('div', { class: `dimension-card ${known}${bad.has(k) ? ' has-error' : ''}`, role: 'tab', tabIndex: 0, 'aria-selected': String(k === now), 'data-dimension': id, onclick: open }, icon({ overworld: 'overview', the_nether: 'nether', the_end: 'end' }[known] ?? 'visuals'), h('span', { class: 'grow' }, h('strong', {}, titled(id)), h('small', { class: 'hint' }, id)),
         id === OVERWORLD ? undefined : h('button', { type: 'button', class: 'icon danger', title: tr('realm.remove'), 'aria-label': tr('realm.remove'), onclick: (e: Event) => { e.stopPropagation(); remove(k); } }, icon('trash')), icon('chevron'));
-      el.onkeydown = (e) => { if (e.target !== el) return; if (e.key === 'Delete' && id !== OVERWORLD) { e.preventDefault(); remove(k); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+      el.onkeydown = (e) => { if (e.target !== el) return; if (isDelete(e) && id !== OVERWORLD) { e.preventDefault(); remove(k); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
       return el;
     });
     const field = () => combo('', () => [...VANILLA, ...shell().engine.data.ids('dimension')].filter((x, i, l) => l.indexOf(x) === i && !has(x)).map((v) => ({ value: v })), { placeholder: 'namespace:name', 'aria-label': tr('preset.addDimension'), onvalue: (v, done) => { const id = v.trim() && full(v.trim()); if (!done) return; adding = false; if (!id || !ID.test(id)) { setTimeout(host.redraw); return; } const there = has(id); if (there) { host.choose(there); setTimeout(host.redraw); } else change([...entries(), [id, host.start(id)]], id); } });

@@ -1,4 +1,5 @@
 /** The page of DensitER: the functions within each other at the left, or as a formula, and at the right what they make of the world. */
+import { stepper } from '../../item/webview/keys.ts';
 import { speedField, speedWheel } from '../webview/speed.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { full, short } from '../../item/core/data.ts';
@@ -727,10 +728,13 @@ function buildView() {
   };
   canvas.onpointerup = canvas.onpointercancel = () => { from = undefined; };
   canvas.onpointerleave = () => { spot.textContent = ''; };
+  const step = stepper();
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
+    const by = step(e);
+    if (!by) return;
     const r = canvas.getBoundingClientRect(), k = scale(), [u, v] = [(e.clientX - r.left - LEFT - (r.width - LEFT) / 2) / k, (e.clientY - r.top - (r.height - BELOW) / 2) / k];
-    zoom(e.deltaY > 0 ? 2 : 0.5, u, mode === 'wave' ? 0 : v);
+    zoom(2 ** by, u, mode === 'wave' ? 0 : v);
   }, { passive: false });
 }
 /** Pixels of a block. */

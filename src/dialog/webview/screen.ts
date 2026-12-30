@@ -1,4 +1,5 @@
 /** The screen of the game with a dialog on it, drawn on a canvas; what the mouse does there is told to the page. */
+import { stepper } from '../../item/webview/keys.ts';
 import type { Look, Span } from '../../item/core/look.ts';
 import { canvas, ctx2d, GUI, image, line, type Measured, nineSlice, show, SIZE, tooltip, typeface } from '../../item/webview/look.ts';
 import type { TextureData } from '../../item/webview/protocol.ts';
@@ -75,10 +76,11 @@ export class GameScreen {
       if (this.host.playing() && box?.kind === 'slider') { this.held = box; this.press(false); } else this.host.click(box, 0, true);
     });
     window.addEventListener('mouseup', () => { if (this.held) { this.press(true); this.held = undefined; this.draw(); } });
+    const step = stepper();
     this.el.addEventListener('wheel', (e) => {
       if (!this.screen?.most) return;
       e.preventDefault();
-      this.scroll = Math.min(this.screen.most, Math.max(0, this.screen.scroll + Math.sign(e.deltaY) * 10));
+      this.scroll = Math.min(this.screen.most, Math.max(0, this.screen.scroll + step(e) * 10));
       this.host.scrolled();
       this.draw();
     }, { passive: false });

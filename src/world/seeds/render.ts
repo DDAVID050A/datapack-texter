@@ -1,4 +1,5 @@
 /** World RenderER: the world of a seed in 3D, and as a map of its ground, its climate and its functions, with its structures and slime chunks on it. */
+import { turns } from '../../item/webview/keys.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { full, short } from '../../item/core/data.ts';
 import { num, type Obj } from '../../item/core/value.ts';
@@ -260,7 +261,7 @@ export function renderView(host: RenderHost) {
   canvas.ondblclick = (e) => { const p = at(e); if (!p) return; space.home(p.x, p.z); moved = true; to('space'); };
   canvas.onpointercancel = () => { hold = undefined; };
   canvas.onpointerleave = () => { tip.hidden = true; };
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); cut.size = Math.max(200, Math.min(60000, cut.size * 1.2 ** Math.sign(e.deltaY))); showTools(); drawMap(); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); cut.size = Math.max(200, Math.min(60000, cut.size * 1.2 ** turns(e))); showTools(); drawMap(); }, { passive: false });
   return {
     el: h('section', { class: 'noise-view world-view' }, head, box, space.el),
     show, drawOver, fit,

@@ -1,4 +1,5 @@
 /** The page of Biome SourcER: the biomes at the left, the climates they are in as a map, and the values of the chosen one at the right. */
+import { isDelete, spaceOver, turns } from '../../item/webview/keys.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { full, short } from '../../item/core/data.ts';
 import { clone, get, isObj, num, set, type Obj, type Path, type Val } from '../../item/core/value.ts';
@@ -265,16 +266,17 @@ const chosenNow = (): Entry | undefined => drag?.now ?? entries()[chosen];
 let hold: { x: number; y: number; p: Places } | undefined, soon = 0;
 /** Goes there with the next picture, however often the wheel is turned until then. */
 const look = (to: View | undefined) => { view = to; if (!soon) soon = requestAnimationFrame(() => { soon = 0; paint(); }); };
+const space = spaceOver(canvas, (held) => { if (!hold) canvas.style.cursor = held ? 'grab' : ''; });
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   if (drag || hold) return;
   const p = places(), x = Math.max(GAP.left, Math.min(GAP.left + p.W, e.offsetX)), y = Math.max(GAP.top, Math.min(GAP.top + p.T, e.offsetY));
-  look(zoomed([[p.x0, p.x1], [p.y0, p.y1]], 1.2 ** -Math.sign(e.deltaY), [p.u(x), p.v(y)]));
+  look(zoomed([[p.x0, p.x1], [p.y0, p.y1]], 1.2 ** -turns(e), [p.u(x), p.v(y)]));
 }, { passive: false });
 // The wheel, pressed, is no scrolling of the browser.
 canvas.onmousedown = (e) => { if (e.button === 1) e.preventDefault(); };
 canvas.onpointerdown = (e) => {
-  if (e.button === 1) { e.preventDefault(); canvas.setPointerCapture(e.pointerId); hold = { x: e.offsetX, y: e.offsetY, p: places() }; canvas.style.cursor = 'grabbing'; return; }
+  if (e.button === 1 || (!e.button && space())) { e.preventDefault(); canvas.setPointerCapture(e.pointerId); hold = { x: e.offsetX, y: e.offsetY, p: places() }; canvas.style.cursor = 'grabbing'; return; }
   if (e.button || hold) return;
   const x = e.offsetX, y = e.offsetY, p = places();
   let grip = gripAt(p, x, y);
@@ -294,7 +296,7 @@ canvas.onpointermove = (e) => {
   const x = e.offsetX, y = e.offsetY, p = drag?.p ?? places();
   if (!drag) {
     const i = under(p, x, y);
-    canvas.style.cursor = cursor(gripAt(p, x, y));
+    canvas.style.cursor = space() ? 'grab' : cursor(gripAt(p, x, y));
     spot.textContent = i < 0 ? '' : `${short(entries()[i].biome)}  ·  ${p.u(x).toFixed(2)}, ${p.v(y).toFixed(2)}`;
     return;
   }
@@ -308,7 +310,7 @@ canvas.onpointermove = (e) => {
   over();
   for (const f of fresh) f();
 };
-canvas.onpointerup = canvas.onpointercancel = () => { if (hold) { hold = undefined; canvas.style.cursor = ''; return; } const moved = drag?.on, to = drag?.now; drag = undefined; kept = undefined; if (to) write(chosen, to, true); else if (moved) redraw(); };
+canvas.onpointerup = canvas.onpointercancel = () => { if (hold) { hold = undefined; canvas.style.cursor = space() ? 'grab' : ''; return; } const moved = drag?.on, to = drag?.now; drag = undefined; kept = undefined; if (to) write(chosen, to, true); else if (moved) redraw(); };
 canvas.onpointerleave = () => { spot.textContent = ''; };
 canvas.onkeydown = (e) => {
   const by = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, [number, number]>)[e.key], now = entries()[chosen];
@@ -422,7 +424,7 @@ function draw(now: Shell, body: HTMLElement) {
   ask();
 }
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Delete' || !shell || kindNow() !== 'multi_noise' || !own() || (e.target as HTMLElement).matches('input, select, textarea')) return;
+  if (!isDelete(e) || !shell || kindNow() !== 'multi_noise' || !own() || (e.target as HTMLElement).matches('input, select, textarea')) return;
   e.preventDefault();
   remove();
 });

@@ -1,4 +1,5 @@
 /** The page of CarvER: at the left the values of a carver, at the right what it carves in the world of a seed: in 3D, cut from the side, from above, across one hole, and by the height. */
+import { turns } from '../../item/webview/keys.ts';
 import CARVERS from '../../../data/world/carvers.json';
 import DIMENSIONS from '../../../data/world/dimensions.json';
 import { tr } from '../../item/core/i18n.ts';
@@ -422,7 +423,7 @@ function buildView() {
   };
   flat.onpointerup = () => { hold = undefined; };
   flat.onpointerleave = () => { spot.textContent = ''; };
-  flat.addEventListener('wheel', (e) => { e.preventDefault(); const m = mode === 'top' ? 'top' : 'side'; sizes[m] = Math.round(Math.max(24, Math.min(m === 'top' ? 4096 : 1024, sizes[m] * 1.25 ** Math.sign(e.deltaY)))); soon(); }, { passive: false });
+  flat.addEventListener('wheel', (e) => { e.preventDefault(); const m = mode === 'top' ? 'top' : 'side'; sizes[m] = Math.round(Math.max(24, Math.min(m === 'top' ? 4096 : 1024, sizes[m] * 1.25 ** turns(e)))); soon(); }, { passive: false });
 }
 
 // ---- the page ----------------------------------------------------------------------------------------------

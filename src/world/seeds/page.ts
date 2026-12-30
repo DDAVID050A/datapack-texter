@@ -1,4 +1,5 @@
 /** The page of World AnalyzER: World RenderER shows the world of a seed, and Seed ReversER finds the seeds that have what is asked for, each of which can be looked at there. */
+import { isDelete } from '../../item/webview/keys.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
 import { full, short } from '../../item/core/data.ts';
 import type { Obj } from '../../item/core/value.ts';
@@ -220,7 +221,7 @@ function row(r: Row, i: number): HTMLElement {
     what && h('div', { class: 'field-of' }, what),
     r.kind === 'pillars' ? pillars(r) : h('div', { class: 'seed-place' }, h('span', { class: 'hint' }, r.kind === 'feature' ? 'Block' : 'Chunk'), place('x'), place('z'), pick, button('secondary f3', tr('seed.f3Tip'), () => vscode.postMessage({ type: 'paste', row: i }), 'F3+C'), number(tr('seed.radius'), r.kind === 'feature' ? tr('seed.radiusBlocks') : tr('seed.radiusTip'), r.radius, (v) => { r.radius = v ?? 0; moved(); }, '', 0, r.kind === 'feature' ? 300 : 1000), ...(r.kind === 'biome' ? [number(tr('seed.height'), tr('seed.heightTip'), r.y, (v) => { r.y = v; moved(); }, tr('seed.surface'), -2032, 2031)] : [])),
     h('div', { class: 'seed-about' }, blocks, h('small', { class: 'hint', 'data-bits': '', title: tr('seed.bitsTip') })), h('small', { class: 'hint warn', 'data-problem': '' }), ...(r.kind === 'structure' && world?.sets.some((s) => read(s.placement).kind === 'concentric_rings' && s.entries.some((e) => e.id === r.id)) ? [h('small', { class: 'hint' }, tr('seed.rings'))] : []), ...(r.kind === 'feature' ? [h('small', { class: 'hint' }, tr('seed.ground'))] : []));
-  el.onkeydown = (e) => { if (e.key === 'Delete' && e.target === el) { e.preventDefault(); state.rows.splice(i, 1); changed(); } };
+  el.onkeydown = (e) => { if (isDelete(e) && e.target === el) { e.preventDefault(); state.rows.splice(i, 1); changed(); } };
   if (r.kind !== 'pillars') el.addEventListener('paste', (e) => { const text = e.clipboardData?.getData('text/plain') ?? ''; if (placeIn(text)) { e.preventDefault(); putPlace(i, text); } });
   return el;
 }

@@ -2,6 +2,7 @@
  * The page of LootER: the pools with their entries at the left, the properties of the chosen one beside them, and at the
  * right how likely each entry of the pool is, with sliders for the weights, and a simulation of the table.
  */
+import { isDelete } from '../../item/webview/keys.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
 import { full, GameData, setNamespacedIds, short, type RawData } from '../../item/core/data.ts';
 import { Engine, type Issue } from '../../item/core/engine.ts';
@@ -848,7 +849,7 @@ document.addEventListener('keydown', (e) => {
   // Text that is selected on the page is copied as such.
   if (mod && !e.shiftKey && e.key.toLowerCase() === 'c' && chosen.length && getSelection()?.isCollapsed !== false) { e.preventDefault(); copyPart(); }
   else if (mod && !e.shiftKey && e.key.toLowerCase() === 'v') { e.preventDefault(); void pastePart(); }
-  else if (e.key === 'Delete' && chosen.length) { e.preventDefault(); removePart(chosen); }
+  else if (isDelete(e) && chosen.length) { e.preventDefault(); removePart(chosen); }
 });
 
 send({ type: 'ready' });

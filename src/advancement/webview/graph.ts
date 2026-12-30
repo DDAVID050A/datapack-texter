@@ -1,4 +1,5 @@
 /** The work space: the parts of the advancement as nodes, linked as data flows. Drag to move and to link. */
+import { spaceOver } from '../../item/webview/keys.ts';
 import { L } from '../core/texts.ts';
 import { cssColor, displayOf, formatRange, frameOf, iconOf, isObject, parentOf, plainText, problemsOf, requirementsOf, textColor, type Json, type JsonObject, type Point } from '../core/model.ts';
 import { triggerFor } from '../core/triggers.ts';
@@ -46,6 +47,7 @@ export function buildGraph(): HTMLElement {
   empty = h('div', { class: 'empty', hidden: true });
   onBackgroundImages(refreshTabBackground);
   canvas = h('div', { class: 'canvas', tabindex: 0, 'aria-label': 'graph' }, world, marquee, empty, h('div', { class: 'hint' }, t('advancement.hint')));
+  space = spaceOver(canvas, (held) => { canvas.style.cursor = held ? 'grab' : ''; });
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
   canvas.addEventListener('pointerup', up);
@@ -309,14 +311,15 @@ function keyUnder(e: PointerEvent): string | undefined {
   return undefined;
 }
 
+let space = () => false;
 function down(e: PointerEvent) {
   if (e.button === 2) return;
   canvas.focus({ preventScroll: true });
   const target = e.target as HTMLElement;
   const key = keyAt(target);
   const w = toWorld(e);
-  // The wheel button moves the view; the left button selects, moves and links.
-  if (e.button === 1) {
+  // The wheel button moves the view, and so does Space with the left one; the left button selects, moves and links.
+  if (e.button === 1 || (!e.button && space())) {
     e.preventDefault();
     drag = { kind: 'pan', start: { x: e.clientX, y: e.clientY }, view: { x: view.x, y: view.y }, moved: false };
   } else if (e.button !== 0) {

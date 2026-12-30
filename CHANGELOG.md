@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1
+
+- On macOS the delete key removes what is chosen, texts name Cmd in place of Ctrl, and Cmd and the wheel zoom the timeline of TimelinER.
+- Touchpads zoom the pictures of WorldER evenly, and in Biome SourcER and the graph of AdvancementER one moves with Space held while dragging.
+
 ## 2.1.0
 
 - Biome SourcER, the editor of biome sources: **Edit in Biome SourcER** in DimensionER and PresetER opens a tab with all biomes, a large map of their climates, which is zoomed with the wheel and whose areas are dragged and resized, and the exact values. Biomes of the game and of data packs can be added. What is changed there is seen in DimensionER at once, and is saved with the file. The form for the values of an entry in DimensionER is now there.

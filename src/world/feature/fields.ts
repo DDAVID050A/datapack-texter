@@ -1,4 +1,5 @@
 /** The fields of FeaturER: for each type of value one that shows what it does. What has none of its own gets the common form. */
+import { isDelete } from '../../item/webview/keys.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { full, short } from '../../item/core/data.ts';
 import { rangeText, type Field, type Ref, type Resolved } from '../../item/core/engine.ts';
@@ -153,7 +154,7 @@ export function fieldsOf(hooks: Hooks) {
       following(bar, () => { if (!held) bar.max = String(top()); bar.value = String(v()); });
       hooks.follow(() => { if (document.activeElement !== input) input.value = String(v()); });
       const row = h('div', { class: 'entry field-of', tabIndex: 0, 'data-field': key([...path, i]) }, h('div', { class: 'entry-head' }, dot, h('div', { class: 'grow' }, ...draw([...path, i, ...inner])), input, following(h('span', { class: 'share' }), (el) => { el.textContent = `${((odds()[i] ?? 0) * 100).toFixed(1)}%`; }), button('icon danger', tr('biome.remove'), () => put(path, list().filter((_, k) => k !== i)), '✕')), bar);
-      row.onkeydown = (e) => { if (e.key === 'Delete' && e.target === row) { e.preventDefault(); put(path, list().filter((_, k) => k !== i)); } };
+      row.onkeydown = (e) => { if (isDelete(e) && e.target === row) { e.preventDefault(); put(path, list().filter((_, k) => k !== i)); } };
       return row;
     });
     const all = h('div', { class: 'share-bar' }, ...rows.map((_, i) => following(h('i'), (el) => { el.style.flexGrow = String(odds()[i] ?? 0); el.style.background = barOf(i); })));

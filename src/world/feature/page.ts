@@ -1,4 +1,5 @@
 /** The page of FeaturER: at the left the values of a feature, laid out for its type, or how one is placed; at the right the feature itself, slices of it, at which heights it is, and what it comes to. */
+import { isDelete } from '../../item/webview/keys.ts';
 import { speedField, speedWheel } from '../webview/speed.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { full, short } from '../../item/core/data.ts';
@@ -155,7 +156,7 @@ function rows(path: Path, body: (p: Path, ref: Ref) => (HTMLElement | undefined)
     grip.ondragend = () => { dragged = undefined; mark(); };
     row.ondragover = (e) => { if (dragged?.from !== name) return; e.preventDefault(); mark(row, under(e)); };
     row.ondrop = (e) => { if (dragged?.from !== name) return; e.preventDefault(); const { i: from } = dragged, to = under(e) ? i + 1 : i, next = [...list()], [x] = next.splice(from, 1); dragged = undefined; mark(); const end = to > from ? to - 1 : to; parts.moved(path, (k) => (k === from ? end : k - (k > from ? 1 : 0) + (k - (k > from ? 1 : 0) >= end ? 1 : 0))); next.splice(end, 0, x); F.put(path, next); };
-    row.onkeydown = (e) => { if (e.key === 'Delete' && e.target === row) { e.preventDefault(); gone(); } };
+    row.onkeydown = (e) => { if (isDelete(e) && e.target === row) { e.preventDefault(); gone(); } };
     return row;
   }), extra ?? h('button', { type: 'button', class: 'add-wide', onclick: () => F.put(path, [...list(), fresh()]) }, '+ ' + tr('dimension.add'))];
 }

@@ -1,4 +1,5 @@
 /** The page of TimelinER: the tracks over the time at the left, what is chosen of them beside it, and the place they make at the right, which plays. */
+import { turns } from '../../item/webview/keys.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { compareVersions, full, short, writtenKey } from '../../item/core/data.ts';
 import type { Issue, Resolved } from '../../item/core/engine.ts';
@@ -92,15 +93,17 @@ function look(next: [number, number] | undefined) {
 }
 scroller.addEventListener('wheel', (e) => {
   const graph = (e.target as HTMLElement).closest<HTMLElement>('.tl-graph');
-  if (!e.ctrlKey && !e.shiftKey && !graph) return;
+  // Cmd on a Mac, whose touchpad says Ctrl where two fingers go apart.
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (!ctrl && !e.shiftKey && !graph) return;
   e.preventDefault();
-  const [a, b] = range(), by = e.deltaY || e.deltaX, r = area.querySelector('.tl-ruler')!.getBoundingClientRect(), t = tOf(e.clientX - r.left);
+  const [a, b] = range(), by = turns({ deltaY: e.deltaY || e.deltaX, deltaMode: e.deltaMode, ctrlKey: e.ctrlKey }), r = area.querySelector('.tl-ruler')!.getBoundingClientRect(), t = tOf(e.clientX - r.left);
   // Over the graph both ways at once, over its numbers only the values, around where the mouse is.
-  if (graph && !e.ctrlKey && !e.shiftKey) {
+  if (graph && !ctrl && !e.shiftKey) {
     const f = Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0018), id = graph.dataset.lane!, box = graph.getBoundingClientRect();
     zoomValues(id, f, vOf(e.clientY - box.top, views.get(id)!, TALL));
     if ((e.target as HTMLElement).closest('.tl-axis')) drawLanes(); else look([t - (t - a) * f, t + (b - t) * f]);
-  } else if (e.ctrlKey) { const f = by > 0 ? 1.25 : 0.8; look([t - (t - a) * f, t + (b - t) * f]); } else { const d = (b - a) * 0.1 * Math.sign(by); look([a + d, b + d]); }
+  } else if (ctrl) { const f = 1.25 ** by; look([t - (t - a) * f, t + (b - t) * f]); } else { const d = (b - a) * 0.1 * by; look([a + d, b + d]); }
 }, { passive: false });
 
 /** Follows the mouse until the button is let go; the lanes may be drawn anew meanwhile. */

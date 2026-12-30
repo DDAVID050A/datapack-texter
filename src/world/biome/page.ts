@@ -1,4 +1,5 @@
 /** The page of BiomER: the tabs at the left, and beside them the values of one, below a picture of the biome where they change how it looks. */
+import { isDelete, turns } from '../../item/webview/keys.ts';
 import type { Looks } from '../feature/looks.ts';
 import { Shelf } from '../feature/view.ts';
 import { Skins } from '../chunks/skins.ts';
@@ -229,7 +230,7 @@ function buildView() {
   flat.onpointerdown = (e) => { flat.setPointerCapture(e.pointerId); taken = { x: e.clientX, y: e.clientY, u: cut.plane === 'xy' ? place.x : place.z, v: cut.y }; };
   flat.onpointermove = (e) => { if (!taken) return; const k = cut.size / Math.max(1, flat.clientHeight); place[cut.plane === 'xy' ? 'x' : 'z'] = Math.round(taken.u - (e.clientX - taken.x) * k); cut.y = Math.round(taken.v + (e.clientY - taken.y) * k); showTools(); drawSlice(); };
   flat.onpointerup = flat.onpointercancel = () => { taken = undefined; };
-  flat.addEventListener('wheel', (e) => { e.preventDefault(); cut.size = Math.max(16, Math.min(384, cut.size * 1.2 ** Math.sign(e.deltaY))); drawSlice(); }, { passive: false });
+  flat.addEventListener('wheel', (e) => { e.preventDefault(); cut.size = Math.max(16, Math.min(384, cut.size * 1.2 ** turns(e))); drawSlice(); }, { passive: false });
   let hold: { x: number; y: number; turn: Turn } | undefined;
   canvas.onpointerdown = (e) => { if (e.button === 1) return; canvas.setPointerCapture(e.pointerId); hold = { x: e.clientX, y: e.clientY, turn: { ...turn } }; };
   canvas.onpointermove = (e) => {
@@ -377,7 +378,7 @@ function mobs(): HTMLElement[] {
     ...(chance ? [optional('Creature Spawn Probability', chance, ['creature_spawn_probability'])] : []), ...(costs ? [optional('Spawn Costs', costs, ['spawn_costs'])] : [])];
 }
 /** Del takes a row away, but not while something in it is typed. */
-function deletes(row: HTMLElement, gone: () => void) { row.addEventListener('keydown', (e) => { if (e.key === 'Delete' && e.target === row) { e.preventDefault(); gone(); } }); }
+function deletes(row: HTMLElement, gone: () => void) { row.addEventListener('keydown', (e) => { if (isDelete(e) && e.target === row) { e.preventDefault(); gone(); } }); }
 
 // ---- features and carvers ----------------------------------------------------------------------------------
 

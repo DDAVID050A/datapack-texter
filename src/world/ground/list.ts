@@ -1,4 +1,5 @@
 /** The rules of the ground as a list that is read from above: if …, then a block, or the rules within. A capsule opens what it says. */
+import { isDelete } from '../../item/webview/keys.ts';
 import { idButton, tagButton } from '../../item/webview/form.ts';
 import { tr } from '../../item/core/i18n.ts';
 import { compareVersions, full, short } from '../../item/core/data.ts';
@@ -84,7 +85,7 @@ export function ruleList(host: Host) {
       dead ? h('small', { class: 'dead-note' }, tr('ground.neverRuns')) : undefined,
       nested && !shut ? h('div', { class: 'rule-list', 'data-list': key(list) }, ...rows(list, deep + 1), adder(list)) : undefined);
     // Deletes at once, as everywhere; what is typed in a field stays its own.
-    el.onkeydown = (e) => { if (e.key !== 'Delete' || e.target !== el) return; e.preventDefault(); e.stopPropagation(); remove(path); };
+    el.onkeydown = (e) => { if (!isDelete(e) || e.target !== el) return; e.preventDefault(); e.stopPropagation(); remove(path); };
     const grip = el.querySelector<HTMLElement>('.grip');
     if (grip) {
       grip.ondragstart = (e) => { e.stopPropagation(); dragged = path; e.dataTransfer!.effectAllowed = 'move'; e.dataTransfer!.setData('text/plain', textOf(value)); e.dataTransfer!.setDragImage(el, 8, 8); };

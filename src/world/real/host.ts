@@ -16,7 +16,7 @@ export interface RealAsk { key: string; version: string; seed: string; dimension
 export interface OpenSave { name: string; seed: string; version: string; structures: boolean; place?: Save['place']; files: WorldFiles }
 export type RealState = { is: 'consent'; size: number } | { is: 'loading'; part: number } | { is: 'starting' } | { is: 'making' } | { is: 'ready' } | { is: 'failed'; why: string } | { is: 'java'; major: number };
 export type RealMessage = { type: 'real'; key: string; state: RealState } | { type: 'realChunks'; key: string; zoom: string; group: [number, number]; chunks: Bytes[]; /** Whether that is all of the group. */ whole: boolean } | { type: 'save'; save?: OpenSave };
-const AGREED = 'real.eula', KEPT = 20, IDLE = 5 * 60000, LOOK = 3000;
+const AGREED = 'real.eula', IDLE = 5 * 60000, LOOK = 3000;
 /** What the game makes of a seed for the borders of biomes. */
 export function zoomOf(seed: string): string { const b = Buffer.alloc(8); b.writeBigInt64LE(BigInt.asIntN(64, BigInt(seed))); return String(createHash('sha256').update(b).digest().readBigInt64LE(0)); }
 /** A data pack, with what its files are. */
@@ -202,13 +202,14 @@ export class RealHost {
   }
   /** The page has forgotten them, or is a new one. */
   forget(key?: string, groups?: [number, number][]) { if (!groups) { this.sent.clear(); this.looked.clear(); } else for (const g of groups) this.sent.delete(`${key} ${g.join(' ')}`); }
-  /** Of the worlds that were made only the last ones are kept: they are only what the page shows. */
+  /** Of the worlds that were made only the last ones are kept (datapackTexter.exact.keptWorlds): they are only what the page shows. */
   private async tidy(world: World) {
+    const kept = Math.max(1, Math.min(100, Math.round(vscode.workspace.getConfiguration('datapackTexter').get<number>('exact.keptWorlds', 5) || 5)));
     await fs.mkdir(world.folder, { recursive: true });
     await fs.writeFile(path.join(world.folder, 'done.json'), JSON.stringify(world.done));
     for (const v of await fs.readdir(this.folder).catch(() => [])) {
       const all = path.join(this.folder, v, 'worlds'), names = (await fs.readdir(all).catch(() => [])).filter((n) => /^[0-9a-f]{16}$/.test(n) && n !== world.id), aged = await Promise.all(names.map(async (n) => ({ n, at: (await fs.stat(path.join(all, n, 'done.json')).catch(() => undefined))?.mtimeMs ?? 0 })));
-      for (const o of aged.sort((a, b) => b.at - a.at).slice(KEPT - 1)) await fs.rm(path.join(all, o.n), { recursive: true, force: true }).catch(() => undefined);
+      for (const o of aged.sort((a, b) => b.at - a.at).slice(kept - 1)) await fs.rm(path.join(all, o.n), { recursive: true, force: true }).catch(() => undefined);
     }
   }
 }

@@ -3501,6 +3501,7 @@
   "package.cfg.dimensionTypes.codeLens": "차원 유형 파일 위에 \"차원 유형 수정 (Dimension TypER)\"을 표시합니다.",
   "package.cfg.3d.inverted": "3D 그림(NoisER, DensitER, Noise SettER)을 끌어서 돌릴 때 마우스와 반대 방향으로 돌립니다.",
   "package.cfg.3d.renderDistance": "DensitER, Noise SettER, DimensionER의 3D 월드에서 보이는 거리. 게임과 같이 16블록 청크 단위입니다.",
+  "package.cfg.exact.keptWorlds": "Exact가 공식 서버로 만든 월드를 다시 볼 때 바로 보이도록 저장해 두는 개수. 다음에 Exact를 쓸 때 오래된 것부터 지웁니다. 월드 하나에 약 30MB입니다.",
   "package.cfg.2d.moveSpeed": "WorldER의 2D 프리뷰를 키(W, A, S, D)로 움직이는 속도의 배율. 2는 두 배, 0.5는 절반입니다.",
   "package.cfg.noises.openIn": "노이즈 편집 창(NoisER)이 열리는 위치.",
   "package.cfg.noises.window": "편집 창들의 창 (없으면 새 최대화 창)",

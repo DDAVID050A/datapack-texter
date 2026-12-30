@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.4
+
+- **Exact** keeps the last 5 worlds it made, not 20, which took up to some hundreds of MB; `datapackTexter.exact.keptWorlds` sets how many.
+
 ## 2.1.3
 
 - In Seed ReversER structures and features show the biomes they are in, and are found by them: so the right kind of a ruined portal or an abandoned camp is chosen.

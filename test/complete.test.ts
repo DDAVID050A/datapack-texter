@@ -130,3 +130,13 @@ test('IDs and written-out values', () => {
   assert.ok(labels({ type: 'component' }, '{"text":"a","cl|').includes('click_event'));
   assert.ok(labels({ type: 'component' }, '{"cl|', dataFor('1.21.4')).includes('clickEvent'));
 });
+
+test('the files of the data packs are among the IDs of commands', () => {
+  const d = { ...data, ids: { ...data.ids, loot_table: ['example:chest'], predicate: ['example:near'], structure: ['example:house/one'], 'worldgen/biome': ['example:glade', ...data.ids['worldgen/biome']], dimension: ['example:sky'] } }, has = (text: string, id: string) => assert.ok(labels({ type: 'command' }, text, d).includes(id), text);
+  has('/loot give @s loot example:|', 'example:chest');
+  has('/execute if predicate example:|', 'example:near');
+  has('/place template example:|', 'example:house/one');
+  has('/locate biome example:|', 'example:glade');
+  has('/execute in example:|', 'example:sky');
+  has('/kill @e[predicate=example:|', 'example:near');
+});

@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
+import * as jsonc from 'jsonc-parser';
 import { factsOfProvider } from '../computer/factScan.ts';
+import { packFileIds } from '../projectLists.ts';
 import { emptyFacts, factsOfFunction, idOfFile, mergeFacts, type ProjectFacts } from './project.ts';
 
 /** Keeps what the open folders' datapacks declare, as their files change. */
@@ -26,8 +28,12 @@ export class ProjectIndex implements vscode.Disposable {
 
   constructor() {
     const watcher = vscode.workspace.createFileSystemWatcher(FILES);
+    // A file that comes or goes is a name more or less, whatever is in it: the lists of the forms are read anew then.
+    const files = vscode.workspace.createFileSystemWatcher('**/data/*/**/*.{json,mcfunction,nbt}', false, true, false);
     this.subscriptions.push(
-      watcher,
+      watcher, files,
+      files.onDidCreate(() => this.filesChanged()),
+      files.onDidDelete(() => this.filesChanged()),
       watcher.onDidCreate(uri => this.readSoon(uri)),
       watcher.onDidChange(uri => this.readSoon(uri)),
       watcher.onDidDelete(uri => this.forget(uri)),
@@ -60,6 +66,7 @@ export class ProjectIndex implements vscode.Disposable {
     }
     this.changedNow();
     // Added folders are read on the next question.
+    this.ids = undefined;
     this.ready = undefined;
   }
 
@@ -102,6 +109,11 @@ export class ProjectIndex implements vscode.Disposable {
     return n;
   }
 
+  private ids?: Promise<Record<string, string[]>>;
+  /** The IDs of the files of the open data packs, by registry. */
+  fileIds(): Promise<Record<string, string[]>> { return (this.ids ??= packFileIds()); }
+  private filesChanged() { this.ids = undefined; this.changedNow(); }
+
   private changedNow() {
     this.merged = undefined;
     clearTimeout(this.changeTimer);
@@ -112,8 +124,9 @@ export class ProjectIndex implements vscode.Disposable {
     const path = uri.path;
     const id = idOfFile(path);
     const lang = /\/assets\/[^/]+\/lang\/en_us\.json$/.test(path);
+    const sounds = /\/assets\/([a-z0-9_.-]+)\/sounds\.json$/.exec(path)?.[1];
     const provider = /\/context_(?:float|int)_provider\//.test(path) && path.endsWith('.json');
-    if (!path.endsWith('.mcfunction') && !id && !lang && !provider) return;
+    if (!path.endsWith('.mcfunction') && !id && !lang && !provider && !sounds) return;
     const key = uri.toString();
     const turn = this.turn(key);
     let text: string;
@@ -129,6 +142,8 @@ export class ProjectIndex implements vscode.Disposable {
     let facts = emptyFacts();
     try {
       if (path.endsWith('.mcfunction')) facts = factsOfFunction(text);
+      // Comments do not keep the game from reading it.
+      if (sounds) facts.sounds = Object.keys(jsonc.parse(text.replace(/^\uFEFF/, ''), [], { allowTrailingComma: true }) as object ?? {}).map(k => `${sounds}:${k}`);
       if (lang) facts.lang = Object.keys(JSON.parse(text) as object);
       if (provider) Object.assign(facts, factsOfProvider(JSON.parse(text)));
     } catch {

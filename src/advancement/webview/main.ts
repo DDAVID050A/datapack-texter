@@ -5,14 +5,16 @@ import { forgetVanillaRoots, receiveVanillaRoot } from './tabBackground.ts';
 import { L } from '../core/texts.ts';
 import type { Change, ToPage } from '../core/protocol.ts';
 import { displayOf, frameOf, iconOf, isObject, parentOf, type Frame } from '../core/model.ts';
-import { canRedo, canUndo, changes, current, external, load, mutate, redo, saved, store, textOf, undo, onChange, type WNode } from './store.ts';
+import { getAt, setAt } from '../core/schema.ts';
+import { canRedo, canUndo, changes, current, edit, external, load, mutate, redo, revision, saved, store, textOf, undo, onChange, type WNode } from './store.ts';
 import { loadedPositions, place, relayout } from './parts.ts';
 import { buildGraph, fit, onFocusField, onSelection, refreshTabBackground, renderGraph, restoreView, resetIcons, savePositions, zoom } from './graph.ts';
 import { editorOpen, openEditor, renderEditor } from './editor.ts';
-import { addCriterion, addDisplay, addParent, addRewards, duplicate, remove, setFrame } from './ops.ts';
+import { addCriterion, addDisplay, addParent, addRewards, duplicate, remove, setFrame, setParent } from './ops.ts';
 import { pickTrigger } from './picker.ts';
-import { arrangeTree, buildTree, fitTree, forgetTreeIcons, receiveTreeIcons, renderTree, selectInTree, setTreePlaces, undoTree, zoomTree } from './tree.ts';
+import { arrangeTree, buildTree, fitTree, forgetTreeIcons, receiveTreeIcons, redoTree, renderTree, selectInTree, setTreePlaces, undoTree, zoomTree } from './tree.ts';
 import { h, setTexts, t, toast, tr, typing, vscode, warn } from './ui.ts';
+import { undoKeys } from '../../item/webview/undo.ts';
 
 declare const PACK_ROOT: string;
 declare const FOCUS_ID: string | null;
@@ -264,6 +266,10 @@ document.addEventListener('editpredicate', e => {
   vscode.postMessage({ type: 'editPredicate', id: store.current, ...(e as CustomEvent<{ path: (string | number)[]; root: string }>).detail });
 });
 
+document.addEventListener('edittag', e => {
+  vscode.postMessage({ type: 'editTag', id: store.current, ...(e as CustomEvent<{ path: (string | number)[]; registry: string; tag: string }>).detail });
+});
+
 document.addEventListener('editicon', () => {
   save();
   vscode.postMessage({ type: 'editIcon', id: store.current });
@@ -282,18 +288,20 @@ function save() {
 
 // ---------- keys ----------
 
+// In the dialog of a node, what was done in it can be undone; in one above it, only what its fields have.
+undoKeys({
+  undo: () => (tree && !editorOpen() ? undoTree() : undo()), redo: () => (tree && !editorOpen() ? redoTree() : redo()), now: () => revision,
+  only: () => document.querySelectorAll('dialog[open]').length > (editorOpen() ? 1 : 0),
+});
 addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
   if (typing(e) || editorOpen() || document.querySelector('dialog[open]')) return;
   if (tree) {
-    if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undoTree(); }
-    else if (!mod && (e.key === 'f' || e.key === 'F')) fitTree();
+    if (!mod && (e.key === 'f' || e.key === 'F')) fitTree();
     return;
   }
-  if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
-  else if (mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); }
-  else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
+  if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(); }
   else if (e.key === 'f' || e.key === 'F') fit();
   else if (e.key === 'Escape') { store.selected.clear(); store.edge = undefined; renderAll(); }
@@ -363,6 +371,17 @@ addEventListener('message', (e: MessageEvent<ToPage>) => {
       renderAll(false);
       break;
     }
+    case 'madeAs':
+      if (parentOf(current()?.json ?? null) === m.from) { setParent(m.id); renderEditor(true); }
+      break;
+    case 'tagNamed':
+      if (m.id !== store.current) break;
+      edit(j => {
+        const now = getAt(j, m.path), bare = typeof now === 'string' ? now.replace(/^#/, '') : undefined;
+        if (bare !== undefined && (bare.includes(':') ? bare : 'minecraft:' + bare) === m.from) setAt(j, m.path, (String(now).startsWith('#') ? '#' : '') + m.tag);
+      }, 'other');
+      renderEditor(true);
+      break;
     case 'saved':
       store.saving = false;
       if (m.ok) { saved(saving); toast(tr(L('advancement.saved'))); }

@@ -154,6 +154,7 @@ function selectorItems(text: string, cursor: number, data: CompletionData, holde
   switch (key) {
     case 'type': return value(withShort(data.entityTypes.map(full)));
     case 'gamemode': return value(GAME_MODES);
+    case 'predicate': return value((data.ids.predicate ?? []).map(full));
     case 'sort': return value(SORTS);
     case 'tag': return value(data.project.tags);
     case 'team': return value(data.project.teams);
@@ -206,12 +207,18 @@ function argumentWords(node: CommandNode, typed: string, data: CompletionData, w
     case 'item_stack': case 'item_predicate': return idList('item', data);
     case 'block_state': case 'block_predicate': return withShort((data.ids.block ?? []).map(full));
     case 'function': return data.project.functions;
+    // What such an ID is of is told by the command alone.
+    case 'resource_location': { const of = words.includes('template') ? 'structure' : words[0] === 'advancement' || words[0] === 'recipe' ? words[0] : undefined; return of ? (data.ids[of] ?? []).map(full) : []; }
+    case 'dimension': return [...(data.ids.dimension ?? []).map(full), ...PARSER_WORDS.dimension];
+    case 'loot_table': return (data.ids.loot_table ?? []).map(full);
+    case 'loot_predicate': return (data.ids.predicate ?? []).map(full);
+    case 'loot_modifier': return (data.ids.item_modifier ?? []).map(full);
     case 'dialog': return idList('dialog', data);
     case 'particle': return withShort((data.ids.particle_type ?? []).map(full));
     case 'uuid': return [randomUuid()];
     case 'resource': case 'resource_key': case 'resource_or_tag': case 'resource_or_tag_key': case 'resource_selector': {
       if (node.g === 'entity_type') return withShort(data.entityTypes.map(full));
-      return withShort((data.ids[node.g ?? ''] ?? []).map(full));
+      return withShort([...(data.ids[node.g ?? ''] ?? []).map(full), ...(node.p.includes('or_tag') ? (data.ids['tag/' + node.g] ?? []).map((t) => '#' + full(t)) : [])]);
     }
   }
   return PARSER_WORDS[node.p ?? ''] ?? [];

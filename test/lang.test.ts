@@ -24,7 +24,7 @@ test('every language file is named as in the game, and says its name and code', 
 });
 
 test('languages have only the keys of English, named as the game names its own, and Korean has all', () => {
-  for (const key of Object.keys(en)) assert.match(key, /^(language|package|text|computer|component|recipe|advancement|enchant|predicate|modifier|usage|pack|filter|dialog|loot|tag)\.[A-Za-z0-9_./-]+$/, key);
+  for (const key of Object.keys(en)) assert.match(key, /^(language|package|text|computer|component|recipe|advancement|enchant|predicate|modifier|usage|pack|filter|dialog|loot|tag|create|world|dimension|noise|density|ground|realm|biome|feature|carver|preset|timeline|structure|seed)\.[A-Za-z0-9_./-]+$/, key);
   for (const f of files) assert.deepEqual(Object.keys(read(f)).filter((k) => !(k in en)), [], f);
   assert.deepEqual(Object.keys(ko), Object.keys(en));
 });
@@ -56,7 +56,7 @@ test('every key the code asks for is there', () => {
   const asked = new Set<string>();
   for (const f of [...walk('src'), ...walk('webview')].filter((f) => f.endsWith('.ts'))) {
     const text = fs.readFileSync(f, 'utf8');
-    for (const m of text.matchAll(/(?<![\w.$])(?:t|tr|L)\('((?:text|component|computer|recipe|advancement|enchant|predicate|modifier|usage|pack|filter|dialog|loot|tag)\.[^']+)'/g)) asked.add(m[1]);
+    for (const m of text.matchAll(/(?<![\w.$])(?:t|tr|L)\('((?:text|component|computer|recipe|advancement|enchant|predicate|modifier|usage|pack|filter|dialog|loot|tag|create|world|dimension|noise|density|ground|realm|biome|feature|carver|preset|timeline|structure|seed)\.[^']+)'/g)) asked.add(m[1]);
     for (const m of text.matchAll(/why: '(component\.[^']+)'/g)) asked.add(m[1]);
     // The calculator's own keys, without their prefix.
     if (f.startsWith('src/computer/')) for (const m of text.matchAll(CALCULATOR)) asked.add('computer.' + m[1]);
@@ -68,7 +68,7 @@ test('every key the code asks for is there', () => {
   assert.deepEqual([...asked].filter((k) => !(k in en)), []);
   // Those of the editors are all used; the calculator, the descriptions of components and the recipe formats also build keys.
   // The names of the effects and values of enchantments are built from their IDs too.
-  const unused = Object.keys(en).filter((k) => /^(text|component|recipe|advancement|enchant|predicate|modifier|usage|pack|filter|dialog|loot|tag)\./.test(k) && !/^(component\.(info|category|mob|part)|recipe\.(format|type|slot|field|station)|enchant\.(effect|field)|predicate\.(type|field|category)|modifier\.(type|category)|dialog\.(kind|about|role|group|field|action|after_action|then)|loot\.(type|field|about)|tag\.registry)\./.test(k) && !asked.has(k));
+  const unused = Object.keys(en).filter((k) => /^(text|component|recipe|advancement|enchant|predicate|modifier|usage|pack|filter|dialog|loot|tag|create|world|dimension|noise|density|ground|realm|biome|feature|carver|preset|timeline|structure|seed)\./.test(k) && !/^(component\.(info|category|mob|part)|recipe\.(format|type|slot|field|station)|enchant\.(effect|field)|predicate\.(type|field|category|world)|modifier\.(type|category)|dialog\.(kind|about|role|group|field|action|after_action|then)|loot\.(type|field|about)|tag\.registry|dimension\.(field|attribute|preset|tab|group)|density\.(kind|about|group|slot|field|axis|tiling|height|rarity|metric|mode)|ground\.(about|group|height|route)|realm\.(generator|source|flat)|structure\.(type|processor)|seed\.(layer|at|side)|feature\.(type|modifier|mode))\./.test(k) && !asked.has(k));
   assert.deepEqual(unused, []);
 });
 

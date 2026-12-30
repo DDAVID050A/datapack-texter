@@ -20,10 +20,12 @@ export class Completer implements vscode.Disposable {
   dispose() {}
 
   async complete(question: Question, definitions: Definitions): Promise<Completions> {
+    // Those of the open data packs before those of the game.
+    const files = await this.project.fileIds(), ids = Object.fromEntries([...new Set([...Object.keys(definitions.ids ?? {}), ...Object.keys(files)])].map((k) => [k, [...(files[k] ?? []), ...(definitions.ids?.[k] ?? [])]]));
     const data: CompletionData = {
       version: definitions.version,
       commands: definitions.commands,
-      ids: definitions.ids ?? {},
+      ids,
       entityTypes: definitions.entityTypes ?? [],
       nbt: definitions.nbt,
       lang: question.context.type === 'ids' && question.context.list === 'translation' ? this.translationKeys() : [],

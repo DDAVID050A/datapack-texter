@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { FILE } from '../erLinks.ts';
 import { webviewHtml } from '../webviewHtml.ts';
 import { attachTabIcon } from '../tabIcons.ts';
 import { fromLines, fromRuns, linesToRuns, splitLines, toRuns, type Run } from './component.ts';
@@ -523,6 +524,9 @@ export class TextPanel {
       case 'copy':
         await vscode.env.clipboard.writeText(message.text);
         this.post({ type: 'copied' });
+        break;
+      case 'editDialog':
+        if (this.document) await vscode.commands.executeCommand('datapackTexter.tags.editId', FILE + 'dialog', message.id, this.document.uri);
         break;
       case 'showSource': {
         if (!this.document) return;

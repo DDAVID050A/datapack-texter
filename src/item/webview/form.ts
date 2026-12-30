@@ -1,4 +1,5 @@
 // Schema driven forms.
+import { FILE, isId, LINKS } from '../../erLinks.ts';
 import { tr } from '../core/i18n.ts';
 import { typeText } from '../core/assist.ts';
 import { full, short, writtenKey } from '../core/data.ts';
@@ -17,12 +18,14 @@ export interface FormHost {
 	 * `typing`: an ID is still being typed into its field (each key), not yet chosen, entered or left.
 	 */
 	set(path: Path, value: Val | undefined, rerender: boolean, typing?: boolean): void;
+	/** Opens a tag in the tag editor, `id` without #. */
+	editTag?(path: Path, registry: string, id: string): void;
 	/** Opens a text component in the text component editor; only when the item is in a file. */
 	editText?(path: Path): void;
 	/** Opens a number provider (26.3 and later) in the calculator. */
 	editProvider?(path: Path, kind: 'int' | 'float'): void;
 	/** Opens a predicate in the predicate editor; `ref` where also the ID of one may stand. */
-	editPredicate?(path: Path, root: 'predicate' | 'ref' | 'item' | 'components' | 'list'): void;
+	editPredicate?(path: Path, root: 'predicate' | 'ref' | 'item' | 'components' | 'list' | 'block' | 'rule'): void;
 	/** Which of them open there; all of them when it is not said. */
 	predicateRoots?: string[];
 	/** Opens the components an item, a block or an entity has to have in the item component editor. */
@@ -122,7 +125,7 @@ function wordsOf(v: Val | undefined): string {
 	return isObj(v) ? wordsOf(v.text ?? v.translate ?? '') + (v.extra === undefined ? '' : wordsOf(v.extra)) : '';
 }
 const ITEMS = new Set(['::java::world::item::ItemStackTemplate', '::java::world::item::ItemStack']);
-const PREDICATES: Record<string, 'predicate' | 'ref' | 'item' | 'components'> = { '::java::world::component::DataComponentPredicate': 'components', '::java::data::advancement::predicate::ItemPredicate': 'item', '::java::data::predicate::Predicate': 'predicate', '::java::data::predicate::PredicateRef': 'ref' };
+const PREDICATES: Record<string, 'predicate' | 'ref' | 'item' | 'components' | 'block' | 'rule'> = { '::java::data::worldgen::feature::block_predicate::BlockPredicate': 'block', '::java::data::worldgen::processor_list::RuleTest': 'rule', '::java::world::component::DataComponentPredicate': 'components', '::java::data::advancement::predicate::ItemPredicate': 'item', '::java::data::predicate::Predicate': 'predicate', '::java::data::predicate::PredicateRef': 'ref' };
 
 export function form(host: FormHost, ref: Ref, path: Path, depth = 0): HTMLElement {
 	const type = host.engine.named(ref) ?? '';
@@ -204,10 +207,12 @@ function numberInput(host: FormHost, path: Path, value: Val | undefined, r: Extr
 	const n = num(value);
 	if (value !== undefined && n === undefined) return mismatch(host, path, value, () => 0);
 	const int = r.num !== 'float' && r.num !== 'double';
+	const whole = typeof r.attrs.divisible_by === 'number' ? r.attrs.divisible_by : 1;
 	const inp = h('input', { type: 'text', inputMode: 'decimal', class: 'number', value: n === undefined ? '' : String(n), placeholder: r.range ? rangeText(r.range) : int ? tr('component.integer') : tr('component.number'), 'data-path': id(path) });
 	const step = (d: number) => {
 		const cur = Number(inp.value) || 0;
-		inp.value = String(Number((cur + d).toFixed(6)));
+		// To the next multiple, where only those are right.
+		inp.value = String(whole > 1 ? (d > 0 ? Math.floor(cur / whole) + d / whole : Math.ceil(cur / whole) + d / whole) * whole : Number((cur + d).toFixed(6)));
 		commit();
 	};
 	const commit = () => {
@@ -221,7 +226,7 @@ function numberInput(host: FormHost, path: Path, value: Val | undefined, r: Extr
 	inp.addEventListener('keydown', (e) => {
 		if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
 		e.preventDefault();
-		step((e.key === 'ArrowUp' ? 1 : -1) * (int ? (e.shiftKey ? 10 : 1) : e.shiftKey ? 1 : 0.1));
+		step((e.key === 'ArrowUp' ? 1 : -1) * (int ? whole * (e.shiftKey ? 10 : 1) : e.shiftKey ? 1 : 0.1));
 	});
 	let color: HTMLInputElement | undefined;
 	const kind = r.attrs.color;
@@ -233,17 +238,42 @@ function numberInput(host: FormHost, path: Path, value: Val | undefined, r: Extr
 			host.set(path, Number(inp.value), false);
 		});
 	}
-	return h('div', { class: 'row-inline' }, color, inp, btn('−', tr('component.decrease'), () => step(int ? -1 : -0.1)), btn('+', tr('component.increase'), () => step(int ? 1 : 0.1)), r.range ? h('small', { class: 'hint' }, rangeText(r.range)) : undefined);
+	return h('div', { class: 'row-inline' }, color, inp, btn('−', tr('component.decrease'), () => step(int ? -whole : -0.1)), btn('+', tr('component.increase'), () => step(int ? whole : 0.1)), r.range ? h('small', { class: 'hint' }, rangeText(r.range)) : undefined);
 }
 
+/** Another tag in place of the one that is named at a place, which keeps its # if it has one. */
+export function nameTag(host: FormHost, path: Path, id: string) {
+	// The key of a value: it stays where it is, with its value.
+	if (path.at(-1) === '%key') { const p = path.slice(0, -1), key = String(p.at(-1)), all = host.get(p.slice(0, -1)); if (all && typeof all === 'object' && !Array.isArray(all)) host.set(p.slice(0, -1), Object.fromEntries(Object.entries(all).map(([k, v]) => [k === key ? id : k, v])) as Obj, true); return; }
+	const now = host.get(path);
+	if (typeof now === 'string') host.set(path, (now.startsWith('#') ? '#' : '') + id, true);
+}
+/** The way to a tag in TagER, beside its field while there is one in it. `bare`: tags are written without # there. */
+export function tagButton(host: FormHost, path: Path, registry: string, bare = false): HTMLButtonElement {
+	const tag = () => { const v = host.get(path); return typeof v !== 'string' ? '' : v.startsWith('#') ? v.slice(1) : bare ? v : ''; };
+	const b = h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInTagERTip'), onclick: () => { const t = tag(); if (t) host.editTag?.(path, registry, full(t)); } }, tr('component.editInTagER'));
+	b.hidden = !tag();
+	return b;
+}
+/** The way to the file of the ID at a place, in the editor of its kind; nothing for what has none. `given`: the ID, where the page has it elsewhere; `small`: only a sign, as in a capsule. */
+export function idButton(host: FormHost, path: Path, registry: string, given?: string, small = false): HTMLButtonElement | undefined {
+	const link = LINKS[registry];
+	if (!link || !host.editTag || path.at(-1) === 'type') return undefined;
+	const now = () => { const v = given ?? host.get(path); return isId(v) ? v : undefined; }, text = tr('component.editIn', link.name);
+	const b = h('button', { type: 'button', class: small ? 'icon goto' : 'secondary textER', title: small ? text : tr('component.editInTip'), 'aria-label': text, onclick: () => { const v = now(); if (v) host.editTag!(path, FILE + registry, full(v)); } }, small ? '↗' : text);
+	b.hidden = !now();
+	return b;
+}
 function stringInput(host: FormHost, ref: Ref, path: Path, value: Val | undefined, r: Extract<Resolved, { kind: 'string' }>): HTMLElement {
 	if (value !== undefined && typeof value !== 'string') return mismatch(host, path, value, () => host.engine.generate(ref));
 	const v = (value as string | undefined) ?? '';
 	if (r.attrs.id) {
 		const isComponent = r.attrs.id.registry === 'data_component_type';
-		return combo(v, () => host.engine.suggestIds(r.attrs).map((x) => ({ value: x, hint: isComponent ? info(short(x))?.name : undefined })), {
-			'data-path': id(path), placeholder: r.attrs.id.tags === 'required' ? tr('component.namespaceTag') : tr('component.namespaceName'), onvalue: (x: string, done: boolean) => host.set(path, x, true, !done),
+		const button = r.attrs.id.tags && host.editTag ? tagButton(host, path, r.attrs.id.registry, r.attrs.id.tags === 'implicit') : undefined, file = r.attrs.id.tags === 'required' || r.attrs.id.tags === 'implicit' ? undefined : idButton(host, path, r.attrs.id.registry);
+		const field = combo(v, () => host.engine.suggestIds(r.attrs).map((x) => ({ value: x, hint: isComponent ? info(short(x))?.name : undefined })), {
+			'data-path': id(path), placeholder: r.attrs.id.tags === 'required' ? tr('component.namespaceTag') : tr('component.namespaceName'), onvalue: (x: string, done: boolean) => { host.set(path, x, true, !done); if (button) button.hidden = !(x.startsWith('#') ? x.length > 1 : r.attrs.id.tags === 'implicit' && !!x.trim()); if (file) file.hidden = !isId(x.trim()); },
 		});
+		return button || file ? h('div', { class: 'tag-field' }, field, button, file) : field;
 	}
 	// A name the project uses: what it has, to choose from or to type.
 	if (nameAttribute(r.attrs)) {
@@ -252,14 +282,16 @@ function stringInput(host: FormHost, ref: Ref, path: Path, value: Val | undefine
 		});
 	}
 	const c = r.attrs.color;
+	// #rrggbb, or #aarrggbb, of which the picker chooses the color and leaves the opacity.
+	const hex = c === 'hex_argb' ? /^#[0-9a-f]{8}$/i : /^#[0-9a-f]{6}$/i;
 	const multi = v.length > 60 || v.includes('\n') || r.attrs.text_component;
 	const inp = multi ? h('textarea', { rows: Math.min(6, Math.ceil(v.length / 60) || 1), spellcheck: false, 'data-path': id(path) }) : h('input', { type: 'text', spellcheck: false, 'data-path': id(path) });
 	inp.value = v;
-	inp.addEventListener('input', () => { host.set(path, inp.value, false); if (color && /^#[0-9a-f]{6}$/i.test(inp.value)) color.value = inp.value; });
+	inp.addEventListener('input', () => { host.set(path, inp.value, false); if (color && hex.test(inp.value)) color.value = '#' + inp.value.slice(-6); });
 	let color: HTMLInputElement | undefined;
-	if (c === 'hex_rgb') {
-		color = h('input', { type: 'color', 'aria-label': tr('component.chooseAColor'), value: /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff' });
-		color.addEventListener('input', () => { inp.value = color!.value; host.set(path, inp.value, false); });
+	if (c === 'hex_rgb' || c === 'hex_argb') {
+		color = h('input', { type: 'color', 'aria-label': tr('component.chooseAColor'), value: hex.test(v) ? '#' + v.slice(-6) : '#ffffff' });
+		color.addEventListener('input', () => { inp.value = c === 'hex_argb' ? '#' + (hex.test(inp.value) ? inp.value.slice(1, 3) : 'ff') + color!.value.slice(1) : color!.value; host.set(path, inp.value, false); });
 	}
 	return h('div', { class: 'row-inline' }, color, inp, r.len ? h('small', { class: 'hint' }, tr('component.length', rangeText(r.len))) : undefined);
 }
@@ -284,8 +316,16 @@ function enumInput(host: FormHost, path: Path, value: Val | undefined, r: Extrac
 }
 const DYE: Record<string, string> = { white: '#f9fffe', orange: '#f9801d', magenta: '#c74ebd', light_blue: '#3ab3da', yellow: '#fed83d', lime: '#80c71f', pink: '#f38baa', gray: '#474f52', light_gray: '#9d9d97', cyan: '#169c9c', purple: '#8932b8', blue: '#3c44aa', brown: '#835432', green: '#5e7c16', red: '#b02e26', black: '#1d1d21' };
 
+/** The way to what the key of a value names, such as the enchantments of an item. */
+function keyButton(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, key: string, path: Path): HTMLElement | undefined {
+	const d = host.engine.dynFor(r, key), k = d && host.engine.resolve(d.keyType);
+	return k?.kind === 'string' && k.attrs.id ? idButton(host, [...path, '%key'], k.attrs.id.registry, key) : undefined;
+}
+
 /** Name of a union member. */
 function memberLabel(host: FormHost, m: Ref): string {
+	// An environment attribute is its value, or changes the one there is.
+	if (m.n.k === 'mem') return m.n.p === 'modifier' ? tr('component.attributeModifier') : tr('component.attributeValue');
 	const r = host.engine.resolve(m);
 	if (r.kind === 'struct') {
 		const req = r.fields.filter((f) => !f.optional).map((f) => f.key);
@@ -303,8 +343,16 @@ function unionInput(host: FormHost, r: Extract<Resolved, { kind: 'union' }>, pat
 	const cur = host.engine.pick(r.members, value);
 	if (!cur) return mismatch(host, path, value ?? {}, () => host.engine.generate(host.engine.canonical(r.members)!));
 	const sel = h('select', { class: 'union', title: tr('component.typeOfTheValue'), 'aria-label': tr('component.typeOfTheValue'), 'data-path': id([...path, '%type']) }, ...r.members.map((m, i) => h('option', { value: String(i), selected: m === cur }, memberLabel(host, m))));
-	sel.addEventListener('change', () => host.set(path, convert(host, value, r.members[Number(sel.value)]), true));
+	sel.addEventListener('change', () => host.set(path, convert(host, host.get(path), r.members[Number(sel.value)]), true));
 	const kind = host.editProvider && providerKind(host, r.members, cur);
+	const now = host.engine.resolve(cur);
+	// The sounds of resource packs are offered too; one that is chosen is written in the form that the game takes them in.
+	if (now.kind === 'string' && now.attrs.id?.registry === 'sound_event' && host.engine.soundMember(r.members)) {
+		const own = () => (host.engine.data.workspace.weighed_sound_event ?? []).filter((x) => host.engine.isPackSound(x));
+		return h('div', { class: 'union-wrap' }, sel, combo(typeof value === 'string' ? value : '', () => [...own().map((x) => ({ value: x, hint: tr('component.resourcePack') })), ...host.engine.suggestIds(now.attrs).map((x) => ({ value: x }))], {
+			'data-path': id(path), placeholder: tr('component.namespaceName'), onvalue: (x: string, done: boolean) => host.set(path, done && host.engine.isPackSound(x) ? { sound_id: full(x) } : x, true, !done),
+		}));
+	}
 	if (!kind) return h('div', { class: 'union-wrap' }, sel, form(host, cur, path, depth));
 	const row = h('div', { class: 'union-row' }, sel,
 		h('button', { type: 'button', class: 'secondary textER', title: tr('component.editInComputERTip'), onclick: () => host.editProvider?.(path, kind) }, tr('component.editInComputER')));
@@ -329,6 +377,8 @@ function convert(host: FormHost, value: Val | undefined, to: Ref): Val {
 		if (typeof value === 'string') candidates.push({ text: value });
 		// A number stays the number of a constant.
 		if (num(value) !== undefined) { const base = engine.generate(to); if (isObj(base) && 'value' in base) candidates.push({ ...base, value }); }
+		// An environment attribute keeps its value when it gets or loses its modifier.
+		if (to.n.k === 'mem') { const base = engine.generate(to); if (isObj(base) && 'argument' in base) candidates.push({ ...base, argument: value }); if (isObj(value) && value.argument !== undefined) candidates.push(value.argument); }
 		if (isObj(value)) {
 			if (typeof value.text === 'string') candidates.push(value.text);
 			const base = engine.generate(to);
@@ -346,10 +396,12 @@ function listInput(host: FormHost, r: Extract<Resolved, { kind: 'list' | 'tuple'
 	const l = items(value);
 	if (value !== undefined && !l) return mismatch(host, path, value, () => []);
 	const list = l ?? [];
+	// The list as it is when a button is clicked: values typed into it change it without drawing it again.
+	const now = () => items(host.get(path)) ?? [];
 	const itemRef = (i: number): Ref => (r.kind === 'list' ? r.item : r.kind === 'tuple' ? r.items[i] ?? { n: { k: 'any' }, e: {} } : { n: { k: 'num', t: r.num, r: r.range, at: r.attrs }, e: {} });
 	const fixed = r.kind === 'tuple' || (!!r.len && r.len[0] !== null && r.len[0] === r.len[1] && list.length === r.len[0]);
 	const max = r.kind === 'tuple' ? r.items.length : r.len?.[1] ?? Infinity;
-	const write = (next: Val[]) => host.set(path, value !== undefined && !Array.isArray(value) && l ? ({ ...(value as Obj), items: next } as Val) : next, true);
+	const write = (next: Val[]) => host.set(path, value !== undefined && !Array.isArray(value) && l ? ({ ...(host.get(path) as Obj), items: next } as Val) : next, true);
 	const first = host.engine.resolve(itemRef(0), list[0]);
 	const scalar = first.kind === 'number' || first.kind === 'bool';
 	const rows = list.map((_, i) => {
@@ -359,13 +411,13 @@ function listInput(host: FormHost, r: Extract<Resolved, { kind: 'list' | 'tuple'
 		f?.summary,
 		h('div', { class: 'item-body', 'data-field': id([...path, i]) }, form(host, itemRef(i), [...path, i], depth + 1), h('div', { class: 'field-issues' })),
 		h('div', { class: 'item-tools' },
-			!fixed && list.length > 1 && btn('↑', tr('component.moveUp'), () => { if (i) { const n = [...list]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; write(n); } }),
-			!fixed && btn('⧉', tr('component.duplicate'), () => { if (list.length < max) write([...list.slice(0, i + 1), list[i], ...list.slice(i + 1)]); }),
-			!fixed && btn('✕', tr('component.delete'), () => write(list.filter((_, j) => j !== i)), 'danger')));
+			!fixed && list.length > 1 && btn('↑', tr('component.moveUp'), () => { if (i) { const n = [...now()]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; write(n); } }),
+			!fixed && btn('⧉', tr('component.duplicate'), () => { const n = now(); if (n.length < max) write([...n.slice(0, i + 1), n[i], ...n.slice(i + 1)]); }),
+			!fixed && btn('✕', tr('component.delete'), () => write(now().filter((_, j) => j !== i)), 'danger')));
 		return row;
 	});
 	return h('div', { class: scalar && list.length <= 4 ? 'list inline' : 'list' }, ...rows,
-		!fixed && list.length < max ? h('button', { type: 'button', class: 'add', 'data-path': id([...path, '%add']), onclick: () => write([...list, host.engine.generate(itemRef(list.length))]) }, tr('component.addItem')) : undefined,
+		!fixed && list.length < max ? h('button', { type: 'button', class: 'add', 'data-path': id([...path, '%add']), onclick: () => write([...now(), host.engine.generate(itemRef(list.length))]) }, tr('component.addItem')) : undefined,
 		r.kind !== 'tuple' && r.len ? h('small', { class: 'hint' }, tr('component.countValue', rangeText(r.len))) : undefined);
 }
 
@@ -401,13 +453,14 @@ function structInput(host: FormHost, r: Extract<Resolved, { kind: 'struct' }>, p
 		const p = [...path, key];
 		const rename = (k: string) => {
 			if (!k || k === key || has(k)) return;
-			host.set(path, Object.fromEntries(Object.entries(obj).map(([a, b]) => [a === key ? k : a, b])), true);
+			host.set(path, Object.fromEntries(Object.entries((host.get(path) as Obj | undefined) ?? obj).map(([a, b]) => [a === key ? k : a, b])), true);
 		};
 		const fo = foldable(obj[key]) ? foldButton(p, obj[key], () => el) : undefined;
 		const el: HTMLElement = h('div', { class: 'field dyn' + (fo?.cls ?? ''), 'data-field': id(p) },
 			h('div', { class: 'field-head' },
 				fo?.button,
 				d ? combo(key, () => keyOptions(host, r, obj), { class: 'key-input', 'data-path': id([...p, '%key']), onvalue: (k: string, done: boolean) => { if (done) rename(k); } }) : h('span', { class: 'key' }, key),
+				d ? keyButton(host, r, key, p) : undefined,
 				d || r.open ? undefined : h('span', { class: 'badge unknown' }, tr('component.unknown')),
 				fo?.summary,
 				btn('✕', tr('component.removeValue', key), () => host.set(p, undefined, true), 'danger')),

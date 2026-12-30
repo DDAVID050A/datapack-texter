@@ -11,7 +11,7 @@
 | **EnchantER · Enchantments**<br>[![EnchantER: Enchantments](images/enchanter.png)](images/enchanter.png) | **PredicatER · Predicates**<br>[![PredicatER: Predicates](images/predicater.png)](images/predicater.png) |
 | **ModifiER · Item modifiers**<br>[![ModifiER: Item modifiers](images/modifier.png)](images/modifier.png) | **DialogER · Dialogs**<br>[![DialogER: Dialogs](images/dialoger.png)](images/dialoger.png) |
 
-Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, their predicates as a tree, their item modifiers as a list of functions, their loot tables with chances and a simulation, and their tags with everything of their registry beside them.
+Edit the text components of Minecraft: Java Edition datapacks like a document, their context providers and `/compute` commands like a calculator, their item components with forms, their crafting recipes on a crafting table, their advancements as a graph, their enchantments with forms, their predicates as a tree, their item modifiers as a list of functions, their loot tables with chances and a simulation, their tags with everything of their registry beside them, their dimension types with a picture of the dimension, and their noises with the values they have in a world.
 
 [한국어](#한국어)
 
@@ -94,7 +94,7 @@ For Minecraft 1.20.5 to 26.4: the **item components** of items in your datapack 
 - Items are found in `.mcfunction` files (`give`, `item replace … with`, the tool of `loot … mine/fish`, items inside SNBT such as `summon` and `data`, macros and line continuations) and in `data/**/*.json` (recipe results, advancement icons, `set_components`, villager trades, `components` of item predicates and more).
 - The top of the editor shows the item as the game does in the inventory: its picture, its name below it, and, with the mouse over it, its tooltip drawn as in the game, with every line it shows (enchantments, attribute modifiers, potion effects, trim, banner patterns, lore, …; none when the game hides it). The picture follows `item_model`, item definitions, tints, trims, banner patterns and the enchantment glint; blocks, chests, heads, banners and shields are drawn in 3D, and a texture that is not there is shown as the magenta and black squares of the game. Textures come from the installed game of the version of the editor and from the resource packs of the workspace.
 - The `container` component is shown in the window of its block (chest, shulker box, furnace, hopper, brewing stand, …) with the items in their slots. Double-click a slot to edit its item in a tab of its own; the changes go back into the container. Drag items between slots, copy them with Ctrl+C and Ctrl+V, and empty a slot with Delete.
-- Changes in the editor are written to the document at once, and the editor follows changes in the document. Ctrl+S in the editor saves the document; to undo, click into the document and press Ctrl+Z. Each item opens in its own tab; the `+` button opens another item of the open files, or a new one.
+- Changes in the editor are written to the document at once, and the editor follows changes in the document. Ctrl+S in the editor saves the document, Ctrl+Z and Ctrl+Y undo and redo. Each item opens in its own tab; the `+` button opens another item of the open files, or a new one.
 - It opens like the text component editor and the calculator, and shares their window (`datapackTexter.items.openIn`). Its tabs do not come back after a restart.
 - Adding a component fills in its required values and the components it needs (`food` → `consumable`, `max_damage` → `damage`, …), and keeps conflicting ones apart (`max_stack_size` of items with durability). Values are checked: types, ranges, counts, choices, IDs of vanilla and of your workspace, and the components and values of the version, which comes from `pack.mcmeta`. Problems are shown in the editor and in the document, with quick fixes (Ctrl+.).
 - A text component of the item (custom name, item name, the lore, …) has **Edit in TextER** at the bottom of its card, which starts folded: the text component editor opens on it in the file.
@@ -108,7 +108,7 @@ Recipes (JSON in a `recipe` or `recipes` folder) are edited in the window of the
 
 | Goal | How |
 |---|---|
-| Edit a recipe | The **Edit Recipe** CodeLens at the top of the file, the context menu, or the button at the top right of the text editor |
+| Edit a recipe | The **Edit Recipe (RecipER)** CodeLens at the top of the file, the context menu, or the button at the top right of the text editor |
 | Change a slot | Double-click it, or press Enter on it; type an item ID, a `#tag`, or alternatives joined by `\|` |
 | Copy, paste, empty a slot | Click it to choose it (arrow keys move), then Ctrl+C, Ctrl+V or Delete |
 | Edit the components of the result | **Edit components of the result** in the toolbar or in the dialog of the result: the item component editor opens on it (unsaved changes are saved first) |
@@ -127,7 +127,7 @@ Advancements (JSON in an `advancement` or `advancements` folder) are edited as a
 
 | Goal | How |
 |---|---|
-| Edit an advancement | The **Edit Advancement** CodeLens at the top of the file, the context menu of the explorer, the button at the top right of the text editor, or **Open Advancement Editor** in the command palette (choose one, or make a new one) |
+| Edit an advancement | The **Edit Advancement (AdvancementER)** CodeLens at the top of the file, the context menu of the explorer, the button at the top right of the text editor, or **Open Advancement Editor** in the command palette (choose one, or make a new one) |
 | Add a part | **+ Parent**, **+ Display**, **+ Criterion** (common triggers and a search) and **+ Rewards** in the toolbar, or the right-click menu |
 | Link parts | Drag the right dot of a part onto another, or onto empty space for a new one; click a link and press Delete to cut it |
 | Edit a part | Double-click it: its form opens. Changes show in the graph and the output at once; **OK** keeps them, **Cancel** (Esc) takes them back |
@@ -151,7 +151,7 @@ EnchantER edits the enchantments of a datapack (JSON in an `enchantment` folder,
 
 | Goal | How |
 |---|---|
-| Edit an enchantment | The **Edit Enchantment** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Edit an enchantment | The **Edit Enchantment (EnchantER)** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
 | Add an effect | The list of effects in the **Effects** tab, as the list of components of the item component editor: a click adds the effect, or one more of it (an enchantment, unlike an item, may have an effect more than once) |
 | Change the name, items, weight, level and slots | The **General** tab; the name (`description`) also opens in the text component editor with **Edit in TextER** |
 | Change the experience costs | The **Costs** tab: the cost at level 1 and its increase per level |
@@ -165,7 +165,7 @@ PredicatER edits the predicates of a datapack (JSON in a `predicate` folder, `pr
 
 | Goal | How |
 |---|---|
-| Edit a predicate | The **Edit Predicate** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Edit a predicate | The **Edit Predicate (PredicatER)** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
 | Add a condition | **+** on an AND, OR or empty NOT, or **Add condition** below the tree; the list can be searched. An empty file starts with the first one |
 | Change a condition | Click it: its values are on the right, and those it may also have below them under **Optional properties**. The type can be changed, and values both types have stay |
 | Group conditions | **AND**, **OR** and **NOT** put the chosen condition into a new group; **Ungroup** takes the only one out of it |
@@ -184,7 +184,7 @@ ModifiER edits the item modifiers of a datapack (JSON in an `item_modifier` fold
 
 | Goal | How |
 |---|---|
-| Edit an item modifier | The **Edit Item Modifier** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Edit an item modifier | The **Edit Item Modifier (ModifiER)** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
 | Add a function | Click it in the list, which can be searched. Clicking it again adds another one |
 | Apply several functions | Just add them: two or more are put into a `sequence` and applied from the top down |
 | Change their order | Drag a card by its head, or **↑** and **↓** |
@@ -201,7 +201,7 @@ LootER edits the loot tables of a datapack (JSON in a `loot_table` folder, `loot
 
 | Goal | How |
 |---|---|
-| Edit a loot table | The **Edit Loot Table** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Edit a loot table | The **Edit Loot Table (LootER)** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
 | Set up a pool or an entry | Click it. Drag it to move it, also into a group or another pool. **Delete** removes it, **Ctrl+C** and **Ctrl+V** copy it, also to another table |
 | Set the chances | Move the slider of an entry, or type its weight |
 | Edit conditions, functions, components | **Edit in PredicatER**, **ModifiER**, **Item ComponentER** |
@@ -213,11 +213,11 @@ LootER edits the loot tables of a datapack (JSON in a `loot_table` folder, `loot
 
 ## Tags
 
-TagER edits the tags of a datapack (JSON in a `tags` folder). It knows the registry from the folder, such as `tags/item` or `tags/worldgen/biome`, and lists only what is in it: the IDs of the Minecraft version, and those of the open folders.
+TagER edits the tags of a datapack (JSON in a `tags` folder). It knows the registry from the folder, such as `tags/item` or `tags/worldgen/biome`, and lists only what is in it: the IDs of the Minecraft version, and those of the open folders. **Edit in TagER** beside a tag in other editors opens it, or creates its file where you say.
 
 | Goal | How |
 |---|---|
-| Edit a tag | The **Edit Tag** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
+| Edit a tag | The **Edit Tag (TagER)** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor |
 | Add something | Search it by ID or by its name in the game and click **+**, or double-click it. **Add All** adds everything that is listed |
 | Select several | Click one, then another with **Shift** for all between them, or with **Ctrl** for one more. **Add Selected** or Enter adds those at the left, **Delete** removes them from the tag |
 | See more at once | The button at the top right of the tag values shows each in one line |
@@ -230,9 +230,151 @@ TagER edits the tags of a datapack (JSON in a `tags` folder). It knows the regis
 - Pictures come from the installed game and the resource packs of the workspace; registries without pictures have icons.
 - It opens and saves as the enchantment editor does (`datapackTexter.tags.openIn`).
 
+## World generation
+
+WorldER is the series of editors for the world generation of a datapack. Their previews are moved with the mouse, or with **W**, **A**, **S** and **D**; in 3D **Space**, **Shift** and the wheel go up and down. The 3D worlds of DensitER, Noise SettER and DimensionER are loaded in chunks from near to far, as in the game: you are in them and look around with the mouse.
+
+### Dimension types
+
+Dimension TypER edits dimension types (JSON in a `dimension_type` folder): open one with the **Edit Dimension Type (Dimension TypER)** CodeLens at the top of the file, the context menu of the explorer, or the button at the top right of the text editor.
+
+- **Preset** starts from a dimension of the game, as it is in the Minecraft version of the datapack.
+- The values are in tabs: geometry, visuals, gameplay, time, spawning, and (1.21.11 and later) the environment attributes, each with the fields its type needs.
+- The picture shows the height, the limit for portals, the ceiling, and the colors of the sky and the clouds, and follows what is typed.
+- Heights the game would refuse are said below their field, also those the definitions do not tell of.
+- It opens and saves as the enchantment editor does (`datapackTexter.dimensionTypes.openIn`).
+
+### Noises
+
+NoisER edits noises (JSON in `worldgen/noise`): the first octave and the amplitudes with sliders, or a noise of the game as a preset. The noise is shown in five ways, as it is in a world with the seed you give:
+
+| View | Shows |
+|---|---|
+| 2D Map | The values from above; drag to go over the world, turn the wheel to see more or less, and point at a place for its value |
+| Waveform | The values along X |
+| Octaves | Each octave as a wave, with its length in blocks and its share of the noise |
+| 3D Height Map | The values as heights; drag to turn it around, and drag with the wheel held down to go over the world |
+| Distribution | How often each value is, with the mean, the standard deviation, the lowest and the highest |
+
+- **Threshold** brings out where the noise is above or below a value, and says how much that is.
+- The eye beside an octave hides it in the pictures, and **S** shows it alone; the file stays as it is.
+- From 26.3 noises have another form (`base_octave`, `octave_count`, `amplitude_modifiers`). A file in the form of another version can be converted with one click, and keeps its values.
+
+### Density Functions
+
+DensitER edits density functions (JSON in `worldgen/density_function`), which say where the ground is and where there is air. The functions are blocks within each other, or a formula such as `[Noise: hills] * 0.8 + [Gradient]`.
+
+- The picture shows a section of the world, with the noises and functions of the datapack and of the game: its values, ground and air, in 3D (blocks, a height map, a smooth surface, or slices through it; seamless, or cut to a cube), a waveform, the distribution, or each step on its own.
+- The eye of a block shows that function alone; the file stays as it is.
+- The name of a block changes its kind, or wraps it in another function.
+- Double-click a capsule in a formula to edit it in a tab of its own. The tabs follow each other as you type, and **Ctrl+S** in any of them saves all.
+- Splines have an editor of their own: drag the points and their handles, or type the numbers, also for curves within a curve. Slopes can be computed, smooth or without overshoot, and the graph shows where the inputs of the world are. The world before and after a change can be compared.
+- A function of the game can be edited too: **Import** writes what it is into the file in place of its ID, **Copy to my file** makes a file of the datapack from it and uses that in all places. **Edit in NoisER** at a noise opens its file, or a copy of the one of the game.
+- A file in the form before 26.3 can be converted with one click, and keeps its values.
+
+### Noise Settings
+
+Noise SettER edits noise settings (JSON in `worldgen/noise_settings`), which make the terrain of a dimension: its heights and sea, the density functions it is made of, and the surface rules that choose its blocks.
+
+- The world is shown with its blocks and water: in 3D as in DensitER, as a section or from above, as the values of one function, or as maps of the climate. The surface rules are applied for the biome you choose.
+- Surface rules are read from above: **If** conditions, then a block or more rules. Click a capsule to edit it, drag a rule to move it, and click a block in the section to go to the rule that places it. The eye of a rule brings out its blocks.
+- Rules and conditions in files of their own (`worldgen/material_rule` and `worldgen/material_condition`, from 26.3 on) open in it too, and are shown in a world of the game: a rule with its blocks, a condition as the places where it holds. **Edit** at the ID of a rule or a condition opens its file, or takes what the game has into this one.
+- A density function written out in the file opens in DensitER, and is saved back into the file; one of the game is written into the file first, so that the game's own stays as it is. The world follows what is changed there, also before it is saved.
+- Caves have the water and lava of their aquifers, as the game computes them.
+- Rules that never run, and heights the game would refuse, are said.
+
+### Dimensions
+
+DimensionER edits dimensions (JSON in a `dimension` folder): the dimension type, the noise settings and where the biomes are. **Edit in Dimension TypER** and **Edit in Noise SettER** open their files, or copies of those of the game. The sky, fog and light of the type are seen in the 3D world while they are changed; as in the game, those of a biome go before them.
+
+- **Multi Noise** places biomes by climate. A chart shows which biome is where for two values of the climate; drag its points, or set the ranges of an entry below it. **Take the list** puts the list of the game into the file.
+- **Flat** has an editor for layers: drag them, and set their blocks and thickness.
+- The preview is that of Noise SettER, with a map of the biomes. Click the map to see which entry a place comes from.
+
+### World Presets
+
+PresetER edits world types (`worldgen/world_preset`) and presets of flat worlds (`worldgen/flat_level_generator_preset`).
+
+- A world type has its dimensions at the left; the one you choose is shown and edited at the right, as in DimensionER.
+- A flat preset has its layers at the left and their picture at the right. **Code** is the line that the game takes under Presets.
+- A checkbox puts the preset into the list of the game where a world is created.
+
+### Timelines
+
+TimelinER edits timelines (`timeline`, since 1.21.11): how the sky, the light and rules such as burning monsters change over the day.
+
+- Colors are gradients, numbers are curves and other values are blocks. Double-click a track to add a keyframe, drag it to move it, press Del to remove it.
+- At the right, a place plays the day with the other timelines of its dimension. Space plays and pauses.
+- **Dimensions** puts the timeline into the tag of a dimension; it works only there.
+
+### Biomes
+
+BiomER edits biomes (JSON in a `worldgen/biome` folder), from the CodeLens **Edit Biome (BiomER)**, or from **Edit in BiomER** in DimensionER. The preview is a world of this biome in 3D, with its trees, plants, colors, snow and weather, or a section of that world in 2D, by day, at sunset and at night.
+
+- **Climate**: temperature and downfall, with what falls and from which height on it snows.
+- **Visual Effects**: colors. One that is not set is that of the climate or the dimension.
+- **Mob Spawning**: the mobs of each category with their share. A group is `4` or `1-4`.
+- **Features**: add, remove, drag. A feature that other biomes have in another order is marked: the game makes no world with both.
+
+### Features
+
+FeaturER edits features (JSON in a `worldgen/configured_feature` folder, or `worldgen/feature` since 26.3) placed features (`worldgen/placed_feature`) and block state providers (`worldgen/block_state_provider`), from the CodeLens **Edit Feature (FeaturER)**, or from BiomER.
+
+- Each type has its own form: the parts of a tree, the targets of an ore, the shares of a selector.
+- **3D** shows what comes of it with the textures of the installed game. **Section** cuts it, **Statistics** counts the blocks of many seeds.
+- Noises that choose blocks open in NoisER, and conditions in the PredicatER of WorldER, a tree of conditions as in PredicatER. What is changed there is seen here at once, and is saved with the file.
+- The 3D picture is moved with W, A, S, D, Space and Shift, as the others are.
+- A placed feature shows its steps, how many tries are left after each, and one chunk with it. **Distribution** shows at which heights it is.
+- Structure files, such as fossils, have no 3D preview.
+
+### Carvers
+
+CarvER edits caves and canyons (`worldgen/carver`, or `worldgen/configured_carver` before 26.3), from the CodeLens above the file or from the Carvers of BiomER.
+
+- What is carved is computed as the game does it, block by block, for a seed and a dimension.
+- **3D** shows a box that is cut through a cave, the world from within the cave, or nothing but the caves, through which one flies as in spectator mode. In the world, **Exact** lets the official server of the game make it.
+- **Side View** and **Top View** mark it in the ground and on the map, **Cross Section** shows one tunnel or room with its floor level, and **Height** where they begin and what part of each layer is gone.
+- **Statistics** counts the caves that hang together, their ways to the surface and those that meet caves made by noise. A click shows one in 3D.
+- **Compare** shows what is new and what is gone against the saved file, in all views.
+
+### Structures
+
+StructurER edits structures (`worldgen/structure`) and structure sets (`worldgen/structure_set`). TemplatER edits what they are made of: template pools (`worldgen/template_pool`) and processor lists (`worldgen/processor_list`). They open from the CodeLens above the file, or from each other.
+
+- **3D** puts a jigsaw structure together for a seed as the game does, with the structure files of the datapack or of the installed game. **Depth** shows it growing, **From above** is its plan, **Jigsaw** the tree of its pieces, **Statistics** what many seeds come to.
+- A structure set is a map of where its structures are for a seed. Biomes are not taken into account, so in a world some of them are missing.
+- Each entry of a pool is shown by itself, with its jigsaw blocks and with or without its processors.
+- A processor list is tried on a structure file. **Statistics** lists which blocks became which.
+- Structures that only the code of the game makes, such as strongholds and mineshafts, have no 3D preview.
+
+### World AnalyzER
+
+**Open World AnalyzER** in the command palette opens a window with three parts. There are buttons to it in StructurER and DimensionER too.
+
+**World RenderER** shows the world of a seed, in any dimension of the game or of the open data packs, with the textures of the installed game, its structures and its rare features. With **Exact** the official Minecraft server, which is downloaded once you agree to the [Minecraft EULA](https://aka.ms/MinecraftEULA), makes the chunks on your computer, and every tree, flower, ore and block is shown as it made them; in DimensionER, Noise SettER and BiomER too. This needs the Java that the Minecraft launcher installs. **Fullbright** lights caves as at noon, and **Time** sets the time of the day. **Light** is for slower computers: it runs no server, and shows the world approximately. **Open World** shows a world that you played, with what was built in it, and follows it while the game saves; it is only read.
+
+- **3D** is the ground of the seed, with trees, plants and snow as they are in each biome. Trees and plants do not stand where the game puts them, and buildings are not shown.
+- **2D** is a map: Terrain, Elevation, Biome, Temperature, Downfall, Continentalness, Erosion, Weirdness, or the values of a density function. **Structure** and **Slime Chunk** are drawn over it. A double click goes to that place in 3D.
+- **Screenshot…** puts a picture of the game beside the 3D view, over it, or splits the two. Paste what **F3+C** copies in the game to stand and look the same way, and set the FOV of the game.
+
+**Seed ReversER** looks for seeds.
+
+1. Add conditions: a structure, a biome, a slime chunk or a feature (sulfur springs, dungeons, pumpkins, desert wells, geodes, lone trees) that is there, or not there, at a place or within a radius of it. The pin takes the place from the map.
+2. **Search** lists the possible seeds. **View in RenderER** shows one, with your conditions on its map. With other conditions the seeds that were found before are tried first. When conditions were only added, those that did not fit are not looked at again.
+
+- Structures count only where the game finds a right biome for them. Their exact start may differ by the shape of the ground, and strongholds are moved up to 7 chunks. They have to be in a structure set to be found.
+- Turn off **Generate Structures** for a world that was made without them.
+- Features are looked for by blocks. The seed tells where they are tried; whether something stands there depends on the ground too.
+- To find the seed of your own world, give the exact chunks of structures (radius 0). The bar shows how much of the 64 bits of a seed the conditions tell, and each condition its part: with about 48 bits of structures only few seeds are left, and features settle which whole seed it is. Below it are the seeds that are left and the longest time it takes to look at all of them, at the speed of your computer. A warning tells when nothing fits though it should. **Likely** marks seeds that the game may have chosen itself. **End Pillars** takes the heights of the ten pillars of the End, which tell 16 of the 48 bits of structures. If the seed was left blank when the world was made, check **The seed was left blank**: 65,536 times fewer seeds are looked at.
+- With up to a million candidates (15 Structure Seeds) it is also kept what the seeds have that do not fit all conditions. Move the slider at **Candidate seeds** to see those that fit a share of them.
+- **F3+C** in a condition takes the place that F3+C copied in the game. The button beside **Conditions** copies all of them as text, which **Paste conditions** reads again. Above the conditions, block and chunk coordinates are converted either way.
+
+**Coordinate ResolvER** tells where some blocks are by how they lie: grass, dirt, sand, stone, netherrack and others are turned by their coordinates alone. **Save resource pack** makes a pack that puts an arrow on these blocks; turn it on in the game. Press **+** to put a block down, and press it again until it looks as in the game, with north at the top. For a screenshot that is there already, choose **Textures of the game**, or let an AI read it: send it the screenshot with the text file that is in the resource pack (or **Save AI prompt**), and paste its answer into the box. The AI has to be able to run Python. Each block halves the places that are left once or twice; about 16 blocks tell one place within 10,000 blocks. Give the heights as narrowly as you can. **Screenshot…** reads them for you, on your own computer: with the resource pack at once, and with the textures of the game after a click on each corner of one block.
+- A biome alone takes longer to look for than a structure. With both, the structures are looked at first.
+
 ## Dialogs
 
-DialogER shows a dialog (Minecraft 1.21.6 and later) as the game does, and edits it. **Edit Dialog** is above files in a `dialog` folder and above `dialog show` commands of functions.
+DialogER shows a dialog (Minecraft 1.21.6 and later) as the game does, and edits it. **Edit Dialog (DialogER)** is above files in a `dialog` folder and above `dialog show` commands of functions.
 
 | To | Do |
 |---|---|
@@ -257,7 +399,7 @@ The preview is drawn with the installed game and the resource packs of the works
 - In a file that has something already, only its formats change. Ctrl+Z takes it back.
 - The versions since 1.14 are part of the extension; newer ones are fetched from [misode/mcmeta](https://github.com/misode/mcmeta) when the popup opens.
 
-**Edit Filter** beside it opens FiltER, which hides files of the packs loaded before yours, those of the game too (Minecraft 1.19 and later).
+**Edit Filter (FiltER)** beside it opens FiltER, which hides files of the packs loaded before yours, those of the game too (Minecraft 1.19 and later).
 
 | Goal | How |
 |---|---|
@@ -284,22 +426,44 @@ The preview is drawn with the installed game and the resource packs of the works
 | `datapackTexter.items.version` | The Minecraft version of the item component editor: auto (by default; from `pack.mcmeta`) or 1.20.5 to 26.4 |
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | The item component links above items, completion (turn it off if it overlaps with Spyglass), documentation on hover, problems, and hints among them (all true by default) |
 | `datapackTexter.recipes.openIn` | Open the recipe editor in a new window or beside the text editor |
-| `datapackTexter.recipes.codeLens` | Show "Edit Recipe" above recipe files (true by default) |
+| `datapackTexter.recipes.codeLens` | Show "Edit Recipe (RecipER)" above recipe files (true by default) |
 | `datapackTexter.advancements.openIn` | Open the advancement editor in a new window or beside the text editor |
-| `datapackTexter.advancements.codeLens` | Show "Edit Advancement" above advancement files (true by default) |
+| `datapackTexter.advancements.codeLens` | Show "Edit Advancement (AdvancementER)" above advancement files (true by default) |
 | `datapackTexter.enchantments.openIn` | Open the enchantment editor in a new window or beside the text editor |
-| `datapackTexter.enchantments.codeLens` | Show "Edit Enchantment" above enchantment files (true by default) |
+| `datapackTexter.enchantments.codeLens` | Show "Edit Enchantment (EnchantER)" above enchantment files (true by default) |
 | `datapackTexter.predicates.openIn` | Open the predicate editor in a new window or beside the text editor |
-| `datapackTexter.predicates.codeLens` | Show "Edit Predicate" above predicate files (true by default) |
+| `datapackTexter.predicates.codeLens` | Show "Edit Predicate (PredicatER)" above predicate files (true by default) |
 | `datapackTexter.modifiers.openIn` | Open the item modifier editor in a new window or beside the text editor |
-| `datapackTexter.modifiers.codeLens` | Show "Edit Item Modifier" above item modifier files (true by default) |
+| `datapackTexter.modifiers.codeLens` | Show "Edit Item Modifier (ModifiER)" above item modifier files (true by default) |
 | `datapackTexter.filters.openIn` | Open the filter editor in a new window or beside the text editor |
 | `datapackTexter.dialogs.openIn` | Open the dialog editor in a new window or beside the text editor |
-| `datapackTexter.dialogs.codeLens` | Show "Edit Dialog" above dialog files and `dialog show` commands (true by default) |
+| `datapackTexter.dialogs.codeLens` | Show "Edit Dialog (DialogER)" above dialog files and `dialog show` commands (true by default) |
 | `datapackTexter.loots.openIn` | Open the loot table editor in a new window or beside the text editor |
-| `datapackTexter.loots.codeLens` | Show "Edit Loot Table" above loot table files (true by default) |
+| `datapackTexter.loots.codeLens` | Show "Edit Loot Table (LootER)" above loot table files (true by default) |
 | `datapackTexter.tags.openIn` | Open the tag editor in a new window or beside the text editor |
-| `datapackTexter.tags.codeLens` | Show "Edit Tag" above tag files (true by default) |
+| `datapackTexter.tags.codeLens` | Show "Edit Tag (TagER)" above tag files (true by default) |
+| `datapackTexter.dimensionTypes.openIn` | Open the dimension type editor in a new window or beside the text editor |
+| `datapackTexter.dimensionTypes.codeLens` | Show "Edit Dimension Type (Dimension TypER)" above dimension type files (true by default) |
+| `datapackTexter.3d.inverted` | Turn the 3D pictures of WorldER against the mouse (false by default) |
+| `datapackTexter.3d.renderDistance` | How far one sees in the 3D worlds of WorldER, in chunks (16 by default, 2 to 32) |
+| `datapackTexter.2d.moveSpeed` | How many times as fast the keys move the 2D previews of WorldER (1 by default). In 3D the speed is set in the preview |
+| `datapackTexter.noises.openIn` | Open the noise editor in a new window or beside the text editor |
+| `datapackTexter.noises.codeLens` | Show "Edit Noise (NoisER)" above noise files (true by default) |
+| `datapackTexter.densities.openIn` | Open the density function editor in a new window or beside the text editor |
+| `datapackTexter.densities.codeLens` | Show "Edit Density Function (DensitER)" above density function files (true by default) |
+| `datapackTexter.noiseSettings.openIn` | Open the noise settings editor in a new window or beside the text editor |
+| `datapackTexter.noiseSettings.codeLens` | Show "Edit Noise Settings (Noise SettER)" above noise settings files (true by default) |
+| `datapackTexter.dimensions.openIn` | Open the dimension editor in a new window or beside the text editor |
+| `datapackTexter.dimensions.codeLens` | Show "Edit Dimension (DimensionER)" above dimension files (true by default) |
+| `datapackTexter.biomes.openIn` | Open the biome editor in a new window or beside the text editor |
+| `datapackTexter.biomes.codeLens` | Show "Edit Biome (BiomER)" above biome files (true by default) |
+| `datapackTexter.features.openIn` | Open the feature editor in a new window or beside the text editor |
+| `datapackTexter.presets.openIn` | Open the preset editor in a new window or beside the text editor |
+| `datapackTexter.features.codeLens` | Show "Edit Feature (FeaturER)" above feature files (true by default) |
+| `datapackTexter.presets.codeLens` | Show "Edit World Preset (PresetER)" above preset files (true by default) |
+| `datapackTexter.timelines.openIn` | Open the timeline editor in a new window or beside the text editor |
+| `datapackTexter.timelines.codeLens` | Show "Edit Timeline (TimelinER)" above timeline and world clock files (true by default) |
+| `datapackTexter.worldPredicates.openIn` | Open the predicate editor of WorldER in a new window or beside the text editor |
 | `datapackTexter.universal.font` | The font of the previews that show what the game shows (tooltips of items, the screen of DialogER): the font of VS Code (by default) or the font of Minecraft, read from the installed game. It was `datapackTexter.items.tooltipFont`, which is read until this one is set |
 | `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
@@ -364,7 +528,7 @@ To see which editors are worth more work, Datapack EditER sends this every 30 mi
 ```
 
 - `first` says whether it is the first report of the day (and the first with that editor), so that a day of use counts once. It is worked out on your computer.
-- The server adds the **country** the request came from (told by Cloudflare) and the day. Reports are added to the sums of the day and not kept, and the sums are **deleted after a year**. Countries, languages, versions and editors are summed apart, so that no combination that may be yours is kept.
+- The server adds the **country** the request came from (told by Cloudflare) and the day. Reports are added to the sums of the day and not kept, and the sums are **deleted after a year**. Countries, languages, versions and editors are summed apart, so that no combination that may be yours is kept. In the statistics, which only the developer sees, every country is **shown by its name, even with a single report**; those with few reports are no longer put together as "Other".
 - The code of the server **neither reads nor stores IP addresses**, and its logs are off. Cloudflare, which runs it, sees the address of every request, as any server does ([its privacy policy](https://www.cloudflare.com/privacypolicy/)).
 - There is **no ID** of you or your computer, and nothing of your files, their names or paths, your settings or your projects.
 - It follows the telemetry setting of VS Code: nothing is counted or sent while `telemetry.telemetryLevel` is not `all`. A notice says so once, before anything is sent. To send nothing while VS Code's telemetry is on, turn off `datapackTexter.telemetry`. If you declined or closed the question that 1.9.0 asked, nothing is sent. What was counted but not sent is deleted when it is turned off. What was sent cannot be found again to delete it, as nothing tells whose it is.
@@ -388,7 +552,7 @@ This is not an official Minecraft product. It is not approved by or associated w
 
 **마인크래프트 데이터팩을 WYSIWYG(보이는 그대로 게임에 나오는) 방식으로 편집하는 최고의 도구.**
 
-Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로, 조건식을 트리로, 아이템 수정자를 함수 목록으로, 전리품 표를 확률과 시뮬레이션으로, 태그를 레지스트리의 목록에서 골라 편집합니다.
+Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context provider와 `/compute` 명령어를 계산기처럼, 아이템 구성 요소를 폼으로, 제작법을 제작대에서, 발전과제를 그래프로, 인챈트를 폼으로, 조건식을 트리로, 아이템 수정자를 함수 목록으로, 전리품 표를 확률과 시뮬레이션으로, 태그를 레지스트리의 목록에서 골라, 차원 유형을 차원의 그림과 함께, 노이즈를 세계에서 갖는 값을 보며 편집합니다.
 
 ▶ [전체 영상 보기 (YouTube)](https://youtu.be/ZB28Wy_q8oI)
 
@@ -452,7 +616,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 - `.mcfunction` 파일(`give`, `item replace … with`, `loot … mine/fish`의 도구, `summon`·`data` 등의 SNBT 안에 있는 아이템, 매크로와 줄 이어쓰기)과 `data/**/*.json`(조합법 결과, 발전 과제 아이콘, `set_components`, 주민 거래, 아이템 조건의 `components` 등)에서 아이템을 찾습니다.
 - 편집 창 맨 위에 게임 인벤토리에서 보이는 그대로 아이템을 보여 줍니다: 그림, 그 아래의 이름, 그림에 마우스를 올리면 게임에서 보이는 모든 줄이 들어간 게임 그대로의 툴팁(인챈트, 속성 수정자, 물약 효과, 갑옷 장식, 현수막 무늬, 설명 등; 게임에서 숨기면 나오지 않음). 그림은 `item_model`, 아이템 정의, 색조, 갑옷 장식, 현수막 무늬, 인챈트 반짝임을 따르고, 블록·상자·머리·현수막·방패는 입체로 그립니다. 없는 텍스처는 게임처럼 자홍색과 검은색 격자로 보입니다. 텍스처는 편집 창 버전의 설치된 게임과 작업 영역의 리소스 팩에서 읽습니다.
 - `container` 구성 요소는 그 블록의 창(상자, 셜커 상자, 화로, 호퍼, 양조기 등)에 아이템이 칸마다 들어간 모습으로 보입니다. 칸을 더블 클릭하면 그 칸의 아이템을 새 탭에서 편집하고, 바꾼 내용은 컨테이너로 돌아갑니다. 아이템을 끌어 다른 칸으로 옮기거나 Ctrl+C와 Ctrl+V로 복사하고, Delete 키로 칸을 비웁니다.
-- 편집 창에서 바꾼 내용은 문서에 바로 들어가고, 문서를 고치면 편집 창도 바뀝니다. 편집 창에서 Ctrl+S를 누르면 문서가 저장되고, 실행 취소는 문서 쪽을 클릭한 뒤 Ctrl+Z를 누르세요. 아이템마다 탭으로 열리며, `+` 버튼으로 열린 파일의 다른 아이템이나 새 아이템을 엽니다.
+- 편집 창에서 바꾼 내용은 문서에 바로 들어가고, 문서를 고치면 편집 창도 바뀝니다. 편집 창에서 Ctrl+S를 누르면 문서가 저장되고, Ctrl+Z와 Ctrl+Y로 되돌리거나 다시 실행합니다. 아이템마다 탭으로 열리며, `+` 버튼으로 열린 파일의 다른 아이템이나 새 아이템을 엽니다.
 - 텍스트 구성 요소 편집 창·계산기처럼 열리고 그 창을 함께 씁니다(`datapackTexter.items.openIn`). 다시 시작하면 탭이 돌아오지 않습니다.
 - 구성 요소를 추가하면 필수 값과 함께 필요한 구성 요소(`food` → `consumable`, `max_damage` → `damage` 등)를 채우고, 충돌하는 것(내구도가 있는 아이템의 `max_stack_size`)을 맞춥니다. 형식, 범위, 개수, 선택지, 바닐라와 작업 영역의 ID, 그리고 `pack.mcmeta`에서 읽은 버전의 구성 요소와 값을 검사합니다. 문제는 편집 창과 문서에 표시되고 빠른 수정(Ctrl+.)으로 고칠 수 있습니다.
 - 아이템의 텍스트 구성 요소(사용자 지정 이름, 아이템 이름, 설명(로어) 등) 카드(처음에는 접혀 있음) 맨 아래의 **TextER에서 수정**을 누르면 파일 안의 그 구성 요소를 텍스트 구성 요소 편집 창으로 엽니다.
@@ -466,7 +630,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 | 하고 싶은 것 | 방법 |
 |---|---|
-| 제작법 편집 | 파일 맨 위의 **제작법 수정** CodeLens, 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 제작법 편집 | 파일 맨 위의 **제작법 수정 (RecipER)** CodeLens, 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
 | 칸 바꾸기 | 더블 클릭하거나 Enter; 아이템 ID, `#태그`, 또는 `\|`로 이은 대체 재료를 입력 |
 | 칸 복사·붙여넣기·비우기 | 클릭해 선택(방향키로 이동)한 뒤 Ctrl+C, Ctrl+V, Delete |
 | 결과의 구성 요소 편집 | 도구 모음이나 결과 칸 대화 상자의 **결과 구성 요소 편집**: 아이템 구성 요소 편집 창이 결과 아이템으로 열립니다(저장하지 않은 변경은 먼저 저장) |
@@ -485,7 +649,7 @@ Minecraft: Java Edition 데이터팩의 Text Component를 문서처럼, context 
 
 | 하고 싶은 것 | 방법 |
 |---|---|
-| 발전과제 편집 | 파일 맨 위의 **발전과제 수정** CodeLens, 탐색기 우클릭 메뉴, 텍스트 편집기 오른쪽 위의 버튼, 또는 명령 팔레트의 **Open Advancement Editor**(하나를 고르거나 새로 만들기) |
+| 발전과제 편집 | 파일 맨 위의 **발전과제 수정 (AdvancementER)** CodeLens, 탐색기 우클릭 메뉴, 텍스트 편집기 오른쪽 위의 버튼, 또는 명령 팔레트의 **Open Advancement Editor**(하나를 고르거나 새로 만들기) |
 | 부분 추가 | 도구 모음의 **+ 부모**, **+ 표시**, **+ 기준**(자주 쓰는 트리거와 검색), **+ 보상**, 또는 우클릭 메뉴 |
 | 연결 | 부분의 오른쪽 점을 다른 부분으로 끌거나, 빈 곳에 놓아 새로 만들기; 연결선을 클릭하고 Delete로 끊기 |
 | 부분 수정 | 더블 클릭하면 폼이 열립니다. 바꾸는 동안 그래프와 출력에 바로 보이고, **확인**은 남기고 **취소**(Esc)는 되돌립니다 |
@@ -509,7 +673,7 @@ EnchantER는 데이터팩의 인챈트(`enchantment` 폴더의 JSON, 마인크�
 
 | 하고 싶은 것 | 방법 |
 |---|---|
-| 인챈트 편집 | 파일 맨 위의 **인챈트 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 인챈트 편집 | 파일 맨 위의 **인챈트 수정 (EnchantER)** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
 | 효과 추가 | **효과** 탭의 효과 목록(아이템 구성 요소 편집 창의 구성 요소 목록과 같음): 클릭하면 효과를 추가하거나, 이미 있으면 하나 더 추가 (인챈트는 아이템과 달리 같은 효과를 여러 번 가질 수 있음) |
 | 이름·아이템·가중치·레벨·슬롯 바꾸기 | **기본 설정** 탭. 이름(`description`)은 **TextER에서 수정**으로 텍스트 구성 요소 편집 창에서도 열 수 있음 |
 | 경험치 비용 바꾸기 | **비용** 탭: 1레벨 비용과 레벨당 증가량 |
@@ -523,7 +687,7 @@ PredicatER는 데이터팩의 조건식(`predicate` 폴더의 JSON, 1.21 전에�
 
 | 하고 싶은 것 | 방법 |
 |---|---|
-| 조건식 편집 | 파일 맨 위의 **조건식 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 조건식 편집 | 파일 맨 위의 **조건식 수정 (PredicatER)** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
 | 조건 추가 | AND, OR, 빈 NOT의 **+** 또는 트리 아래의 **조건 추가**. 목록에서 검색할 수 있음. 빈 파일은 첫 조건부터 시작 |
 | 조건 바꾸기 | 클릭하면 오른쪽에 값이 나오고, 더 넣을 수 있는 값은 그 아래 **선택 속성**에 있음. 종류를 바꾸면 양쪽에 다 있는 값은 남음 |
 | 조건 묶기 | **AND**, **OR**, **NOT**은 고른 조건을 새 묶음에 넣고, **묶음 풀기**는 하나뿐인 조건을 꺼냄 |
@@ -542,7 +706,7 @@ ModifiER는 데이터팩의 아이템 수정자(`item_modifier` 폴더의 JSON, 
 
 | 하고 싶은 것 | 방법 |
 |---|---|
-| 아이템 수정자 편집 | 파일 맨 위의 **아이템 수정자 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 아이템 수정자 편집 | 파일 맨 위의 **아이템 수정자 수정 (ModifiER)** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
 | 함수 추가 | 왼쪽 목록에서 클릭. 검색할 수 있고, 다시 클릭하면 하나 더 추가됨 |
 | 여러 함수 적용 | 그냥 추가하면 됨. 두 개 이상이면 `sequence`로 묶이고 위에서부터 차례로 적용됨 |
 | 순서 바꾸기 | 카드의 머리를 끌어다 놓거나 **↑**, **↓** |
@@ -559,7 +723,7 @@ LootER는 데이터팩의 전리품 표(`loot_table` 폴더의 JSON, 1.21 전에
 
 | 하고 싶은 것 | 방법 |
 |---|---|
-| 전리품 표 편집 | 파일 맨 위의 **전리품 표 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 전리품 표 편집 | 파일 맨 위의 **전리품 표 수정 (LootER)** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
 | 풀이나 항목 설정 | 클릭. 끌면 묶음이나 다른 풀로도 옮겨지고, **Delete**로 삭제, **Ctrl+C**와 **Ctrl+V**로 복사(다른 전리품 표로도) |
 | 확률 정하기 | 항목의 슬라이더를 움직이거나 가중치 입력 |
 | 조건, 함수, 구성 요소 편집 | **PredicatER**, **ModifiER**, **Item ComponentER에서 수정** |
@@ -571,11 +735,11 @@ LootER는 데이터팩의 전리품 표(`loot_table` 폴더의 JSON, 1.21 전에
 
 ### 태그
 
-TagER는 데이터팩의 태그(`tags` 폴더의 JSON)를 편집합니다. `tags/item`, `tags/worldgen/biome` 같은 폴더에서 레지스트리를 인식해, 그 레지스트리에 속하는 것만 보여 줍니다. 마인크래프트 버전의 ID와 열려 있는 폴더의 ID가 함께 나옵니다.
+TagER는 데이터팩의 태그(`tags` 폴더의 JSON)를 편집합니다. `tags/item`, `tags/worldgen/biome` 같은 폴더에서 레지스트리를 인식해, 그 레지스트리에 속하는 것만 보여 줍니다. 마인크래프트 버전의 ID와 열려 있는 폴더의 ID가 함께 나옵니다. 다른 에디터에서 태그 옆의 **TagER에서 수정**을 누르면 그 태그가 열리고, 파일이 없으면 경로를 물어보고 만듭니다.
 
 | 하고 싶은 것 | 방법 |
 |---|---|
-| 태그 편집 | 파일 맨 위의 **태그 수정** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
+| 태그 편집 | 파일 맨 위의 **태그 수정 (TagER)** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼 |
 | 추가 | ID나 게임 속 이름으로 검색해 **+**를 누르거나 더블클릭. **전체 추가**는 목록에 나온 것을 모두 추가 |
 | 여러 개 선택 | 하나를 클릭하고 **Shift**+클릭하면 그 사이 전부, **Ctrl**+클릭하면 하나씩 더. 왼쪽에서는 **선택 추가**나 Enter로 추가, **Delete**로 태그에서 삭제 |
 | 한 번에 더 많이 보기 | 태그 값 오른쪽 위의 버튼으로 한 줄씩 간단히 표시 |
@@ -588,9 +752,119 @@ TagER는 데이터팩의 태그(`tags` 폴더의 JSON)를 편집합니다. `tags
 - 그림은 설치된 게임과 작업 영역의 리소스팩에서 가져오며, 그림이 없는 레지스트리는 아이콘으로 표시합니다.
 - 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.tags.openIn`).
 
+### 세계 생성 (WorldER)
+
+WorldER는 데이터팩의 세계 생성을 편집하는 편집기 시리즈입니다. 프리뷰는 마우스로, 또는 **W**, **A**, **S**, **D**로 움직이고, 3D에서는 **스페이스바**와 **Shift**, 휠로 높이를 바꿉니다. DensitER, Noise SettER, DimensionER의 3D 월드는 게임처럼 가까운 청크부터 불러오고, 그 안에서 마우스로 둘러봅니다.
+
+**Dimension TypER**는 차원 유형(`dimension_type` 폴더의 JSON)을 편집합니다. 파일 맨 위의 **차원 유형 수정 (Dimension TypER)** CodeLens, 탐색기 우클릭 메뉴, 또는 텍스트 편집기 오른쪽 위의 버튼으로 엽니다.
+
+- **프리셋**으로 게임의 차원에서 시작할 수 있습니다. 데이터팩의 마인크래프트 버전에 있는 값 그대로입니다.
+- 값은 형태, 시각 효과, 게임플레이, 시간, 생성, 환경 속성(1.21.11부터) 탭에 나뉘어 있고, 속성마다 형식에 맞는 칸이 나옵니다.
+- 그림은 높이, 차원문이 닿는 한계, 천장, 하늘과 구름의 색을 보여 주며, 입력하는 대로 바뀝니다.
+- 게임이 받아들이지 않는 높이는 칸 아래에 알려 줍니다.
+- 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.dimensionTypes.openIn`).
+
+**NoisER**는 노이즈(`worldgen/noise`의 JSON)를 편집합니다. 첫 옥타브와 진폭을 슬라이더로 조절하거나, 게임의 노이즈를 프리셋으로 고를 수 있습니다. 입력한 시드의 세계에서 갖는 값 그대로 다섯 가지 방법으로 보여 줍니다.
+
+| 보기 | 내용 |
+|---|---|
+| 2D 지도 | 위에서 본 값. 끌어서 이동, 휠로 확대·축소, 가리킨 곳의 값 표시 |
+| 파형 | X축을 따라간 값 |
+| 옥타브 | 옥타브마다의 물결과 길이(블록), 전체에서 차지하는 비중 |
+| 3D 높이 지도 | 값을 높이로 표현. 끌어서 돌려 보고, 휠을 누른 채 끌어서 이동 |
+| 분포 | 값마다 얼마나 자주 나오는지와 평균, 표준편차, 최솟값, 최댓값 |
+
+- **기준값 강조**는 노이즈가 기준값 이상이거나 이하인 곳만 강조하고, 그 비율을 알려 줍니다.
+- 옥타브 옆의 눈 아이콘은 그 옥타브를 미리 보기에서 숨기고, **S**는 그 옥타브만 보여 줍니다. 파일은 바뀌지 않습니다.
+- 26.3부터 노이즈의 형식이 바뀌었습니다(`base_octave`, `octave_count`, `amplitude_modifiers`). 다른 버전의 형식으로 된 파일은 버튼 하나로 값을 유지한 채 바꿀 수 있습니다.
+
+**DensitER**는 땅과 공기가 어디에 있을지 정하는 밀도 함수(`worldgen/density_function`의 JSON)를 편집합니다. 함수를 겹쳐 놓은 블록이나 `[Noise: hills] * 0.8 + [Gradient]` 같은 계산식으로 짤 수 있습니다.
+
+- 세계의 단면을 밀도, 땅과 공기, 3D(복셀, 높이 지도, 등치면, 단면. 끝까지 이어서 또는 상자로 잘라서), 파형, 분포, 중간 결과로 보여 줍니다. 데이터팩과 게임의 노이즈와 함수가 그대로 반영됩니다.
+- 블록의 눈 버튼을 누르면 그 함수만 미리 봅니다. 파일은 바뀌지 않습니다.
+- 블록의 이름을 누르면 종류를 바꾸거나 다른 함수로 감쌀 수 있습니다.
+- 계산식의 캡슐을 두 번 누르면 새 탭에서 수정합니다. 탭끼리 바로 반영되고, 어느 탭에서든 **Ctrl+S**를 누르면 함께 저장됩니다.
+- 스플라인은 전용 곡선 편집기로 점과 기울기를 끌어 고칩니다. 곡선 안의 곡선도 편집할 수 있습니다. 기울기를 부드럽게 또는 오버슈트 없이 자동으로 계산하고, 입력이 몰리는 구간과 수정 전후의 지형을 볼 수 있습니다.
+- 26.3 이전 형식의 파일은 값을 유지하며 한 번에 바꿀 수 있습니다.
+
+**Noise SettER**는 차원의 지형을 만드는 노이즈 설정(`worldgen/noise_settings`의 JSON)을 편집합니다. 높이와 바다, 밀도 함수, 블록을 고르는 표면 규칙을 고치면서 블록과 물까지 있는 월드를 3D, 단면, 밀도, 기후로 볼 수 있습니다. 표면 규칙은 "If 조건 → 블록"을 위에서 아래로 읽는 목록이고, 단면에서 블록을 누르면 그 블록을 놓은 규칙으로 이동합니다. 26.3부터 따로 저장하는 규칙과 조건 파일(`worldgen/material_rule`, `worldgen/material_condition`)도 열어 수정할 수 있습니다.
+
+**DimensionER**는 차원(`dimension` 폴더의 JSON)을 편집합니다. 차원 유형과 노이즈 설정은 각각의 편집기로 이어지고, 생물 군계 배치와 평지의 층은 여기서 고칩니다. 차원 유형의 하늘, 안개, 빛은 수정하는 동안 바로 3D 월드에 보이며, 게임처럼 생물 군계에 정한 것이 있으면 그것이 우선합니다.
+
+- **Multi Noise**는 기후 값 두 개를 축으로 한 표에서 생물 군계의 점을 끌거나 범위를 조절해 배치합니다. **목록 가져오기**로 게임의 목록을 가져와 고칠 수 있습니다.
+- **Flat**은 층을 끌어 순서를 바꾸고 블록과 두께를 정합니다.
+- 프리뷰는 Noise SettER와 같고 생물 군계 지도가 더 있습니다. 지도를 누르면 그곳을 정한 항목이 선택됩니다.
+
+**PresetER**는 월드 유형(`worldgen/world_preset`)과 평지 프리셋(`worldgen/flat_level_generator_preset`)을 편집합니다.
+
+- 월드 유형은 왼쪽에 차원 목록이 있고, 고른 차원을 오른쪽에서 DimensionER처럼 보고 고칩니다.
+- 평지 프리셋은 왼쪽에 층, 오른쪽에 그 그림이 있습니다. **Code**는 게임의 프리셋 화면에 붙여 넣는 한 줄 코드입니다.
+- 체크 하나로 월드 만들기 화면의 목록에 넣을 수 있습니다.
+
+**TimelinER**는 하늘, 빛, 몬스터가 불타는지 같은 규칙이 하루 동안 변하는 방식(`timeline`, 1.21.11부터)을 편집합니다.
+
+- 색은 그라데이션, 수치는 곡선, 나머지는 블록으로 보입니다. 트랙을 두 번 눌러 키프레임을 추가하고, 끌어서 옮기고, Del로 삭제합니다.
+- 오른쪽 풍경이 같은 차원의 다른 타임라인까지 더해 하루를 재생합니다. Space로 재생하고 멈춥니다.
+- **Dimensions**에서 고른 차원의 태그에 타임라인을 넣습니다. 그 차원에서만 작동합니다.
+
+**BiomER**는 생물 군계(`worldgen/biome` 폴더의 JSON)를 편집합니다. **생물 군계 수정 (BiomER)** CodeLens나 DimensionER의 **BiomER에서 수정**으로 엽니다. 프리뷰는 이 생물 군계의 나무, 식물, 색, 눈, 날씨가 있는 3D 월드이며, 2D에서는 그 월드의 단면을 봅니다. 시간은 낮, 노을, 밤으로 바꿀 수 있습니다.
+
+- **Climate**: 온도와 강수량을 조절하고, 비나 눈이 오는지와 눈이 오는 높이를 봅니다.
+- **Visual Effects**: 색을 고칩니다. 정하지 않은 색은 기후나 차원의 색입니다.
+- **Mob Spawning**: 분류마다 몹과 생성 비율을 봅니다. 한 번에 나오는 수는 `4`나 `1-4`로 씁니다.
+- **Features**: 추가하고, 빼고, 끌어서 순서를 바꿉니다. 다른 생물 군계와 순서가 어긋나면 월드를 만들 수 없으므로 표시합니다.
+
+**FeaturER**는 피처(`worldgen/configured_feature` 폴더의 JSON, 26.3부터는 `worldgen/feature`), 배치된 피처(`worldgen/placed_feature`), 블록 상태 제공자(`worldgen/block_state_provider`)를 편집합니다. **피처 수정 (FeaturER)** CodeLens나 BiomER에서 엽니다.
+
+- 타입마다 화면이 다릅니다. 나무는 부분별로, 광석은 대상별로, 선택지는 비율로 고칩니다.
+- **3D**는 설치된 게임의 텍스처로 결과를 보여 줍니다. **단면**은 잘라서 보여 주고, **통계**는 여러 시드의 블록 수를 셉니다.
+- 블록을 고르는 노이즈는 NoisER로, 조건은 WorldER의 PredicatER(조건을 트리로 고치는 창)로 엽니다. 거기서 바꾼 내용은 여기에 바로 보이고, 파일과 함께 저장됩니다.
+- 3D는 다른 3D처럼 W, A, S, D, 스페이스바, Shift로 움직입니다.
+- 배치된 피처는 단계마다 남는 시도 횟수와, 한 청크에 놓인 모습을 보여 줍니다. **분포**는 높이별 밀도입니다.
+- 화석처럼 구조물 파일로 만드는 피처는 3D 프리뷰가 없습니다.
+
+**CarvER**는 동굴과 협곡(`worldgen/carver`, 26.3 전에는 `worldgen/configured_carver`)을 편집합니다. 파일 위의 CodeLens나 BiomER의 Carvers에서 엽니다.
+
+- 파이는 블록은 시드와 디멘션에 맞춰 게임과 똑같은 방법으로 계산합니다.
+- **3D**는 동굴만 보여 주어 관전자 모드처럼 벽을 뚫고 날아다닐 수 있고(**Cave**), 동굴을 가로질러 자른 상자(**Box**)와 땅까지 있는 월드(**World**)로도 볼 수 있습니다. 월드에서는 **Exact**로 게임의 공식 서버가 만든 모습을 볼 수 있습니다.
+- **Side View**와 **Top View**는 땅의 단면과 지도 위에 표시하고, **Cross Section**은 통로나 방 하나의 단면과 바닥 높이를, **Height**는 시작 높이와 층마다 파인 비율을 보여 줍니다.
+- **Statistics**는 서로 이어진 동굴의 수와 크기, 지상 입구, 노이즈 동굴과 만나는 비율을 셉니다. 동굴을 누르면 그 동굴을 3D에서 강조해 보여 줍니다.
+- **전후 비교**를 켜면 저장된 파일과 비교해 새로 파인 곳과 없어진 곳을 모든 보기에서 색으로 보여 줍니다.
+
+**StructurER**는 구조물(`worldgen/structure`)과 구조물 세트(`worldgen/structure_set`)를, **TemplatER**는 그 재료인 템플릿 풀(`worldgen/template_pool`)과 프로세서 목록(`worldgen/processor_list`)을 편집합니다. 파일 위의 CodeLens나 서로의 **수정** 버튼으로 엽니다.
+
+- **3D**는 직소 구조물을 시드에 따라 게임과 같은 방식으로 조립합니다. 데이터팩과 설치된 게임의 구조물 파일을 씁니다. **Depth**로 자라는 과정을 보고, **평면**, 조각의 트리인 **Jigsaw**, 여러 시드의 **통계**도 볼 수 있습니다.
+- 구조물 세트는 시드에 따라 생기는 위치를 지도로 보여 줍니다. 생물 군계는 따지지 않으므로 실제 월드에서는 일부가 없습니다.
+- 풀은 항목마다 3D와 직소 블록을 보여 주고, 프로세서를 적용하기 전과 후를 비교할 수 있습니다.
+- 프로세서 목록은 구조물 파일에 적용해 보여 줍니다. **통계**에 어떤 블록이 무엇으로 바뀌었는지 나옵니다.
+- 요새나 폐광처럼 게임 코드로만 만드는 구조물은 3D 프리뷰가 없습니다.
+
+**World AnalyzER**는 명령 팔레트의 **World AnalyzER 열기**나 StructurER, DimensionER의 버튼으로 엽니다. 안에 World RenderER, Seed ReversER, Coordinate ResolvER가 있습니다.
+
+**World RenderER**는 시드의 월드를 설치된 게임의 텍스처로 보여 주며, 구조물과 드문 피처도 그립니다. **Exact**를 켜면 [Minecraft EULA](https://aka.ms/MinecraftEULA)에 동의한 뒤 한 번 내려받는 공식 서버가 이 컴퓨터에서 청크를 만들고, 나무, 꽃, 광물까지 모든 블록을 그대로 보여 줍니다. DimensionER, Noise SettER, BiomER의 3D도 같습니다. 런처가 설치하는 Java가 필요합니다. **Fullbright**는 동굴까지 한낮처럼 밝히고, **시간**으로 하루 중 시각을 정합니다. 사양이 낮은 컴퓨터에서는 **Light**로 서버 없이 근사 화면을 가볍게 볼 수 있습니다. **월드 열기**로 플레이한 월드를 지은 건물까지 볼 수 있고, 게임이 저장하면 바뀐 곳도 표시됩니다. 월드는 읽기만 합니다. 오버월드, 네더, 엔드와 데이터팩의 차원을 고를 수 있습니다.
+
+- **3D**에는 시드의 지형과 생물 군계별 나무, 식물, 눈이 나옵니다. 나무와 식물의 자리는 게임과 다르고, 구조물 건물은 나오지 않습니다.
+- **2D**는 지도입니다. Terrain, Elevation, Biome, Temperature, Downfall, Continentalness, Erosion, Weirdness, Density를 고르고, 그 위에 **Structure**와 **Slime Chunk**를 표시할 수 있습니다. 더블 클릭하면 그 자리를 3D로 봅니다.
+- **스크린샷 불러오기**로 게임 화면을 3D와 나란히 놓거나, 겹치거나, 나눠서 비교합니다. 게임에서 **F3+C**로 복사한 내용을 붙여넣으면 같은 자리에서 같은 방향을 봅니다. 시야(FOV)도 게임과 똑같이 맞추세요.
+
+**Seed ReversER**는 조건에 맞는 시드를 찾습니다.
+
+1. 구조물, 생물 군계, 슬라임 청크, 피처(유황 온천, 던전, 호박밭, 사막 우물, 자수정 정동, 평원의 나무 등) 조건을 추가합니다. 좌표와 반경을 정하고, **있음**이나 **없음**을 고릅니다. 핀 버튼을 누르면 지도에서 자리를 고를 수 있습니다.
+2. **검색**을 누르면 가능한 시드가 나옵니다. **RenderER에서 보기**를 누르면 그 월드가 나오고, 2D 지도에 조건이 함께 표시됩니다. 조건을 바꿔 다시 검색하면 이전 후보 시드부터 검사합니다. 조건을 추가만 했다면 이미 탈락한 시드는 다시 계산하지 않고 이어서 찾습니다.
+
+- 구조물은 어울리는 생물 군계에 있을 때만 셉니다. 지형에 따라 실제 시작 위치가 조금 다를 수 있고, 요새는 최대 7청크까지 옮겨집니다. 구조물 세트에 들어 있어야 찾을 수 있습니다.
+- 구조물 생성을 끄고 만든 월드라면 **구조물 생성**을 끄세요.
+- 피처는 블록 좌표로 찾습니다. 시드로 알 수 있는 것은 생성을 시도하는 위치이고, 실제로 생기는지는 지형에도 달려 있습니다.
+- 내 월드의 시드를 찾으려면 구조물의 정확한 청크를 넣고 반경을 0으로 두세요. 막대는 시드 64비트 중 얼마나 알아냈는지, 각 조건은 그중 몇 비트인지 보여 줍니다. 구조물 정보가 48비트쯤 되면 대부분 몇 초 안에 찾고, 피처를 더하면 전체 시드까지 정해집니다. 그 아래에는 남은 시드 수와, 이 컴퓨터의 속도로 모두 확인하는 데 걸리는 최대 시간이 나옵니다. 나왔어야 할 시드가 하나도 없으면 잘못 넣은 조건이 있을 수 있다고 알려 줍니다. **유력**은 게임이 스스로 고를 수 있는 시드입니다. **엔드 기둥**에는 엔드 기둥 10개의 높이를 넣습니다. 구조물 정보 48비트 중 16비트를 알려 줍니다. 시드를 비워 두고 만든 월드라면 **시드를 비워 두고 만든 월드**를 켜세요. 확인할 시드가 65,536분의 1로 줄어듭니다.
+- 후보가 100만 개 이하(Structure Seed 15개까지)이면 조건에 다 맞지 않는 시드도 저장해 둡니다. **후보 시드**의 슬라이더로 조건이 몇 % 이상 맞는 시드를 볼지 정하세요.
+- 조건의 **F3+C** 버튼은 게임에서 F3+C로 복사한 좌표를 넣습니다. **조건** 옆의 버튼은 모든 조건을 텍스트로 복사하고, **조건 붙여넣기**로 다시 불러옵니다. 조건 위에서는 블록 좌표와 청크 좌표를 서로 바꿀 수 있습니다.
+
+**Coordinate ResolvER**는 블록이 놓인 방향으로 좌표를 찾습니다. 잔디, 흙, 모래, 돌, 네더랙 등은 좌표만으로 방향이 정해집니다. **리소스팩 저장**으로 이 블록들에 화살표를 그리는 리소스팩을 만들어 게임에서 켜세요. 북쪽을 위로 두고 **+**를 눌러 블록을 놓은 뒤, 게임 화면과 같아 보일 때까지 다시 누르세요. 이미 찍어 둔 스크린샷이라면 **게임 텍스처**를 고르세요. AI에게 맡길 수도 있습니다. 리소스팩 안의 txt 파일(또는 **AI 프롬프트 저장**)을 스크린샷과 함께 보내고, 답변을 입력창에 붙여 넣으세요. Python을 실행할 수 있는 AI여야 합니다. 블록 하나마다 후보가 2~4분의 1로 줄고, 16개쯤이면 반경 10,000블록 안에서 한 곳으로 좁혀집니다. 높이 범위는 좁을수록 좋습니다. **스크린샷 불러오기**는 이 방향을 컴퓨터에서 바로 읽어 채웁니다. 리소스팩을 켠 사진은 바로 읽고, 게임 텍스처 사진은 블록 하나의 네 모서리를 누르면 읽습니다.
+- 생물 군계만으로 찾으면 구조물보다 오래 걸립니다. 둘 다 있으면 구조물부터 거릅니다.
+
 ### 대화창
 
-DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이는 모습 그대로 보여 주며 편집합니다. **대화창 수정**은 `dialog` 폴더의 파일과 함수의 `dialog show` 명령어 위에 나옵니다.
+DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이는 모습 그대로 보여 주며 편집합니다. **대화창 수정 (DialogER)**은 `dialog` 폴더의 파일과 함수의 `dialog show` 명령어 위에 나옵니다.
 
 | 하려는 일 | 방법 |
 |---|---|
@@ -615,7 +889,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 - 이미 내용이 있는 파일은 버전 값만 바뀝니다. Ctrl+Z로 되돌릴 수 있습니다.
 - 1.14부터의 버전이 확장에 들어 있고, 그보다 새 버전은 팝업을 열 때 [misode/mcmeta](https://github.com/misode/mcmeta)에서 받아 옵니다.
 
-옆의 **필터 수정**은 FiltER를 엽니다. 내 팩보다 먼저 불러온 팩의 파일을 숨기며, 게임의 파일도 숨길 수 있습니다(마인크래프트 1.19 이상).
+옆의 **필터 수정 (FiltER)**은 FiltER를 엽니다. 내 팩보다 먼저 불러온 팩의 파일을 숨기며, 게임의 파일도 숨길 수 있습니다(마인크래프트 1.19 이상).
 
 | 하고 싶은 것 | 방법 |
 |---|---|
@@ -642,22 +916,44 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | `datapackTexter.items.version` | 아이템 구성 요소 편집 창의 마인크래프트 버전: auto(기본값; `pack.mcmeta`에서 읽음) 또는 1.20.5~26.4 |
 | `datapackTexter.items.codeLens` / `completion` / `hover` / `diagnostics` / `hints` | 아이템 위의 구성 요소 편집 링크, 자동 완성(Spyglass와 겹치면 끄기), 호버 설명, 문제 표시, 그중 안내 표시 (모두 기본값 true) |
 | `datapackTexter.recipes.openIn` | 제작법 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.recipes.codeLens` | 제작법 파일 위에 "제작법 수정" 표시 (기본값 true) |
+| `datapackTexter.recipes.codeLens` | 제작법 파일 위에 "제작법 수정 (RecipER)" 표시 (기본값 true) |
 | `datapackTexter.advancements.openIn` | 발전과제 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.advancements.codeLens` | 발전과제 파일 위에 "발전과제 수정" 표시 (기본값 true) |
+| `datapackTexter.advancements.codeLens` | 발전과제 파일 위에 "발전과제 수정 (AdvancementER)" 표시 (기본값 true) |
 | `datapackTexter.enchantments.openIn` | 인챈트 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.enchantments.codeLens` | 인챈트 파일 위에 "인챈트 수정" 표시 (기본값 true) |
+| `datapackTexter.enchantments.codeLens` | 인챈트 파일 위에 "인챈트 수정 (EnchantER)" 표시 (기본값 true) |
 | `datapackTexter.predicates.openIn` | 조건식 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.predicates.codeLens` | 조건식 파일 위에 "조건식 수정" 표시 (기본값 true) |
+| `datapackTexter.predicates.codeLens` | 조건식 파일 위에 "조건식 수정 (PredicatER)" 표시 (기본값 true) |
 | `datapackTexter.modifiers.openIn` | 아이템 수정자 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.modifiers.codeLens` | 아이템 수정자 파일 위에 "아이템 수정자 수정" 표시 (기본값 true) |
+| `datapackTexter.modifiers.codeLens` | 아이템 수정자 파일 위에 "아이템 수정자 수정 (ModifiER)" 표시 (기본값 true) |
 | `datapackTexter.filters.openIn` | 필터 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.dialogs.openIn` | 대화창 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.dialogs.codeLens` | 대화창 파일과 `dialog show` 명령어 위에 "대화창 수정" 표시 (기본값 true) |
+| `datapackTexter.dialogs.codeLens` | 대화창 파일과 `dialog show` 명령어 위에 "대화창 수정 (DialogER)" 표시 (기본값 true) |
 | `datapackTexter.loots.openIn` | 전리품 표 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.loots.codeLens` | 전리품 표 파일 위에 "전리품 표 수정" 표시 (기본값 true) |
+| `datapackTexter.loots.codeLens` | 전리품 표 파일 위에 "전리품 표 수정 (LootER)" 표시 (기본값 true) |
 | `datapackTexter.tags.openIn` | 태그 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
-| `datapackTexter.tags.codeLens` | 태그 파일 위에 "태그 수정" 표시 (기본값 true) |
+| `datapackTexter.tags.codeLens` | 태그 파일 위에 "태그 수정 (TagER)" 표시 (기본값 true) |
+| `datapackTexter.dimensionTypes.openIn` | 차원 유형 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.dimensionTypes.codeLens` | 차원 유형 파일 위에 "차원 유형 수정 (Dimension TypER)" 표시 (기본값 true) |
+| `datapackTexter.3d.inverted` | WorldER의 3D 그림을 마우스와 반대 방향으로 돌리기 (기본값 false) |
+| `datapackTexter.3d.renderDistance` | WorldER의 3D 월드에서 보이는 거리, 청크 단위 (기본값 16, 2~32) |
+| `datapackTexter.2d.moveSpeed` | WorldER의 2D 프리뷰를 키로 움직이는 속도의 배율 (기본값 1). 3D의 속도는 프리뷰에서 정합니다 |
+| `datapackTexter.noises.openIn` | 노이즈 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.noises.codeLens` | 노이즈 파일 위에 "노이즈 수정 (NoisER)" 표시 (기본값 true) |
+| `datapackTexter.densities.openIn` | 밀도 함수 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.densities.codeLens` | 밀도 함수 파일 위에 "밀도 함수 수정 (DensitER)" 표시 (기본값 true) |
+| `datapackTexter.noiseSettings.openIn` | 노이즈 설정 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.noiseSettings.codeLens` | 노이즈 설정 파일 위에 "노이즈 설정 수정 (Noise SettER)" 표시 (기본값 true) |
+| `datapackTexter.dimensions.openIn` | 차원 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.dimensions.codeLens` | 차원 파일 위에 "차원 수정 (DimensionER)" 표시 (기본값 true) |
+| `datapackTexter.biomes.openIn` | 생물 군계 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.biomes.codeLens` | 생물 군계 파일 위에 "생물 군계 수정 (BiomER)" 표시 (기본값 true) |
+| `datapackTexter.features.openIn` | 피처 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.presets.openIn` | 프리셋 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.features.codeLens` | 피처 파일 위에 "피처 수정 (FeaturER)" 표시 (기본값 true) |
+| `datapackTexter.presets.codeLens` | 프리셋 파일 위에 "월드 유형 수정 (PresetER)" 표시 (기본값 true) |
+| `datapackTexter.timelines.openIn` | 타임라인 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.timelines.codeLens` | 타임라인과 월드 시계 파일 위에 "타임라인 수정 (TimelinER)" 표시 (기본값 true) |
+| `datapackTexter.worldPredicates.openIn` | WorldER의 조건식 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.universal.font` | 게임 화면을 보여 주는 미리보기(아이템 툴팁, DialogER의 화면)의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴. 전에는 `datapackTexter.items.tooltipFont`였으며, 새 설정을 정하기 전까지는 그 값을 씀 |
 | `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
@@ -723,7 +1019,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 ```
 
 - `first`는 그날의 첫 보고인지(그 편집 창으로는 처음인지)를 뜻합니다. 하루 사용을 한 번만 세기 위한 것이며, 컴퓨터 안에서 계산합니다.
-- 서버는 요청이 온 **국가**(Cloudflare가 알려 줌)와 날짜를 더합니다. 보고는 그날의 합계에 더한 뒤 남기지 않고, 합계는 **1년이 지나면 지웁니다**. 국가, 언어, 버전, 편집 창을 따로따로 더하므로, 한 사람의 것일 수 있는 조합은 남지 않습니다.
+- 서버는 요청이 온 **국가**(Cloudflare가 알려 줌)와 날짜를 더합니다. 보고는 그날의 합계에 더한 뒤 남기지 않고, 합계는 **1년이 지나면 지웁니다**. 국가, 언어, 버전, 편집 창을 따로따로 더하므로, 한 사람의 것일 수 있는 조합은 남지 않습니다. 개발자만 보는 통계 화면에는 **보고가 1건뿐인 국가도 이름이 그대로** 나옵니다. 보고가 적은 국가를 "기타"로 묶던 것은 없앴습니다.
 - 서버 코드는 **IP 주소를 읽지도 저장하지도 않으며**, 로그도 꺼 두었습니다. 서버를 운영하는 Cloudflare는 다른 모든 서버처럼 요청의 IP를 보게 됩니다([Cloudflare 개인정보처리방침](https://www.cloudflare.com/privacypolicy/)).
 - 사용자나 컴퓨터를 구분하는 **ID가 없고**, 파일 내용·이름·경로, 설정, 프로젝트에 관한 것은 보내지 않습니다.
 - VS Code의 원격 분석 설정을 따릅니다. `telemetry.telemetryLevel`이 `all`이 아니면 세거나 보내지 않습니다. 보내기 전에 한 번 알림으로 알려 줍니다. VS Code의 원격 분석은 켜 두고 이것만 끄려면 `datapackTexter.telemetry`를 끄세요. 1.9.0에서 동의하지 않았거나 질문을 그냥 닫았다면 보내지 않습니다. 끄면 아직 보내지 않은 기록은 지워집니다. 이미 보낸 것은 누구 것인지 알 수 없어 따로 찾아 지울 수 없습니다.

@@ -7,7 +7,8 @@ import { GameData, setNamespacedIds, type RawData } from '../../item/core/data.t
 import { Engine, type Issue } from '../../item/core/engine.ts';
 import { clone, get, isObj, set, type Path, type Val } from '../../item/core/value.ts';
 import { combo, h, refocus, rich } from '../../item/webview/dom.ts';
-import { form, rawInput, type FormHost } from '../../item/webview/form.ts';
+import { goesOn, undoKeys } from '../../item/webview/undo.ts';
+import { nameTag, tagButton, form, rawInput, type FormHost } from '../../item/webview/form.ts';
 import { compareVersions } from '../../text/versions.ts';
 import * as M from '../core.ts';
 import type { FileState, ToExtension, ToPage } from '../protocol.ts';
@@ -68,7 +69,7 @@ const docOf = (type: string): string => raw.schema.disp['minecraft:loot_function
 
 function step() {
   showProblem(undefined);
-  undoStack.push(clone(draft));
+  if (!goesOn()) undoStack.push(clone(draft));
   if (undoStack.length > 200) undoStack.shift();
   redoStack = [];
 }
@@ -148,6 +149,7 @@ function showProblem(text: string | undefined) {
 }
 
 const host: FormHost = {
+  editTag(path, registry, id) { if (complete()) send({ type: 'editTag', path, registry, id }); },
   get engine() { return getEngine(); },
   snbt: false,
   get: (path) => get(value(), path),
@@ -380,7 +382,7 @@ function reference(path: Path, name: string): HTMLElement {
   return h('div', { class: 'field' },
     combo(name, () => [...e.data.ids('item_modifier'), ...(tags ? e.data.ids('tag/item_modifier').map((x) => '#' + x) : [])].map((x) => ({ value: x })), {
       'data-path': id(path), placeholder: tr('component.namespaceName'), onvalue: (x: string) => { if (x) host.set(path, x, false); },
-    }), name.startsWith('#') ? undefined : openButton(name));
+    }), name.startsWith('#') ? tagButton(host, path, 'item_modifier') : openButton(name));
 }
 
 /** Shows the problems next to the closest value. */
@@ -470,6 +472,9 @@ function receive(data: ToPage) {
       renderTop();
       renderBanner();
       break;
+    case 'tagNamed':
+      nameTag(host, data.path, data.id);
+      break;
     case 'saveFailed':
       saving = false;
       renderTop();
@@ -477,13 +482,10 @@ function receive(data: ToPage) {
   }
 }
 
+undoKeys({ undo: () => { if (file) undo(); }, redo: () => { if (file) redo(); }, now: () => draft });
 document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
-  // Text being written keeps its own undo.
-  const typing = (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') || e.target instanceof HTMLTextAreaElement;
-  if (mod && !typing && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-  else if (mod && !typing && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
 });
 
 send({ type: 'ready' });

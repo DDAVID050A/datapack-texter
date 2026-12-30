@@ -10,10 +10,10 @@ import { VERSIONS } from './text/versions.ts';
  * items, each editor has an item of the installed game.
  */
 
-export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments' | 'predicates' | 'modifiers' | 'filters' | 'dialogs' | 'loots' | 'tags';
+export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments' | 'predicates' | 'modifiers' | 'filters' | 'dialogs' | 'loots' | 'tags' | 'dimensionTypes' | 'noises' | 'densities' | 'noiseSettings' | 'dimensions' | 'biomes' | 'features' | 'carvers' | 'structures' | 'presets' | 'timelines' | 'seeds' | 'worldPredicates';
 type Icon = vscode.Uri | { light: vscode.Uri; dark: vscode.Uri } | undefined;
 
-/** Textures of the game for each editor: a book and quill, a diamond pickaxe, redstone dust, a crafting table, a grass block, an enchanted book, a comparator, a smithing table, a hopper, an oak sign, a barrel, a name tag. */
+/** Textures of the game for each editor: a book and quill, a diamond pickaxe, redstone dust, a crafting table, a grass block, an enchanted book, a comparator, a smithing table, a hopper, an oak sign, a barrel, a name tag, an eye of ender, a note block. */
 const ITEMS: Record<EditorKind, string> = {
   text: 'assets/minecraft/textures/item/writable_book.png',
   items: 'assets/minecraft/textures/item/diamond_pickaxe.png',
@@ -24,11 +24,24 @@ const ITEMS: Record<EditorKind, string> = {
   advancements: 'assets/minecraft/textures/block/grass_block_side.png',
   enchantments: 'assets/minecraft/textures/item/enchanted_book.png',
   predicates: 'assets/minecraft/textures/item/comparator.png',
+  worldPredicates: 'assets/minecraft/textures/item/comparator.png',
   modifiers: 'assets/minecraft/textures/block/smithing_table_front.png',
   filters: 'assets/minecraft/textures/item/hopper.png',
   dialogs: 'assets/minecraft/textures/item/oak_sign.png',
   loots: 'assets/minecraft/textures/block/barrel_top.png',
   tags: 'assets/minecraft/textures/item/name_tag.png',
+  dimensionTypes: 'assets/minecraft/textures/item/ender_eye.png',
+  noises: 'assets/minecraft/textures/block/note_block.png',
+  densities: 'assets/minecraft/textures/block/stone.png',
+  noiseSettings: 'assets/minecraft/textures/block/podzol_side.png',
+  dimensions: 'assets/minecraft/textures/block/nether_portal.png',
+  biomes: 'assets/minecraft/textures/block/oak_sapling.png',
+  features: 'assets/minecraft/textures/block/redstone_ore.png',
+  carvers: 'assets/minecraft/textures/block/pointed_dripstone_down_tip.png',
+  structures: 'assets/minecraft/textures/block/structure_block.png',
+  presets: 'assets/minecraft/textures/item/map.png',
+  timelines: 'assets/minecraft/textures/item/clock_00.png',
+  seeds: 'assets/minecraft/textures/item/wheat_seeds.png',
 };
 
 interface Entry { panel: vscode.WebviewPanel; kind: EditorKind; file: () => vscode.Uri | undefined }
@@ -90,6 +103,13 @@ async function itemIcon(kind: EditorKind): Promise<vscode.Uri | undefined> {
     for (const [k, p] of Object.entries(ITEMS) as [EditorKind, string][]) {
       const t = await assets.texture(p);
       if (!t) continue;
+      if (k === 'dimensions') {
+        // A portal in its frame: of the pictures that it goes through the first.
+        const frame = await assets.texture('assets/minecraft/textures/block/obsidian.png'), file = vscode.Uri.joinPath(folder, `${k}.svg`), image = (uri: string, w: number, h: number) => `<image href="${uri}" xlink:href="${uri}" width="${w}" height="${h}" style="image-rendering:pixelated"/>`;
+        await vscode.workspace.fs.writeFile(file, Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 16 16">${frame ? image(frame.uri, 16, 16) : '<rect width="16" height="16" fill="#140e20"/>'}<svg x="3" y="2" width="10" height="12" viewBox="0 0 ${t.w} ${t.w * 1.2}" preserveAspectRatio="none"><rect width="${t.w}" height="${t.w * 1.2}" fill="#4a1a86"/>${image(t.uri, t.w, t.h)}</svg></svg>`));
+        out[k] = file;
+        continue;
+      }
       const file = vscode.Uri.joinPath(folder, `${k}.png`);
       await vscode.workspace.fs.writeFile(file, Buffer.from(t.uri.replace(/^data:image\/png;base64,/, ''), 'base64'));
       out[k] = file;

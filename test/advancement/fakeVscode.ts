@@ -1,4 +1,5 @@
 // Just enough of the vscode module to run the extension in the tests.
+import * as nodeFs from 'node:fs';
 import * as nodePath from 'node:path';
 
 /** Settings by their whole name (datapackTexter.minecraftFolder); the defaults otherwise. */
@@ -37,7 +38,10 @@ export const commands = {
 export const messages: string[] = [];
 export interface FakePanel { title: string; webview: { html: string; posted: any[]; receive?: (m: unknown) => unknown }; }
 export const panels: FakePanel[] = [];
+/** What is answered where a path is asked for: the one that is offered, or another; null gives up. `asked`: what was offered. */
+export const input = { answer: undefined as string | null | undefined, asked: [] as string[] };
 export const window = {
+  showInputBox: async (o: { value: string }) => { input.asked.push(o.value); return input.answer === null ? undefined : input.answer ?? o.value; },
   activeTextEditor: undefined as unknown,
   createStatusBarItem: () => ({ show() {}, hide() {}, dispose() {}, text: '', tooltip: '', command: '' }),
   showErrorMessage: (m: string) => { messages.push('error: ' + m); return Promise.resolve(); },
@@ -75,7 +79,7 @@ export const workspace = {
   onDidChangeConfiguration: event,
   onDidChangeWorkspaceFolders: event,
   createFileSystemWatcher: () => ({ onDidChange: event, onDidCreate: event, onDidDelete: event, dispose() {} }),
-  fs: { delete: async () => {} },
+  fs: { delete: async () => {}, stat: async (u: Uri) => { if (!nodeFs.existsSync(u.fsPath)) throw new Error('not there'); return {}; } },
   applyEdit: async () => true,
 };
 export const env = { language: 'ko', clipboard: { writeText: async () => {} } };

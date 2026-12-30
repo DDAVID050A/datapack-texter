@@ -214,6 +214,9 @@ body.vscode-light .look-name { text-shadow: none; filter: brightness(.75); }
 /* Edit in TextER: a button as those of the advancement editor, lighter under the mouse. */
 button.textER { height: 26px; padding: 0 10px; border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, #5a5a5a)); border-radius: 2px; white-space: nowrap;
 	color: var(--vscode-button-secondaryForeground, #cccccc); background: var(--vscode-button-secondaryBackground, #3a3a3a); }
+.tag-field { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.tag-field > .combo { min-width: 180px; }
+button.textER[hidden] { display: none; }
 .union-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .union-row > button.textER { margin: 0; }
 button.textER:hover { background: var(--vscode-button-secondaryHoverBackground, #4a4a4a); }
@@ -226,3 +229,4 @@ button.textER:hover { background: var(--vscode-button-secondaryHoverBackground, 
 .field.folded .fold-summary { display: inline; }
 .item.folded > .item-body { display: none; }
 .item.folded > .fold-summary { display: block; flex: 1; line-height: 24px; }
+.chip .goto, .icon.goto { font-size: 0.95em; }

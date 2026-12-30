@@ -6,6 +6,8 @@ const DICE = 'M3 2.5h10a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a
 const CUBE = 'M8 1.8l5.5 3v6.4L8 14.2l-5.5-3V4.8ZM2.5 4.8L8 7.8l5.5-3M8 7.8v6.4';
 const NUMBER = 'M6.3 2.5L4.8 13.5M11.2 2.5L9.7 13.5M3 6h10.4M2.6 10H13';
 const BOOK = 'M8 4C6.8 3 5 2.6 2.5 2.7V12.6C5 12.5 6.8 13 8 14M8 4c1.2-1 3-1.4 5.5-1.3V12.6C11 12.5 9.2 13 8 14M8 4V14';
+const TAG = 'M2.500 2.500h5.200l5.800 5.800l-5.200 5.200l-5.800-5.800ZM5.300 5.300h.01';
+const HEIGHT = 'M8 2v12M5.500 4.500L8 2l2.500 2.500M5.500 11.500L8 14l2.500-2.500M2.500 2h2M2.500 14h2';
 const PATHS: Record<string, string> = {
   entity_properties: PERSON,
   entity_scores: 'M2.5 13.5h11M4.5 13.5V9M8 13.5V3M11.5 13.5V6.5',
@@ -34,6 +36,21 @@ const PATHS: Record<string, string> = {
   alternative: 'M4 2.5v3.2C4 8 8 8 8 10.5v3M12 2.5v3.2C12 8 8 8 8 10.5',
   inverted: 'M8 14a6 6 0 1 0 0-12a6 6 0 0 0 0 12ZM3.8 3.8l8.4 8.4',
   unknown: 'M8 14a6 6 0 1 0 0-12a6 6 0 0 0 0 12ZM6.2 6.3a1.8 1.8 0 1 1 2.6 1.6c-.6.3-.8.6-.8 1.2M8 11.3h.01',
+  // Those of world generation.
+  not: 'M8 14a6 6 0 1 0 0-12a6 6 0 0 0 0 12ZM3.8 3.8l8.4 8.4',
+  true: 'M3 8.5l3.2 3.2L13 4.8', always_true: 'M3 8.5l3.2 3.2L13 4.8',
+  matching_blocks: CUBE, block_match: CUBE, blockstate_match: CUBE, solid: CUBE, random_block_match: DICE, random_blockstate_match: DICE,
+  matching_block_tag: TAG, tag_match: TAG,
+  matching_fluids: 'M8 2.2S3.8 7 3.8 9.9a4.2 4.2 0 0 0 8.4 0C12.2 7 8 2.2 8 2.2Z',
+  would_survive: 'M8 14V7.5M8 9C8 6 5.8 4.2 2.6 4.2C2.6 7.2 4.8 9 8 9ZM8 7.500c0-2.600 1.900-4.300 5.200-4.300c0 2.800-2 4.300-5.200 4.300',
+  replaceable: 'M3 6.500A5.300 5.300 0 0 1 12.700 5.500M13 2.500v3.200H9.800M13 9.500a5.300 5.300 0 0 1-9.700 1M3 13.500v-3.200h3.200',
+  has_sturdy_face: 'M2.500 5h11M2.500 5v8.500h11V5M8 2.500v-1M5 2.800L4.400 2M11 2.800l.6-.8',
+  unobstructed: 'M2.500 5V2.500H5M11 2.500h2.500V5M13.500 11v2.500H11M5 13.500H2.500V11',
+  volume_match: 'M2.500 2.500h8v8h-8ZM10.500 5.500h3v8h-8v-3',
+  matching_biomes: 'M1.800 13l4-7l2.700 4.500L10.200 8l4 5ZM11.500 5.200a1.300 1.300 0 1 0 0-2.600a1.300 1.300 0 0 0 0 2.600Z',
+  height_range: HEIGHT, height_match: HEIGHT,
+  below_heightmap: 'M2 5.500c2-2 4-2 6 0s4 2 6 0M8 8.500V14M5.800 11.800L8 14l2.200-2.200',
+  inside_world_bounds: 'M8 14a6 6 0 1 0 0-12a6 6 0 0 0 0 12ZM2 8h12M8 2c-4 4-4 8 0 12c4-4 4-8 0-12Z',
   // Those of buttons.
   '+': 'M8 3v10M3 8h10',
   down: 'M3.5 6L8 10.5L12.5 6',

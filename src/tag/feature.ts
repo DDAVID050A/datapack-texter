@@ -2,10 +2,36 @@
 import * as vscode from 'vscode';
 import { FormEditor } from '../forms/editor.ts';
 import { onDidChangeLanguage, t } from '../lang.ts';
+import { askFile, writeNew } from '../newFile.ts';
 import type { Maximizer } from '../text/maximize.ts';
 import type { ProjectIndex } from '../text/projectIndex.ts';
 import { isTagFile, tags, tagSetting, VIEW_TYPE } from './editor.ts';
-import { TagResources } from './resources.ts';
+import { folderOf, placeOf } from './core.ts';
+import { versionFor } from '../text/definitions.ts';
+import { FILE } from '../erLinks.ts';
+import { openId } from '../openId.ts';
+import { fileOf, TagResources } from './resources.ts';
+
+/**
+ * Opens a tag that another file names. One that has no file in the folders that are open gets one: it is asked where. A tag
+ * with another ID begins with the one that was named in it. The ID of the tag that was opened.
+ */
+async function editId(registry: string, id: string, near: vscode.Uri): Promise<string | undefined> {
+  // Not a tag, but what has the ID itself.
+  if (registry.startsWith(FILE)) return openId(registry.slice(FILE.length), id, near);
+  const [ns, name] = id.split(':'), folder = folderOf(registry, versionFor(near).version), place = { id, registry: placeOf(`/data/a/tags/${folder}/a.json`)!.registry, folder };
+  const there = await fileOf(place, id);
+  if (there) { await vscode.commands.executeCommand('datapackTexter.tags.edit', there); return id; }
+  const pack = /^(.*?)\/data\/([^/]+)\//.exec(near.path), root = pack ? near.with({ path: pack[1] }) : vscode.workspace.workspaceFolders?.[0]?.uri;
+  if (!root) return undefined;
+  // A tag of the game is left as it is, unless its own path is given.
+  const made = await askFile(root, 'tags/' + folder, `${ns === 'minecraft' && pack ? pack[2] : ns}:${name}`, { title: t('create.title', '#' + id), prompt: ns === 'minecraft' ? t('tag.createPrompt', `data/minecraft/tags/${folder}/${name}.json`) : undefined });
+  if (!made) return undefined;
+  // One that is there already is taken as it is.
+  if (!made.exists) await writeNew(made.uri, { values: made.id === id ? [] : ['#' + id] });
+  await vscode.commands.executeCommand('datapackTexter.tags.edit', made.uri);
+  return made.id;
+}
 
 export function registerTags(ctx: vscode.ExtensionContext, shared: { maximizer: Maximizer; project: ProjectIndex }) {
   const resources = new TagResources(ctx.extensionPath);
@@ -38,6 +64,7 @@ export function registerTags(ctx: vscode.ExtensionContext, shared: { maximizer: 
       }
       await editor.open(uri);
     }),
+    vscode.commands.registerCommand('datapackTexter.tags.editId', editId),
     vscode.languages.registerCodeLensProvider([{ language: 'json' }, { language: 'jsonc' }], {
       onDidChangeCodeLenses: lenses.event,
       provideCodeLenses(doc) {

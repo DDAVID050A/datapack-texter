@@ -12,34 +12,61 @@ const ITEM = '::java::data::advancement::predicate::ItemPredicate';
 const COMPONENTS = '::java::world::component::DataComponentPredicate';
 const PREDICATE_REF = '::java::data::predicate::PredicateRef';
 const ref = (p: string): Ref => ({ n: { k: 'ref', p }, e: {} });
-export const conditionRef = () => ref(CONDITION);
+
+/** How conditions are written: those of predicates, and the two kinds that the generation of worlds has. */
+export interface Dialect {
+  name: 'loot' | 'block' | 'rule';
+  /** One of them in the definitions, and what depends on its type. */
+  struct: string; types: string; registries: string[];
+  key(e: Engine): string;
+  /** Where the conditions of a group are, and the one of others. */
+  terms: string; term: Record<string, string>; not: string;
+}
+const LOOT: Dialect = { name: 'loot', struct: CONDITION, types: 'minecraft:loot_condition', registries: ['loot_condition_type'], key: (e) => (isNew(e) ? 'type' : 'condition'), terms: 'terms', term: { inverted: 'term' }, not: 'inverted' };
+const DIALECTS: Record<string, Dialect> = {
+  block: { name: 'block', struct: '::java::data::worldgen::feature::block_predicate::BlockPredicate', types: 'minecraft:block_predicate', registries: ['block_predicate_type'], key: () => 'type', terms: 'predicates', term: { not: 'predicate', volume_match: 'match' }, not: 'not' },
+  rule: { name: 'rule', struct: '::java::data::worldgen::processor_list::RuleTest', types: 'minecraft:rule_test', registries: ['rule_test_type', 'rule_test'], key: () => 'predicate_type', terms: 'rules', term: { not: 'rule' }, not: 'not' },
+};
+/** That of the page. */
+export let dialect = LOOT;
+/** `root`: what stands where the predicate is. */
+export function speak(root: string | undefined) { dialect = DIALECTS[root ?? ''] ?? LOOT; }
+export const conditionRef = () => ref(dialect.struct);
 export const predicateRef = () => ref(PREDICATE);
 
 /** What may stand where the predicate is: in a file a predicate; in another file also the ID of one, only a list, what an item has to be, or what its components have to be. */
-export function rootRef(root?: 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'modifier' | 'functions' | 'dialog' | 'loot'): Ref {
+export function rootRef(root?: string): Ref {
+  if (root && DIALECTS[root]) return ref(DIALECTS[root].struct);
   if (root === 'list') return { n: { k: 'list', i: { k: 'ref', p: CONDITION } }, e: {} };
   return ref(root === 'ref' ? PREDICATE_REF : root === 'item' ? ITEM : root === 'components' ? COMPONENTS : PREDICATE);
 }
 
 /** Since 26.3, conditions are told apart by `type`, may be IDs of other predicates, and a predicate is no list. */
 export const isNew = (e: Engine) => e.data.atLeast('26.3');
-export const typeKey = (e: Engine) => (isNew(e) ? 'type' : 'condition');
+export const typeKey = (e: Engine) => dialect.key(e);
 
 /** What a condition is, without minecraft:; also when it is written as another version has it. */
 export function typeOf(v: Val | undefined): string | undefined {
   if (!isObj(v)) return undefined;
-  const t = v.type ?? v.condition;
+  const t = dialect.name === 'rule' ? v.predicate_type : v.type ?? v.condition;
   return typeof t === 'string' ? short(t) : undefined;
 }
 
 const GROUPS = new Set(['all_of', 'any_of', 'alternative']);
-/** `list`: a list of conditions, which must all pass. `ref`: the ID of another predicate. */
+/** `list`: a list of conditions, which must all pass. `not`: it has one within it. `ref`: the ID of another predicate. */
 export type Kind = 'list' | 'all' | 'any' | 'not' | 'ref' | 'leaf';
 export function kindOf(v: Val | undefined): Kind {
   if (Array.isArray(v)) return 'list';
   if (typeof v === 'string') return 'ref';
   const t = typeOf(v);
-  return t === 'all_of' ? 'all' : t && GROUPS.has(t) ? 'any' : t === 'inverted' ? 'not' : 'leaf';
+  return t === 'all_of' ? 'all' : t && GROUPS.has(t) ? 'any' : t && t in dialect.term ? 'not' : 'leaf';
+}
+/** Where a condition has the one that is in it. */
+export const termOf = (v: Val | undefined) => dialect.term[typeOf(v) ?? ''];
+/** Whether something can be put into it: a group, or one that has none yet. */
+export function hasRoom(v: Val | undefined): boolean {
+  const k = kindOf(v);
+  return isGroup(k) || (k === 'not' && (v as Obj)[termOf(v)] === undefined);
 }
 export const isGroup = (k: Kind) => k === 'list' || k === 'all' || k === 'any';
 
@@ -47,14 +74,14 @@ export const isGroup = (k: Kind) => k === 'list' || k === 'all' || k === 'any';
 export function childrenOf(v: Val | undefined, path: Path = []): Path[] {
   const kind = kindOf(v);
   if (kind === 'list') return (v as Val[]).map((_, i) => [...path, i]);
-  if (kind === 'not') return (v as Obj).term === undefined ? [] : [[...path, 'term']];
+  if (kind === 'not') return (v as Obj)[termOf(v)] === undefined ? [] : [[...path, termOf(v)]];
   if (kind !== 'all' && kind !== 'any') return [];
-  const terms = (v as Obj).terms;
+  const terms = (v as Obj)[dialect.terms];
   if (terms === undefined) return [];
-  return Array.isArray(terms) ? terms.map((_, i) => [...path, 'terms', i]) : [[...path, 'terms']];
+  return Array.isArray(terms) ? terms.map((_, i) => [...path, dialect.terms, i]) : [[...path, dialect.terms]];
 }
 /** The keys of a condition that are drawn in the tree and not in the form. */
-export const treeKeys = (v: Val | undefined) => new Set(['type', 'condition', ...(kindOf(v) === 'not' ? ['term'] : isGroup(kindOf(v)) ? ['terms'] : [])]);
+export const treeKeys = (v: Val | undefined) => new Set([...(dialect.name === 'rule' ? ['predicate_type'] : ['type', 'condition']), ...(kindOf(v) === 'not' ? [termOf(v)] : isGroup(kindOf(v)) ? [dialect.terms] : [])]);
 
 export const samePath = (a: Path, b: Path) => a.length === b.length && a.every((x, i) => x === b[i]);
 export const startsWith = (path: Path, start: Path) => path.length >= start.length && start.every((x, i) => x === path[i]);
@@ -63,7 +90,7 @@ export const startsWith = (path: Path, start: Path) => path.length >= start.leng
 export function parentOf(path: Path): Path | undefined {
   if (!path.length) return undefined;
   const up = path.slice(0, -1);
-  return up.at(-1) === 'terms' ? up.slice(0, -1) : up;
+  return up.at(-1) === dialect.terms ? up.slice(0, -1) : up;
 }
 /** All conditions from the top down, as they are shown. */
 export function walk(v: Val | undefined, path: Path = [], depth = 0): { path: Path; depth: number }[] {
@@ -88,12 +115,25 @@ const STARTS: Record<string, Obj> = {
   value_check: { value: 1, range: { min: 1 } },
   int_value_check: { value: 1, test: { min: 1 } },
   float_value_check: { value: 1, test: { min: 1 } },
+  // Those of world generation.
+  matching_blocks: { blocks: 'minecraft:stone' },
+  matching_block_tag: { tag: 'minecraft:dirt' },
+  matching_fluids: { fluids: 'minecraft:water' },
+  matching_biomes: { biomes: 'minecraft:plains' },
+  has_sturdy_face: { direction: 'up' },
+  height_range: { min_inclusive: { absolute: 0 }, max_inclusive: { absolute: 64 } },
+  volume_match: { min: [0, 0, 0], max: [0, 0, 0] },
+  block_match: { block: 'minecraft:stone' },
+  random_block_match: { block: 'minecraft:stone', probability: 0.5 },
+  random_blockstate_match: { probability: 0.5 },
+  tag_match: { tag: 'minecraft:stone_ore_replaceables' },
+  height_match: { min_inclusive: 0, max_inclusive: 64 },
 };
 
 /** The types of conditions the version has. */
 export function conditionTypes(e: Engine): string[] {
-  const inSchema = Object.entries(e.data.raw.schema.disp['minecraft:loot_condition']).filter(([, ds]) => ds.some((d) => e.data.active(d))).map(([k]) => k);
-  return [...(e.data.registry('loot_condition_type') ?? inSchema)];
+  const inSchema = Object.entries(e.data.raw.schema.disp[dialect.types]).filter(([, ds]) => ds.some((d) => e.data.active(d))).map(([k]) => k);
+  return [...(dialect.registries.map((r) => e.data.registry(r)).find((r) => r?.size) ?? inSchema)].map(short);
 }
 
 /** Adds what is required and missing; an object of another type first needs its type. */
@@ -102,7 +142,8 @@ function complete(e: Engine, v: Obj): Obj {
   // One field may ask for others.
   for (let pass = 0; pass < 4; pass++) {
     const r = e.resolve(conditionRef(), out);
-    const todo = r.kind === 'struct' ? r.fields.filter((f) => !f.optional && !(f.key in out)) : [];
+    // What is within it is put there afterwards.
+    const todo = r.kind === 'struct' ? r.fields.filter((f) => !f.optional && !(f.key in out) && f.key !== dialect.term[typeOf(out) ?? '']) : [];
     if (!todo.length) break;
     for (const f of todo) out = { ...out, [f.key]: e.generate(f.type) };
   }
@@ -123,8 +164,8 @@ function withFields(e: Engine, v: Obj, fields: Obj): Obj {
 export function newCondition(e: Engine, type: string): Obj {
   const start: Obj = { [typeKey(e)]: written(type) };
   // Empty until conditions are put into them.
-  if (GROUPS.has(type)) return { ...start, terms: [] };
-  if (type === 'inverted') return start;
+  if (GROUPS.has(type)) return { ...start, [dialect.terms]: [] };
+  if (type === dialect.not) return start;
   return complete(e, withFields(e, start, STARTS[type] ?? {}));
 }
 
@@ -133,7 +174,7 @@ export function newCondition(e: Engine, type: string): Obj {
 
 export interface Changed { value: Val | undefined; at: Path }
 
-const group = (e: Engine, type: string, terms: Val[]): Obj => ({ [typeKey(e)]: written(type), terms });
+const group = (e: Engine, type: string, terms: Val[]): Obj => ({ [typeKey(e)]: written(type), [dialect.terms]: terms });
 
 /** Adds a condition into a group, an empty NOT, or beside a condition. */
 export function add(e: Engine, root: Val | undefined, at: Path, condition: Val): Changed {
@@ -142,16 +183,16 @@ export function add(e: Engine, root: Val | undefined, at: Path, condition: Val):
   const kind = kindOf(target);
   if (kind === 'list') return { value: set(root, [...at, (target as Val[]).length], condition), at: [...at, (target as Val[]).length] };
   if (kind === 'all' || kind === 'any') {
-    const terms = (target as Obj).terms;
+    const terms = (target as Obj)[dialect.terms];
     // One condition, or a tag of predicates, may stand there without a list. A tag cannot be in one.
     const list = terms === undefined ? [] : Array.isArray(terms) ? terms : [typeof terms === 'string' && terms.startsWith('#') ? { [typeKey(e)]: written('all_of'), terms } : terms];
-    return { value: set(root, [...at, 'terms'], [...list, condition]), at: [...at, 'terms', list.length] };
+    return { value: set(root, [...at, dialect.terms], [...list, condition]), at: [...at, dialect.terms, list.length] };
   }
-  if (kind === 'not' && (target as Obj).term === undefined) return { value: set(root, [...at, 'term'], condition), at: [...at, 'term'] };
+  if (hasRoom(target)) return { value: set(root, [...at, termOf(target)], condition), at: [...at, termOf(target)] };
   const last = at.at(-1);
   if (typeof last === 'number') return insert(root, at.slice(0, -1), last + 1, condition);
   // The whole, or the one of a NOT: both go into an AND.
-  return { value: set(root, at, group(e, 'all_of', [target as Val, condition])), at: [...at, 'terms', 1] };
+  return { value: set(root, at, group(e, 'all_of', [target as Val, condition])), at: [...at, dialect.terms, 1] };
 }
 function insert(root: Val, list: Path, index: number, condition: Val): Changed {
   const items = [...(get(root, list) as Val[])];
@@ -162,7 +203,7 @@ function insert(root: Val, list: Path, index: number, condition: Val): Changed {
 export function remove(root: Val | undefined, at: Path): Changed {
   if (!at.length) return { value: undefined, at: [] };
   const last = at.at(-1);
-  if (last === 'terms') return { value: set(root, at, []), at: at.slice(0, -1) };
+  if (last === dialect.terms) return { value: set(root, at, []), at: at.slice(0, -1) };
   const value = set(root, at, undefined);
   if (typeof last !== 'number') return { value, at: at.slice(0, -1) };
   // The one that took its place, the one before, or the group.
@@ -174,8 +215,8 @@ export function duplicate(e: Engine, root: Val, at: Path): Changed {
   const copy = clone(get(root, at)) as Val;
   const last = at.at(-1);
   if (typeof last === 'number') return insert(root, at.slice(0, -1), last + 1, copy);
-  if (last === 'terms') return { value: set(root, at, [get(root, at) as Val, copy]), at: [...at, 1] };
-  return { value: set(root, at, group(e, 'all_of', [get(root, at) as Val, copy])), at: [...at, 'terms', 1] };
+  if (last === dialect.terms) return { value: set(root, at, [get(root, at) as Val, copy]), at: [...at, 1] };
+  return { value: set(root, at, group(e, 'all_of', [get(root, at) as Val, copy])), at: [...at, dialect.terms, 1] };
 }
 
 /** Puts a condition into a new AND, OR or NOT, which takes its place. */
@@ -185,7 +226,7 @@ export function wrap(e: Engine, root: Val, at: Path, type: 'all_of' | 'any_of' |
   const terms = Array.isArray(v) ? v : [v];
   // From 26.3 on, a NOT takes no list.
   const term = Array.isArray(v) && isNew(e) ? group(e, 'all_of', v) : v;
-  return { value: set(root, at, type === 'inverted' ? { [typeKey(e)]: written(type), term } : group(e, type, terms)), at };
+  return { value: set(root, at, type === 'inverted' ? { [typeKey(e)]: written(dialect.not), [dialect.term[dialect.not]]: term } : group(e, type, terms)), at };
 }
 /** The only condition of a group or a NOT, which can take its place. */
 export function onlyChild(v: Val | undefined): Path | undefined {
@@ -214,7 +255,7 @@ export function move(e: Engine, root: Val, from: Path, to: Path, index: number):
   if (!from.length || startsWith(to, from)) return same;
   const v = get(root, from) as Val;
   const target = get(root, to);
-  if (kindOf(target) === 'not') { if ((target as Obj).term !== undefined) return same; } else if (!isGroup(kindOf(target))) return same;
+  if (!hasRoom(target)) return same;
   // Both places are marked, so that each is found wherever the other half of the move puts it.
   const old: Obj = { '%from': true }, mark: Obj = { '%to': true };
   const added = add(e, set(root, from, old), to, mark);
@@ -237,10 +278,11 @@ export function changeType(e: Engine, root: Val, at: Path, type: string): Change
   if (typeOf(old) === type) return { value: root, at };
   const kids = childrenOf(old).map((p) => get(old, p) as Val);
   const made = newCondition(e, type);
-  if (GROUPS.has(type)) return { value: set(root, at, { ...made, terms: kids.length ? kids : typeOf(old) === 'inverted' || isGroup(kindOf(old)) ? [] : [old] }), at };
-  if (type === 'inverted') {
-    if (kids.length > 1) return wrap(e, root, at, 'inverted');
-    return { value: set(root, at, kids.length ? { ...made, term: kids[0] } : isGroup(kindOf(old)) ? made : { ...made, term: old }), at };
+  if (GROUPS.has(type)) return { value: set(root, at, { ...made, [dialect.terms]: kids.length ? kids : typeOf(old) === dialect.not || isGroup(kindOf(old)) ? [] : [old] }), at };
+  const term = dialect.term[type];
+  if (term) {
+    if (kids.length > 1) return type === dialect.not ? wrap(e, root, at, 'inverted') : { value: set(root, at, { ...made, [term]: group(e, 'all_of', kids) }), at };
+    return { value: set(root, at, kids.length ? { ...made, [term]: kids[0] } : isGroup(kindOf(old)) || kindOf(old) === 'not' ? made : { ...made, [term]: old }), at };
   }
   const fields = isObj(old) ? Object.fromEntries(Object.entries(old).filter(([k]) => !treeKeys(old).has(k))) : {};
   return { value: set(root, at, complete(e, withFields(e, made, fields))), at };
@@ -286,6 +328,7 @@ export function summary(v: Val | undefined): string {
 
 /** Whether conditions are written as the version has them: `type` or `condition`, lists, IDs. */
 export function isWrittenFor(e: Engine, root: Val | undefined): boolean {
+  if (dialect !== LOOT) return true;
   const key = typeKey(e), other = key === 'type' ? 'condition' : 'type';
   return walk(root).every(({ path }) => {
     const v = get(root, path);

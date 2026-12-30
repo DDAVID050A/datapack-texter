@@ -3,6 +3,7 @@
  * Set fields show as rows (nested ones as indented blocks); fields not set yet are chips "+ name" under them.
  * Every control reads and writes the live value by its path, so that edits to siblings never undo each other.
  */
+import { FILE, isId, LINKS } from '../../erLinks.ts';
 import { L, raw, type Text } from '../core/texts.ts';
 import { formatRange, isObject, type Json } from '../core/model.ts';
 import { caseValue, defaultOf, inVersion, makeChoice, predicateRoot, resolve, type Choice, type F, type Path, type PredicateRoot, type S } from '../core/schema.ts';
@@ -17,6 +18,8 @@ export interface FormContext {
   set(path: Path, value: Json | undefined, structural: boolean): void;
   /** Opens the conditions at a path in the predicate editor, or exact components in the item component editor. */
   editPredicate?(path: Path, root: PredicateRoot): void;
+  /** Opens the tag that is named at a path in the tag editor. */
+  editTag?(path: Path, registry: string, tag: string): void;
 }
 
 /** Fields of the sub-predicate map of 26.2 may be written with or without minecraft:. */
@@ -76,6 +79,18 @@ function structFields(fields: F[], path: Path, ctx: FormContext, own: string[] =
   }
   const chips = addChips(absent);
   return chips ? [...rows, chips] : rows;
+}
+
+/** The field of an ID with the way to the tag editor while there is a tag in it; `seen`: what is in it is another now. */
+function withTag(input: HTMLInputElement, path: Path, registry: string, tags: 'marked' | 'bare' | undefined, ctx: FormContext): { box: HTMLElement; seen: () => void } {
+  const link = LINKS[registry];
+  if (!ctx.editTag || (!tags && !link)) return { box: input, seen: () => {} };
+  const file = link && tags !== 'bare' && h('button', { type: 'button', class: 'secondary textER', title: t('advancement.editInTip'), onclick: () => { const v = input.value.trim(); if (isId(v)) ctx.editTag?.(path, FILE + registry, v.includes(':') ? v : 'minecraft:' + v); } }, t('advancement.editIn', link.name));
+  if (!tags) { const seen = () => { if (file) file.hidden = !isId(input.value.trim()); }; seen(); return { box: h('div', { class: 'sf-tag' }, input, ...(file ? [file] : [])), seen }; }
+  const tag = () => { const m = /^(#?)(?:([a-z0-9_.-]+):)?([a-z0-9_./-]+)$/.exec(input.value.trim()); return m && (m[1] || tags === 'bare') ? `${m[2] ?? 'minecraft'}:${m[3]}` : undefined; };
+  const button = h('button', { type: 'button', class: 'secondary textER', title: t('advancement.editInTagERTip'), onclick: () => { const id = tag(); if (id) ctx.editTag?.(path, registry, id); } }, t('advancement.editInTagER')), seen = () => { button.hidden = !tag(); if (file) file.hidden = !isId(input.value.trim()); };
+  seen();
+  return { box: h('div', { class: 'sf-tag' }, input, button, ...(file ? [file] : [])), seen };
 }
 
 export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
@@ -228,8 +243,9 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
       }
       const input = h('input', { type: 'text', class: 'sf-input mono', value: typeof value === 'string' ? value : value === undefined ? '' : JSON.stringify(value), spellcheck: 'false',
         list: r.registry ? datalist(r.registry, ctx.registries[r.registry] ?? []) : undefined, placeholder: r.placeholder ?? (r.registry && !r.registry.startsWith('%') ? 'minecraft:…' : '') });
-      input.addEventListener('input', () => ctx.set(path, input.value.trim(), false));
-      return input;
+      const { box, seen } = withTag(input, path, r.registry ?? '', r.tags, ctx);
+      input.addEventListener('input', () => { ctx.set(path, input.value.trim(), false); seen(); });
+      return box;
     }
 
     case 'ids': {
@@ -237,11 +253,15 @@ export function render(s: S, path: Path, ctx: FormContext): HTMLElement {
       const list = [...(ctx.registries[r.registry] ?? []), ...(r.tags ? ctx.registries['tag/' + r.registry] ?? [] : [])];
       const input = h('input', { type: 'text', class: 'sf-input mono', value: text, spellcheck: 'false', list: datalist(r.registry + (r.tags ? '+tags' : ''), list),
         placeholder: tr(L('advancement.iDTagOrSeveral')) });
+      let again = () => {};
       input.addEventListener('input', () => {
         const parts = input.value.split(',').map(x => x.trim()).filter(Boolean);
         ctx.set(path, parts.length === 0 ? '' : parts.length === 1 ? parts[0] : parts, false);
+        again();
       });
-      return input;
+      const { box, seen } = withTag(input, path, r.registry, r.tags ? 'marked' : undefined, ctx);
+      again = seen;
+      return box;
     }
 
     case 'int':

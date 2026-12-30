@@ -34,8 +34,8 @@ async function tables(env: Env) {
   ready = true;
 }
 
-/** Told to anyone, so that it can be seen which reports the server reads: 2 has `first`, and FiltER and DialogER; 3 has LootER, 4 TagER. */
-const FORMAT = '4';
+/** Told to anyone, so that it can be seen which reports the server reads: 2 has `first`, and FiltER and DialogER; 3 has LootER, 4 TagER, 5 Dimension TypER, NoisER, DensitER, Noise SettER and DimensionER. */
+const FORMAT = '5';
 const say = (status: number, text = '', headers: Record<string, string> = {}) => new Response(text || null, { status, headers });
 const dayAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
@@ -60,12 +60,10 @@ async function take(request: Request, env: Env): Promise<Response> {
 
 // ---- the statistics --------------------------------------------------------------------------------------
 
-const NAMES: Record<Editor, string> = { text: 'TextER', calculator: 'ComputER', items: 'Item ComponentER', recipes: 'RecipER', advancements: 'AdvancementER', enchantments: 'EnchantER', predicates: 'PredicatER', modifiers: 'ModifiER', filters: 'FiltER', dialogs: 'DialogER', loots: 'LootER', tags: 'TagER' };
+const NAMES: Record<Editor, string> = { text: 'TextER', calculator: 'ComputER', items: 'Item ComponentER', recipes: 'RecipER', advancements: 'AdvancementER', enchantments: 'EnchantER', predicates: 'PredicatER', modifiers: 'ModifiER', filters: 'FiltER', dialogs: 'DialogER', loots: 'LootER', tags: 'TagER', dimensionTypes: 'Dimension TypER', noises: 'NoisER', densities: 'DensitER', noiseSettings: 'Noise SettER', dimensions: 'DimensionER', biomes: 'BiomER', features: 'FeaturER', carvers: 'CarvER', structures: 'StructurER', presets: 'PresetER', timelines: 'TimelinER', seeds: 'World AnalyzER', worldPredicates: 'WorldER PredicatER' };
 /** Days the sums are kept. */
 const KEPT = 365;
 const PERIODS = [7, 30, 90, KEPT];
-/** Countries with fewer reports are shown as one. */
-const FEW = 5;
 const html = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const number = (n: number) => n.toLocaleString('ko');
 const time = (minutes: number) => (minutes < 60 ? `${number(minutes)}분` : `${number(Math.floor(minutes / 60))}시간 ${minutes % 60}분`);
@@ -113,13 +111,12 @@ async function statistics(url: URL, env: Env): Promise<Response> {
     `SELECT ${name} AS name, SUM(reports) AS reports, SUM(opens) AS opens, SUM(minutes) AS minutes FROM sums WHERE day >= ? AND kind = ? GROUP BY 1 ORDER BY ${order}`).bind(since, kind).all<Sum>()).results;
   const [editors, countries, languages, versions, byDay] = await Promise.all([by('editor', 'name', 'minutes DESC, opens DESC'), by('country'), by('language'), by('version'), by('all', 'day', 'name DESC')]);
   const rows = (list: Sum[]): Row[] => list.map((r) => ({ name: r.name, value: r.reports }));
-  const few = countries.filter((r) => r.reports < FEW);
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
   const page = `<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Datapack EditER 사용 통계</title><style>${STYLE}</style>
 <h1>Datapack EditER 사용 통계</h1><nav>${PERIODS.map((d) => `<a href="?days=${d}"${d === days ? ' aria-current="page"' : ''}>${d}일</a>`).join('')}</nav>
 <div class="tiles"><div><span>보고 (사용자마다 쓴 날 하루에 1건)</span><b>${number(sum(byDay.map((r) => r.reports)))}</b></div><div><span>연 횟수</span><b>${number(sum(editors.map((r) => r.opens)))}</b></div><div><span>쓴 시간</span><b>${time(sum(editors.map((r) => r.minutes)))}</b></div></div>
 ${table('ER별 사용량', ['편집 창', '쓴 시간', '연 횟수', '보고'], editors.map((r) => ({ name: NAMES[r.name as Editor] ?? r.name, value: r.minutes, more: [number(r.opens), number(r.reports)] })), time)}
-<div class="two">${table('국가', ['국가', '보고'], [...countries.filter((r) => r.reports >= FEW).map((r) => ({ name: country(r.name), value: r.reports })), ...(few.length ? [{ name: `기타 (${FEW}건 미만인 국가)`, value: sum(few.map((r) => r.reports)) }] : [])])}${table('언어', ['언어', '보고'], rows(languages))}${table('버전', ['버전', '보고'], rows(versions))}<div class="days">${table('받은 날 (UTC)', ['날짜', '보고'], rows(byDay))}</div></div></html>`;
+<div class="two">${table('국가', ['국가', '보고'], countries.map((r) => ({ name: country(r.name), value: r.reports })))}${table('언어', ['언어', '보고'], rows(languages))}${table('버전', ['버전', '보고'], rows(versions))}<div class="days">${table('받은 날 (UTC)', ['날짜', '보고'], rows(byDay))}</div></div></html>`;
   return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'x-robots-tag': 'noindex' } });
 }
 

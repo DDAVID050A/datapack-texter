@@ -49,12 +49,6 @@ export const dialogs = (pictures: DialogPictures, extensionUri: vscode.Uri): For
   }),
   async receive(message, file) {
     if (message.type === 'draw') { file.post({ ...await pictures.draw(message.version, message.json, message.have, message.turn, previewFont(file.uri)), issues: commandIssues(message.json as Val, definitionsFor(extensionUri, file.uri)) }); return; }
-    if (message.type === 'openDialog') {
-      const uri = await fileOf(message.id);
-      if (uri) await vscode.commands.executeCommand('datapackTexter.dialogs.edit', uri);
-      else void vscode.window.showInformationMessage(t('dialog.notFound', message.id));
-      return;
-    }
     if (message.type === 'plainLine') {
       if (file.line === undefined) return;
       const doc = await vscode.workspace.openTextDocument(file.uri), spot = dialogOnLine(doc, file.line);

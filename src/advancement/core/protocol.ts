@@ -47,6 +47,10 @@ export type ToPage =
   /** Files that changed on disk; null json and text '' with `removed` for files that are gone. */
   | { type: 'external'; nodes: NodeData[]; removed: string[] }
   | { type: 'saved'; ok: boolean; message?: string }
+  /** An advancement that is named here was made with another ID. */
+  | { type: 'madeAs'; from: string; id: string }
+  /** The tag at a place of an advancement has another ID now. */
+  | { type: 'tagNamed'; id: string; path: (string | number)[]; from: string; tag: string }
   | { type: 'icons'; icons: Record<string, string | null> }
   | { type: 'focus'; id: string }
   /** The places of the tree were changed in another window of the datapack. */
@@ -89,6 +93,8 @@ export type FromPage =
   | { type: 'complete'; id: number; question: Question }
   /** Opens the icon of the advancement in the item component editor; after the save sent just before. */
   | { type: 'editIcon'; id: string }
+  /** Opens a tag in the tag editor; one that has no file gets one. */
+  | { type: 'editTag'; id: string; path: (string | number)[]; registry: string; tag: string }
   /** Opens conditions in the predicate editor, or exact components in the item component editor; after the save sent just before. */
   | { type: 'editPredicate'; id: string; path: (string | number)[]; root: 'predicate' | 'ref' | 'list' | 'item' | 'components' | 'exact' }
   /** Pictures of these tab backgrounds. */

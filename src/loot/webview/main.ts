@@ -8,7 +8,8 @@ import { Engine, type Issue } from '../../item/core/engine.ts';
 import type { Look } from '../../item/core/look.ts';
 import { clone, get, isObj, num, set, type Obj, type Path, type Val } from '../../item/core/value.ts';
 import { combo, h, refocus, rich } from '../../item/webview/dom.ts';
-import { form, type FormHost } from '../../item/webview/form.ts';
+import { goesOn, undoKeys } from '../../item/webview/undo.ts';
+import { nameTag, form, type FormHost } from '../../item/webview/form.ts';
 import { canvas, show, SIZE } from '../../item/webview/look.ts';
 import * as M from '../../modifier/core.ts';
 import * as P from '../../predicate/core.ts';
@@ -178,7 +179,7 @@ function functionText(v: Val | undefined): { name: string; about: string } {
 
 function step() {
   showProblem(undefined);
-  undoStack.push(clone(draft));
+  if (!goesOn()) undoStack.push(clone(draft));
   if (undoStack.length > 200) undoStack.shift();
   redoStack = [];
 }
@@ -287,6 +288,7 @@ function put(path: Path, v: Val | undefined, keep = false) {
   if (!sliding) renderSimulator();
 }
 const host: FormHost = {
+  editTag(path, registry, id) { if (complete()) send({ type: 'editTag', path, registry, id }); },
   get engine() { return getEngine(); },
   snbt: false,
   get: at,
@@ -569,10 +571,8 @@ function entryFields(path: Path): (HTMLElement | undefined)[] {
       const c = h('input', { type: 'checkbox', checked: v.expand === true, 'data-path': id(p), onchange: () => host.set(p, c.checked || !f.optional ? c.checked : undefined, false) });
       return h('div', { class: 'prop', 'data-field': id(p) }, h('label', { class: 'switch', title: f.desc }, c, label), h('div', { class: 'field-issues' }));
     }
-    const table = type === 'loot_table' && typeof v[f.key] === 'string' && !(v[f.key] as string).startsWith('#') ? v[f.key] as string : undefined;
     return h('div', { class: 'prop', 'data-field': id(p) }, h('div', { class: 'prop-name' }, label),
       v[f.key] === undefined ? h('button', { type: 'button', class: 'primary small', onclick: () => host.set(p, e.generate(f.type), true) }, tr('component.fillInRequiredValue', label)) : form(host, f.type, p, 1),
-      table ? opens(tr('loot.open'), '', () => open({ type: 'openTable', id: table })) : undefined,
       type === 'item' && v[f.key] ? opens(tr('component.editInItemComponentER'), tr('loot.editItemTip'), () => editItem(path)) : undefined,
       h('div', { class: 'field-issues' }));
   });
@@ -823,6 +823,9 @@ function receive(data: ToPage) {
       renderBanner();
       renderChances();
       break;
+    case 'tagNamed':
+      nameTag(host, data.path, data.id);
+      break;
     case 'saveFailed':
       saving = false;
       renderTop();
@@ -830,16 +833,14 @@ function receive(data: ToPage) {
   }
 }
 
+undoKeys({ undo: () => { if (file) undo(); }, redo: () => { if (file) redo(); }, now: () => draft });
 document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
-  // Text being written keeps its own undo.
   const typing = (e.target instanceof HTMLInputElement && !['checkbox', 'range'].includes(e.target.type)) || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
   if (typing || file?.error) return;
-  if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-  else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
   // Text that is selected on the page is copied as such.
-  else if (mod && !e.shiftKey && e.key.toLowerCase() === 'c' && chosen.length && getSelection()?.isCollapsed !== false) { e.preventDefault(); copyPart(); }
+  if (mod && !e.shiftKey && e.key.toLowerCase() === 'c' && chosen.length && getSelection()?.isCollapsed !== false) { e.preventDefault(); copyPart(); }
   else if (mod && !e.shiftKey && e.key.toLowerCase() === 'v') { e.preventDefault(); void pastePart(); }
   else if (e.key === 'Delete' && chosen.length) { e.preventDefault(); removePart(chosen); }
 });

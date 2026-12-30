@@ -42,6 +42,8 @@ function registryOf(at?: Record<string, any>): string | undefined {
 }
 
 /** The entry of a dispatcher for a version. */
+/** Whether an ID can be a tag: with # before it, or also without. */
+const tagsOf = (at?: Record<string, any>): 'marked' | 'bare' | undefined => { const t = at?.id?.tags; return !t ? undefined : t === 'implicit' ? 'bare' : 'marked'; };
 export function dispatchFor(registry: string, key: string, version: string): Dispatch | undefined {
   return disp[registry]?.[short(key)]?.find(d => active(version, d));
 }
@@ -87,7 +89,7 @@ export function toSchema(node: MNode | undefined, params: Params = new Map(), de
     }
     case 'struct': return { k: 'lazy', get: version => structOf(node, params, depth, ctx, version) };
     case 'union': return { k: 'lazy', get: version => unionOf(node, params, depth, ctx, version) };
-    case 'str': return { k: 'string', registry: registryOf(node.at) };
+    case 'str': return { k: 'string', registry: registryOf(node.at), tags: tagsOf(node.at) };
     case 'num': return node.t === 'float' || node.t === 'double' ? { k: 'float' } : { k: 'int', min: Array.isArray(node.r) && typeof node.r[0] === 'number' ? node.r[0] : undefined };
     case 'bool': return { k: 'bool' };
     case 'enum': return { k: 'enum', values: (node.v ?? []).map((x: { v: string | number; d?: string }) => ({ value: x.v, doc: x.d })) };

@@ -45,6 +45,10 @@ export const store = {
 
 const undoStack: Snapshot[] = [];
 const redoStack: Snapshot[] = [];
+/** What was there when a dialog opened, which its undo does not go beyond. */
+let floor = 0;
+/** Goes up with every change. */
+export let revision = 0;
 let lastKey = '';
 let lastTime = 0;
 
@@ -52,7 +56,7 @@ export type Source = 'graph' | 'inspector' | 'other';
 type Listener = (source: Source) => void;
 const listeners: Listener[] = [];
 export const onChange = (l: Listener) => listeners.push(l);
-export function emit(source: Source = 'other') { for (const l of listeners) l(source); }
+export function emit(source: Source = 'other') { revision++; for (const l of listeners) l(source); }
 
 function snapshot(): Snapshot {
   return { nodes: [...store.nodes.values()].map(n => structuredClone(n)), positions: [...store.positions].map(([k, p]) => [k, { ...p }]), current: store.current, selected: [...store.selected] };
@@ -81,7 +85,7 @@ export function mutate(fn: () => void, source: Source = 'other', key = '') {
 }
 
 export function undo() {
-  const s = undoStack.pop();
+  const s = undoStack.length > floor ? undoStack.pop() : undefined;
   if (!s) return;
   redoStack.push(snapshot());
   restore(s);
@@ -96,7 +100,7 @@ export function redo() {
   lastKey = '';
   emit();
 }
-export const canUndo = () => undoStack.length > 0;
+export const canUndo = () => undoStack.length > floor;
 export const canRedo = () => redoStack.length > 0;
 
 export const textOf = (n: NodeData) => (n.json ? serialize(n.json, n.indent) : n.text);
@@ -107,6 +111,7 @@ export function load(nodes: NodeData[]) {
   store.base = new Map(nodes.map(n => [n.id, textOf(n)]));
   undoStack.length = 0;
   redoStack.length = 0;
+  floor = 0;
 }
 
 /** Files that changed on disk: taken unless they were changed here too. Returns the IDs that were kept as they are here. */
@@ -169,17 +174,22 @@ export function selectedPart(): string | undefined {
 
 // ---------- dialogs ----------
 
-export interface Transaction { snapshot: Snapshot; depth: number }
+export interface Transaction { snapshot: Snapshot; depth: number; redo: Snapshot[]; floor: number }
 
 /** Starts the edits of a dialog: they show at once, and are taken back or kept together. */
 export function begin(): Transaction {
-  return { snapshot: snapshot(), depth: undoStack.length };
+  const tx = { snapshot: snapshot(), depth: undoStack.length, redo: redoStack.splice(0), floor };
+  floor = tx.depth;
+  lastKey = '';
+  return tx;
 }
 
 /** Keeps the edits as one step of undo, or takes them back. */
 export function end(tx: Transaction, keep: boolean) {
   const changed = undoStack.length > tx.depth;
   undoStack.length = Math.min(undoStack.length, tx.depth);
+  floor = tx.floor;
+  redoStack.splice(0, Infinity, ...tx.redo);
   lastKey = '';
   if (!keep) { restore(tx.snapshot); emit(); return; }
   if (changed) { undoStack.push(tx.snapshot); redoStack.length = 0; }

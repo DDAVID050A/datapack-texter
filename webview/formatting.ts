@@ -47,6 +47,8 @@ export interface Formatting {
   refresh(): void;
   /** Takes over a number that is still being typed. */
   commit(): void;
+  /** Undo and redo, by their keys, for when the text does not have the focus; whether it was one of them. */
+  undo(e: KeyboardEvent): boolean;
   run(command: Command): void;
 }
 
@@ -324,6 +326,8 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       find.plugin,
       keymap({ 'Enter': chainCommands(editSelected, splitBlockKeepMarks), 'Shift-Enter': splitBlockKeepMarks }),
     ],
+    /** Undo and redo, by their keys, for when the text does not have the focus. */
+    undo: (e: KeyboardEvent) => { const command = isPressed('undo', e) ? undo : isPressed('redo', e) ? redo : undefined; if (command && !locked()) command(view().state, view().dispatch, view()); return !!command; },
     refresh: () => { for (const r of refreshers) r(); },
     commit: () => { closeColorPicker(true); if (document.activeElement === shadowOpacity) applyShadow(); },
     run,

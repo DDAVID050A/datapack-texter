@@ -62,6 +62,7 @@ export function textStrings() {
       copy_to_clipboard: t('text.copyToClipboard'), change_page: t('text.turnToABookPage'), show_dialog: t('text.showADialog'), custom: t('text.custom'),
       show_text: t('text.showText'), show_item: t('text.showAnItem'), show_entity: t('text.showAnEntity'),
     } as Record<string, string>,
+    editInDialogER: t('text.editInDialogER'),
     eventFields: {
       url: t('text.address'), command: t('text.command'), copy: t('text.textToCopy'), page: t('text.page'), dialog: t('text.dialogID'), customId: t('text.iD'), payload: t('text.data'),
       hoverText: t('text.text'), item: t('text.itemID'), count: t('text.count'), components: t('text.components'),

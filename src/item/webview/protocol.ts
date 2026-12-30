@@ -31,6 +31,8 @@ export interface ItemState {
 }
 
 export type ToWebview =
+	/** The tag that was named at a place has another ID now. */
+	| { type: 'tagNamed'; path: (string | number)[]; id: string }
 	/** `texts`: those of the editor in its language, and English for the rest; the page reads no files. */
 	| { type: 'init'; raw: RawData; workspace: WorkspaceIds; state: ItemState; texts: { lang: string; own: Record<string, string>; english: Record<string, string> }; namespacedIds: boolean }
 	| { type: 'state'; state: ItemState; reset?: boolean }
@@ -61,5 +63,7 @@ export type ToExtension =
 	| { type: 'openPart'; path: (string | number)[]; kind: 'item' | 'components' }
 	/** Opens what an item (the key of a lock) or the components of a block have to be in the predicate editor. */
 	| { type: 'editPredicate'; path: (string | number)[]; root: string }
+	/** Opens a tag in the tag editor; one that has no file gets one. */
+	| { type: 'editTag'; path: (string | number)[]; registry: string; id: string }
 	/** Opens the text component at `path` of the components in the text component editor. */
 	| { type: 'editText'; path: (string | number)[] };

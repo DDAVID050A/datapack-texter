@@ -1,6 +1,6 @@
 // Loads data, detects versions and analyses documents.
 import { setTexts, tr } from '../core/i18n.ts';
-import { joinNames, projectNames } from '../../projectLists.ts';
+import { joinNames, packFileIds, projectNames } from '../../projectLists.ts';
 import { withExtraRegistries } from '../../extraRegistries.ts';
 import type { ProjectIndex } from '../../text/projectIndex.ts';
 import * as fs from 'node:fs';
@@ -182,8 +182,8 @@ export class Workbench {
 				else add(prefix + (LEGACY_FOLDERS[folder] ?? folder), ns, rest);
 			}
 		} catch { /* no workspace */ }
-		const names = this.project ? await projectNames(this.project).catch(() => ({})) : {};
-		this.workspaceIds = joinNames(Object.fromEntries(Object.entries(ids).map(([k, v]) => [k, [...v].sort()])), names);
+		const names = this.project ? await projectNames(this.project).catch(() => ({})) : {}, files = await (this.project ? this.project.fileIds() : packFileIds());
+		this.workspaceIds = joinNames(Object.fromEntries(Object.entries(ids).map(([k, v]) => [k, [...v].sort()])), files, names);
 		for (const e of this.engines.values()) e.data.workspace = this.workspaceIds;
 		this.refresh();
 	}

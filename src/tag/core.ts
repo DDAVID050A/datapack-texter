@@ -1,10 +1,18 @@
 /** Tags of a data pack: which registry they are of, what is in them, and tags that contain each other. Nothing of the page or VS Code here. */
-import { full } from '../item/core/data.ts';
+import { compareVersions, full, short } from '../item/core/data.ts';
 import { isObj, type Obj, type Val } from '../item/core/value.ts';
 
 /** The folders of tags before 1.21 (24w19a), by their registries. The others were named as their registry already. */
 export const OLD_FOLDERS: Record<string, string> = { blocks: 'block', items: 'item', entity_types: 'entity_type', fluids: 'fluid', game_events: 'game_event', functions: 'function' };
 
+/** Registries whose folders are in worldgen, by the names they have elsewhere. */
+const WORLDGEN = ['biome', 'structure', 'configured_feature', 'placed_feature', 'feature', 'configured_carver', 'density_function', 'noise', 'noise_settings', 'structure_set', 'world_preset', 'flat_level_generator_preset', 'template_pool', 'processor_list', 'block_state_provider'];
+/** In which folder of `tags` those of a registry are. */
+export function folderOf(registry: string, version: string): string {
+  const id = short(registry);
+  if (compareVersions(version, '1.21') < 0) { const old = Object.entries(OLD_FOLDERS).find(([, x]) => x === id); if (old) return old[0]; }
+  return WORLDGEN.includes(id) ? 'worldgen/' + id : id;
+}
 export interface Place { id: string; /** Without minecraft:, such as item or worldgen/biome. */ registry: string; /** That of the file, such as items. */ folder: string }
 /** The tag a file is: data/<namespace>/tags/<registry>/<path>.json. */
 export function placeOf(file: string): Place | undefined {

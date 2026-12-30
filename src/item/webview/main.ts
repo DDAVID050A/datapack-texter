@@ -7,9 +7,10 @@ import { outputs } from '../core/locate.ts';
 import { additionOps, fixAll, suitsItem, validateComponents, type Context } from '../core/rules.ts';
 import { clone, equal, get, set, type Obj, type Path, type Val } from '../core/value.ts';
 import { combo, h, refocus, rich } from './dom.ts';
-import { form, isTextComponent, rawInput, type FormHost } from './form.ts';
+import { nameTag, form, isTextComponent, rawInput, type FormHost } from './form.ts';
 import type { ItemState, ToExtension, ToWebview } from './protocol.ts';
 import { preview } from './look.ts';
+import { goesOn, undoKeys } from './undo.ts';
 import { containerView } from './container.ts';
 import type { Look } from '../core/look.ts';
 import type { TextureData } from './protocol.ts';
@@ -41,7 +42,30 @@ const ctx = (): Context => ({ components: state.components, itemId: state.itemId
 // ---- state changes --------------------------------------------------------------------------------
 
 let timer: number | undefined;
+/** What can be undone. `known`: the item as it is after the last step. */
+type Step = Pick<ItemState, 'components' | 'itemId' | 'count'>;
+let undoStack: Step[] = [], redoStack: Step[] = [], known: Step;
+const stepNow = (): Step => ({ components: state.components, itemId: state.itemId, count: state.count });
+/** Notes that the item is another one now. */
+function step() {
+	const now = stepNow(), on = goesOn();
+	if (JSON.stringify(now) === JSON.stringify(known)) return;
+	if (!on) undoStack.push(known);
+	if (undoStack.length > 200) undoStack.shift();
+	redoStack = [];
+	known = now;
+}
+function travel(from: Step[], to: Step[]) {
+	if (!raw || state.broken || !from.length) return;
+	to.push(stepNow());
+	known = from.pop()!;
+	state = { ...state, ...known };
+	renderAll();
+	changed();
+}
+undoKeys({ undo: () => travel(undoStack, redoStack), redo: () => travel(redoStack, undoStack), now: () => state?.components });
 function changed() {
+	step();
 	clearTimeout(timer);
 	timer = window.setTimeout(send, 250);
 	refreshIssues();
@@ -91,6 +115,7 @@ const host: FormHost = {
 		// Text typed into an id field only needs a new form when it changed which fields exist
 		if (rerender && (shape(key) !== before || !(typeof value === 'string' && document.activeElement?.getAttribute('data-path') === JSON.stringify(path)))) setTimeout(() => renderCard(key));
 	},
+	editTag(path, registry, id) { if (timer !== undefined) send(); post({ type: 'editTag', path, registry, id }); },
 	// Where the item is in a file, TextER edits it there.
 	get editText() { return state.inFile ? (path: Path) => { if (timer !== undefined) send(); post({ type: 'editText', path }); } : undefined; },
 	editItem(path) { if (timer !== undefined) send(); post({ type: 'openPart', path, kind: 'item' }); },
@@ -377,12 +402,14 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 	const m = e.data;
+	if (m.type === 'tagNamed') { nameTag(host, m.path, m.id); return; }
 	if (m.type === 'init') {
 		setNamespacedIds(m.namespacedIds);
 		setTexts(m.texts.lang, m.texts.own, m.texts.english);
 		raw = m.raw;
 		workspace = m.workspace;
 		state = m.state;
+		undoStack = []; redoStack = []; known = stepNow();
 		ui.showOutput = !state.bound;
 		applyLanguage();
 		makeEngine();
@@ -391,6 +418,8 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 		const pending = timer !== undefined && !m.reset;
 		// Keep edits that have not been sent yet
 		state = pending ? { ...m.state, components: state.components, itemId: state.itemId, count: state.count } : m.state;
+		// What another editor changed in it can be undone here too.
+		if (m.reset) { undoStack = []; redoStack = []; known = stepNow(); } else step();
 		if (m.reset) { clearTimeout(timer); timer = undefined; ui.collapsed.clear(); ui.expanded.clear(); ui.rawCards.clear(); }
 		applyLanguage();
 		makeEngine();

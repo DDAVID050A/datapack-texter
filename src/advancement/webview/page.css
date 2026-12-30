@@ -338,6 +338,9 @@ dialog.editor .buttons .remove { margin-right: auto; }
 .sf-row > .sf-label { border-right: 0; }
 .sf-control { flex: 1; min-width: 0; display: flex; }
 .sf-control > * { flex: 1; min-width: 0; }
+.sf-tag { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.sf-tag .sf-input { flex: 1; min-width: 160px; }
+.sf-tag [hidden] { display: none; }
 .sf-input, .sf-select, .sf-json {
   min-width: 0; height: 28px; padding: 3px 8px; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background);
   border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, rgba(128, 128, 128, .35))); border-radius: 0 3px 3px 0;

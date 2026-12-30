@@ -233,3 +233,32 @@ test('a condition inside of another file: what may stand there, and where it wen
   assert.deepEqual(followPart(file(chance, [before]), ['effects', 0, 'requirements'], [before], any), ['effects', 1, 'requirements']);
   assert.equal(followPart(file(5), ['effects', 0, 'requirements'], chance, any), undefined);
 });
+
+test('the conditions of world generation are changed as those of predicates are', () => {
+  const load = (folder: string, name: string) => JSON.parse(fs.readFileSync(`data/${folder}/${name}.json`, 'utf8')), world: RawData = { schema: load('world', 'schema'), registries: load('item', 'registries'), items: load('item', 'items'), blocks: load('item', 'blocks') };
+  addFormRegistries(world, { ...load('tag', 'registries').reg, ...load('enchantment', 'registries').reg });
+  try {
+    for (const version of ['1.20.5', '26.1', '26.4']) for (const root of ['block', 'rule']) {
+      P.speak(root);
+      const e = new Engine(new GameData(world, version)), types = P.conditionTypes(e), errors = (v: Val) => e.validate(P.rootRef(root as 'block'), v).filter((i) => i.severity === 'error').map((i) => i.message);
+      assert.ok(types.length >= 6 && types.every((x) => !x.includes(':')));
+      const leaf = root === 'block' ? 'matching_blocks' : 'block_match';
+      for (const type of types) {
+        let v: Val = P.newCondition(e, type);
+        // What has to have one within it gets one.
+        if (P.kindOf(v) === 'not') v = P.add(e, v, [], P.newCondition(e, leaf)).value!;
+        assert.deepEqual(errors(v), [], `${version} ${type}`);
+        assert.equal(P.typeOf(v), type);
+      }
+      if (!types.includes('all_of')) { assert.equal(root + version, 'rule' + version); continue; }
+      const two = P.add(e, P.newCondition(e, leaf), [], P.newCondition(e, leaf)), not = P.wrap(e, two.value!, two.at, 'inverted');
+      assert.deepEqual(errors(not.value!), []);
+      assert.deepEqual(P.walk(not.value).map((x) => x.depth), [0, 1, 1, 2]);
+      assert.deepEqual(P.unwrap(not.value!, not.at).value, two.value);
+      assert.deepEqual(P.childrenOf(P.changeType(e, two.value!, [], 'any_of').value).length, 2);
+      assert.equal(P.childrenOf(P.move(e, not.value!, [root === 'block' ? 'predicates' : 'rules', 0], [], 2).value).length, 2);
+      assert.equal(P.walk(P.remove(two.value, two.at).value).length, 2);
+      assert.ok(P.isWrittenFor(e, not.value));
+    }
+  } finally { P.speak(undefined); }
+});

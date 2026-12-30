@@ -25,6 +25,7 @@ import { editorColumn } from '../../editorTabs.ts';
 import { namespacedIds } from '../../namespacedIds.ts';
 import * as jsonc from 'jsonc-parser';
 import { listCompletions } from '../../text/complete.ts';
+import { askFile } from '../../newFile.ts';
 import { htmlLang, language, onDidChangeLanguage, t, textsFor } from '../../lang.ts';
 import { attachTabIcon } from '../../tabIcons.ts';
 
@@ -266,6 +267,13 @@ export class GraphPanel {
         if (owner) await vscode.commands.executeCommand('datapackTexter.items.editAt', uri, owner.offset + 1);
         return;
       }
+      case 'editTag': {
+        await this.saving;
+        const file = this.files.get(m.id);
+        const tag = file && await vscode.commands.executeCommand<string | undefined>('datapackTexter.tags.editId', m.registry, m.tag, vscode.Uri.file(file));
+        if (tag && tag !== m.tag) this.post({ type: 'tagNamed', id: m.id, path: m.path, from: m.tag, tag });
+        return;
+      }
       case 'editIcon': {
         await this.saving;
         const file = this.files.get(m.id);
@@ -295,8 +303,9 @@ export class GraphPanel {
           this.files.delete(m.id);
           this.post({ type: 'external', nodes: [], removed: [m.id] });
         }
-        if (!this.files.has(m.id)) await this.make(m.id);
-        if (this.files.has(m.id)) await GraphPanel.show(this.context, this.root, m.id);
+        const id = this.files.has(m.id) ? m.id : await this.make(m.id);
+        if (id && id !== m.id) this.post({ type: 'madeAs', from: m.id, id });
+        if (id && this.files.has(id)) await GraphPanel.show(this.context, this.root, id);
         return;
       }
       case 'open': {
@@ -382,16 +391,18 @@ export class GraphPanel {
     this.post({ type: 'select', id });
   }
 
-  /** Makes the file of an advancement the pack does not have: the namespace and advancement folders with it. */
-  private async make(id: string): Promise<void> {
+  /** Makes the file of an advancement the pack does not have, where one says: the namespace and advancement folders with it. The ID it has there. */
+  private async make(id: string): Promise<string | undefined> {
     const version = versionInfo(this.root).version;
     const vanilla = id.startsWith('minecraft:') ? await vanillaAdvancement(version, id) : undefined;
     if (id.startsWith('minecraft:') && !vanilla) {
       const go = t('advancement.makeEmpty');
       const answer = await vscode.window.showWarningMessage(t('advancement.notVanilla', id, version), go);
-      if (answer !== go) return;
+      if (answer !== go) return undefined;
     }
-    const file = this.fileFor(id);
+    const made = await askFile(vscode.Uri.file(this.root), path.relative(path.join(this.root, 'data'), this.fileFor(id)).split(path.sep)[1], id, { title: t('create.title', id) });
+    if (!made) return undefined;
+    const file = this.fileFor(made.id);
     const text = vanilla?.text ?? serialize(newAdvancement(undefined, t('advancement.newTitle'), defaultBackground(version, atLeast)), indentSetting());
     await fs.mkdir(path.dirname(file), { recursive: true });
     try {
@@ -400,8 +411,9 @@ export class GraphPanel {
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
     }
-    this.files.set(id, file);
+    this.files.set(made.id, file);
     void vscode.window.showInformationMessage(vanilla ? t('advancement.madeFrom', vscode.workspace.asRelativePath(file), vanilla.from) : t('advancement.made', vscode.workspace.asRelativePath(file)));
+    return made.id;
   }
 
   command(name: 'save' | 'undo' | 'redo') { this.post({ type: 'command', name }); }

@@ -7,6 +7,7 @@ import type { RegistryFile } from '../../extraRegistries.ts';
 import type { RawData } from '../../item/core/data.ts';
 import { clone, isObj, type Obj } from '../../item/core/value.ts';
 import { combo, h, refocus } from '../../item/webview/dom.ts';
+import { goesOn, undoKeys } from '../../item/webview/undo.ts';
 import { formatOf, formatText, type Kind, type Version } from '../core.ts';
 import { bundledIds, type Files, filesOf, folderPattern, foldersOf, hasFilter, hidden, rangeOf, readRule, rule, rulesOf, versionFor, withRules } from '../filter.ts';
 import type { FileState, ToExtension, ToPage } from '../protocol.ts';
@@ -73,7 +74,7 @@ function idsOf(f: Files): string[] | null | undefined {
 function apply(next: Obj) {
   if (json(next) === json(draft)) return;
   showProblem(undefined);
-  undoStack.push(clone(draft));
+  if (!goesOn()) undoStack.push(clone(draft));
   if (undoStack.length > 200) undoStack.shift();
   redoStack = [];
   draft = next;
@@ -420,13 +421,10 @@ function receive(data: ToPage) {
   }
 }
 
+undoKeys({ undo: () => { if (file) undo(); }, redo: () => { if (file) redo(); }, now: () => draft });
 document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
-  // Text being written keeps its own undo.
-  const typing = e.target instanceof HTMLInputElement && e.target.type !== 'checkbox' && e.target.value !== '';
-  if (mod && !typing && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-  else if (mod && !typing && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
 });
 
 send({ type: 'ready' });

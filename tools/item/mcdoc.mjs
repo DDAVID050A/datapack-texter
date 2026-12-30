@@ -4,6 +4,7 @@
 //   {k:'any'|'bool'} {k:'str',len} {k:'num',t,r} {k:'arr',t,r,len} {k:'lit',v}
 //   {k:'list',i,len} {k:'tuple',i:[]} {k:'union',m:[]} {k:'enum',t,v:[{n,v,d,s,u}]}
 //   {k:'struct',n,f:[{key|dyn|spread, t, o, d, s, u, at}]}
+//   {k:'mem',i,p}: the field p of the struct i
 //   {k:'ref',p,a:[]} {k:'param',n} {k:'disp',r,ix:[{st}|{dy:[]}],a}
 const NUM = new Set(['byte', 'short', 'int', 'long', 'float', 'double']);
 
@@ -125,8 +126,11 @@ export function parseMcdoc(text, modulePath) {
 		const a = {};
 		attrs(a);
 		let t = bare();
-		// Member access (`T[[key]]`) is only used for block state predicates; it is not modelled.
-		while (peek('[')) { indices(); t = { k: 'any' }; }
+		// Member access: the value or the modifier of an environment attribute. That of block state predicates (`T[[key]]`) is not modelled.
+		while (peek('[')) {
+			const ix = indices();
+			t = t.k === 'disp' && t.r === 'minecraft:environment_attribute' && ix.length === 1 && ix[0].st ? { k: 'mem', i: t, p: ix[0].st } : { k: 'any' };
+		}
 		return merge(t, a);
 	}
 	function merge(t, a) {

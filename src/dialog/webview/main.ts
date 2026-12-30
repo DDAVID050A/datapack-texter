@@ -8,7 +8,8 @@ import { setTexts, tr } from '../../item/core/i18n.ts';
 import type { Span } from '../../item/core/look.ts';
 import { clone, get, isObj, isRaw, items, num, parse, RAW, set, toSnbt, type Obj, type Path, type Val } from '../../item/core/value.ts';
 import { combo, h, refocus, rich } from '../../item/webview/dom.ts';
-import { form, isTextComponent, rawInput, type FormHost } from '../../item/webview/form.ts';
+import { goesOn, undoKeys } from '../../item/webview/undo.ts';
+import { nameTag, idButton, tagButton, form, isTextComponent, rawInput, type FormHost } from '../../item/webview/form.ts';
 import { compareVersions } from '../../text/versions.ts';
 import { resizer } from '../../../webview/resizer.ts';
 import * as D from '../core.ts';
@@ -75,7 +76,7 @@ function named(prefix: string, key: string, or = key): string {
 
 function step() {
   showProblem(undefined);
-  undoStack.push(clone(draft));
+  if (!goesOn()) undoStack.push(clone(draft));
   if (undoStack.length > 200) undoStack.shift();
   redoStack = [];
 }
@@ -134,6 +135,7 @@ function showProblem(text: string | undefined) {
 }
 
 const host: FormHost = {
+  editTag(path, registry, id) { if (complete()) send({ type: 'editTag', path, registry, id }); },
   get engine() { return getEngine(); },
   get snbt() { return !!file.inCommand; },
   get: (path) => value(path),
@@ -601,9 +603,9 @@ function actionRows(path: Path): HTMLElement[] {
 function dialogControl(path: Path): HTMLElement[] {
   const v = value(path);
   if (isObj(v)) return [h('div', { class: 'styled' }, words(v.title) || '—'), h('button', { type: 'button', class: 'secondary textER', onclick: () => { if (complete()) send({ type: 'editDialog', path }); } }, tr('dialog.editInDialogER'))];
-  const s = typeof v === 'string' ? v : '';
-  return [combo(s, () => getEngine().data.ids('dialog').map((x) => ({ value: x })), { 'data-path': id(path), placeholder: tr('component.namespaceName'), onvalue: (x: string) => { if (x) put(path, x, true); } }),
-    h('div', { class: 'row-inline' }, h('button', { type: 'button', class: 'link', onclick: () => { const now = value(path); if (typeof now === 'string') send({ type: 'openDialog', id: now }); } }, tr('dialog.openOther')),
+  const s = typeof v === 'string' ? v : '', open = idButton(host, path, 'dialog');
+  return [combo(s, () => getEngine().data.ids('dialog').map((x) => ({ value: x })), { 'data-path': id(path), placeholder: tr('component.namespaceName'), onvalue: (x: string) => { if (x) put(path, x, true); if (open) open.hidden = !x; } }),
+    h('div', { class: 'row-inline' }, open,
       h('button', { type: 'button', class: 'link', onclick: () => put(path, D.newDialog('notice', tr('dialog.newTitle'), tr('dialog.newButton'))) }, tr('dialog.writeInside')))];
 }
 
@@ -617,6 +619,7 @@ function dialogsRows(): HTMLElement[] {
     ...list.map((x, i) => h('div', { class: 'row-inline', 'data-field': id(at(i)) },
       isObj(x) ? h('button', { type: 'button', class: 'secondary grow', onclick: () => { if (complete()) send({ type: 'editDialog', path: at(i) }); } }, `${tr('dialog.editInDialogER')} · ${words(x.title)}`)
         : combo(words(x), () => [...e.data.ids('dialog'), ...(list.length === 1 ? e.data.ids('tag/dialog').map((t) => '#' + t) : [])].map((t) => ({ value: t })), { 'data-path': id(['dialogs', i]), placeholder: tr('component.namespaceName'), onvalue: (t: string) => write(list.map((y, j) => (j === i ? t : y)), true) }),
+      typeof x === 'string' && x.startsWith('#') ? tagButton(host, at(i), 'dialog') : typeof x === 'string' ? idButton(host, at(i), 'dialog') : undefined,
       i ? smallButton('↑', tr('component.moveUp'), () => { const n = [...list]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; write(n); }) : undefined,
       smallButton('✕', tr('component.delete'), () => write(list.filter((_, j) => j !== i)), 'danger'))),
     h('button', { type: 'button', class: 'add', onclick: () => write([...list, e.data.ids('dialog').find((x) => !list.includes(x)) ?? written('server_links')]) }, tr('dialog.addDialog')),
@@ -867,6 +870,9 @@ function receive(data: ToPage) {
       renderTop();
       renderBanner();
       break;
+    case 'tagNamed':
+      nameTag(host, data.path, data.id);
+      break;
     case 'saveFailed':
       saving = false;
       renderTop();
@@ -874,14 +880,11 @@ function receive(data: ToPage) {
   }
 }
 
+undoKeys({ undo: () => { if (file) undo(); }, redo: () => { if (file) redo(); }, now: () => draft });
 document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
-  // Text being written keeps its own undo.
-  const typing = (e.target instanceof HTMLInputElement && !['checkbox', 'radio'].includes(e.target.type)) || e.target instanceof HTMLTextAreaElement;
-  if (mod && !typing && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-  else if (mod && !typing && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
-  else if (e.key === 'Escape' && playing && !field && !adding) { const s = screen.scene; if (s) { if (!s.escape) say(tr('dialog.escapeOff')); else ran(s.cancel); } }
+  if (e.key === 'Escape' && playing && !field && !adding) { const s = screen.scene; if (s) { if (!s.escape) say(tr('dialog.escapeOff')); else ran(s.cancel); } }
 });
 
 send({ type: 'ready' });

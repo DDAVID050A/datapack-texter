@@ -61,6 +61,9 @@ export class GameAssets implements Assets {
 		try { return await this.jar?.read(p); } catch { return undefined; }
 	}
 
+	/** A file as it is, such as a structure under data/minecraft/structure/. */
+	bytes(p: string): Promise<Buffer | undefined> { return this.read(p); }
+
 	async json(p: string): Promise<any> {
 		const b = await this.read(p);
 		if (!b) return undefined;

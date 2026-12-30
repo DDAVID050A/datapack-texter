@@ -91,7 +91,7 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 		opts[active].classList.add('active');
 		opts[active].scrollIntoView({ block: 'nearest' });
 	}
-	input.addEventListener('focus', () => { if (returning) return; input.select(); show(''); });
+	input.addEventListener('focus', () => { if (returning) return; input.select(); /* The files may be others by now. */ all = undefined; show(''); });
 	input.addEventListener('click', () => { if (pop.hidden) show(''); });
 	input.addEventListener('input', () => { show(input.value); onvalue(input.value, false); });
 	input.addEventListener('blur', () => { hide(); });

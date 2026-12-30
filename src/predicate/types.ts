@@ -8,4 +8,14 @@ export const CATEGORIES: [string, string[]][] = [
 ];
 /** Conditions a newer version may have come last. */
 export const OTHER = 'other';
-export const categoryOf = (type: string) => CATEGORIES.find(([, types]) => types.includes(type))?.[0] ?? OTHER;
+/** Those of world generation. */
+const WORLD: Record<string, [string, string[]][]> = {
+  block: [
+    ['logic', ['all_of', 'any_of', 'not', 'true']],
+    ['block', ['matching_blocks', 'matching_block_tag', 'matching_fluids', 'would_survive', 'solid', 'replaceable', 'has_sturdy_face', 'unobstructed', 'volume_match']],
+    ['place', ['matching_biomes', 'height_range', 'below_heightmap', 'inside_world_bounds']],
+  ],
+  rule: [['logic', ['all_of', 'any_of', 'not', 'always_true']], ['block', ['tag_match', 'block_match', 'blockstate_match', 'random_block_match', 'random_blockstate_match']], ['place', ['height_match']]],
+};
+export const categoriesOf = (dialect: string) => WORLD[dialect] ?? CATEGORIES;
+export const categoryOf = (type: string, dialect = 'loot') => categoriesOf(dialect).find(([, types]) => types.includes(type))?.[0] ?? OTHER;

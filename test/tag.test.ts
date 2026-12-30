@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as T from '../src/tag/core.ts';
+import { idAt } from '../src/newFile.ts';
 import { idsOf } from '../src/tag/registries.ts';
 
 test('the registry of a tag is that of its folder, also as it was named before 1.21', () => {
@@ -11,6 +12,20 @@ test('the registry of a tag is that of its folder, also as it was named before 1
   assert.deepEqual(at('/w/data/a/tags/worldgen/biome/has_structure/x.json'), ['a:has_structure/x', 'worldgen/biome', 'worldgen/biome']);
   assert.deepEqual(at('/w/data/minecraft/tags/functions/tick.json'), ['minecraft:tick', 'function', 'functions']);
   for (const f of ['/w/data/a/tags/item.json', '/w/data/a/tags/worldgen/biome.json', '/w/data/a/recipe/x.json']) assert.equal(at(f), undefined);
+});
+
+test('a tag is created in the folder its registry has in a version', () => {
+  assert.equal(T.folderOf('block', '26.4'), 'block');
+  assert.equal(T.folderOf('minecraft:block', '1.20.4'), 'blocks');
+  assert.equal(T.folderOf('worldgen/biome', '1.20.4'), 'worldgen/biome');
+  assert.equal(T.folderOf('biome', '26.4'), 'worldgen/biome');
+  assert.equal(T.folderOf('banner_pattern', '1.20.4'), 'banner_pattern');
+});
+
+test('a new file is in the folder that is asked for, and its path says its ID', () => {
+  assert.equal(idAt('data/a/tags/block/x/y.json', 'tags/block'), 'a:x/y');
+  assert.equal(idAt(' data/a/worldgen/feature/x.json ', 'worldgen/feature'), 'a:x');
+  for (const f of ['data/a/tags/item/x.json', 'data/a/tags/block.json', 'data/a/tags/block/.json', 'data/a/tags/block/../x.json', 'data/a/tags/block/x//y.json', 'data/A/tags/block/x.json', '/data/a/tags/block/x.json', 'data/a/tags/block/x']) assert.equal(idAt(f, 'tags/block'), undefined, f);
 });
 
 test('values are written as short as they can be', () => {

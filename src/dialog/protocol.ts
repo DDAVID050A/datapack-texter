@@ -19,8 +19,7 @@ export type Open =
   | { type: 'editDialog'; path: Path }
   /** Takes the $ away in front of a command without a macro. */
   | { type: 'plainLine' }
-  /** The file of another dialog. */
-  | { type: 'openDialog'; id: string };
+  /** The file of another dialog. */;
 export type ToExtension = Common | Open;
 
 export interface Picture {

@@ -26,6 +26,8 @@ let places = new Map<string, Point>();
 let own: Map<string, Point> | undefined;
 /** What was before each change of the places. */
 const before: (Map<string, Point> | undefined)[] = [];
+/** What was undone. */
+const after: (Map<string, Point> | undefined)[] = [];
 let selected = '';
 let openIt: (id: string) => void = () => {};
 
@@ -164,16 +166,19 @@ export function setTreePlaces(p: Record<string, Point> | null) {
 /** Keeps a change of the places. `was`: what they were, to go back to. */
 function keep(was: Map<string, Point> | undefined) {
   before.push(was);
+  after.length = 0;
   if (before.length > 100) before.shift();
   tell();
 }
 const tell = () => vscode.postMessage({ type: 'treePlaces', places: own ? Object.fromEntries(own) : null });
-export function undoTree() {
-  if (!before.length || drag) return;
-  own = before.pop();
+function travel(from: (Map<string, Point> | undefined)[], to: (Map<string, Point> | undefined)[]) {
+  if (!from.length || drag) return;
+  to.push(own);
+  own = from.pop();
   tell();
   renderTree();
 }
+export const undoTree = () => travel(before, after), redoTree = () => travel(after, before);
 /** As the game places them again. */
 export function arrangeTree() {
   if (own) { const was = own; own = undefined; keep(was); }

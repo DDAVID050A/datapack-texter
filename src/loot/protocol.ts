@@ -9,7 +9,6 @@ export type { FileState } from '../forms/protocol.ts';
 type Path = (string | number)[];
 /** Those with a path open that part of the file in the editor made for it; saved first if need be. */
 export type Open =
-  | { type: 'openTable'; id: string }
   /** A table written out in an entry, in a tab of its own. */
   | { type: 'editLoot'; path: Path }
   | { type: 'editProvider'; path: Path; kind: 'int' | 'float' }

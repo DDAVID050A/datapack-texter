@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.13.0",
+  "version": "2.0.0",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -72,6 +72,19 @@
     "onWebviewPanel:datapackTexter.dialogs",
     "onWebviewPanel:datapackTexter.loots",
     "onWebviewPanel:datapackTexter.tags",
+    "onWebviewPanel:datapackTexter.dimensionTypes",
+    "onWebviewPanel:datapackTexter.noises",
+    "onWebviewPanel:datapackTexter.densities",
+    "onWebviewPanel:datapackTexter.noiseSettings",
+    "onWebviewPanel:datapackTexter.dimensions",
+    "onWebviewPanel:datapackTexter.biomes",
+    "onWebviewPanel:datapackTexter.features",
+    "onWebviewPanel:datapackTexter.carvers",
+    "onWebviewPanel:datapackTexter.structures",
+    "onWebviewPanel:datapackTexter.presets",
+    "onWebviewPanel:datapackTexter.timelines",
+    "onWebviewPanel:datapackTexter.seeds",
+    "onWebviewPanel:datapackTexter.worldPredicates",
     "onWebviewPanel:datapackTexter.filters",
     "workspaceContains:**/pack.mcmeta"
   ],
@@ -244,6 +257,78 @@
         "icon": "$(wand)"
       },
       {
+        "command": "datapackTexter.dimensionTypes.edit",
+        "title": "%cmd.dimensionTypes.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.noises.edit",
+        "title": "%cmd.noises.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.densities.edit",
+        "title": "%cmd.densities.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.noiseSettings.edit",
+        "title": "%cmd.noiseSettings.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.dimensions.edit",
+        "title": "%cmd.dimensions.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.biomes.edit",
+        "title": "%cmd.biomes.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.features.edit",
+        "title": "%cmd.features.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.carvers.edit",
+        "title": "%cmd.carvers.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.structures.edit",
+        "title": "%cmd.structures.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.presets.edit",
+        "title": "%cmd.presets.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.timelines.edit",
+        "title": "%cmd.timelines.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "datapackTexter.seeds.open",
+        "title": "%cmd.seeds.open%",
+        "category": "Datapack EditER",
+        "icon": "$(search)"
+      },
+      {
         "command": "datapackTexter.pack.autoFill",
         "title": "%cmd.pack.autoFill%",
         "category": "Datapack EditER",
@@ -350,6 +435,50 @@
           "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]tags[\\\\/]/"
         },
         {
+          "command": "datapackTexter.dimensionTypes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension_type[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.noises.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]noise[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.densities.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]density_function[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.noiseSettings.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](noise_settings|material_rule|material_condition)[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.dimensions.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.biomes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]biome[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.features.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:placed_feature|configured_feature|feature|block_state_provider)[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.carvers.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:configured_carver|carver)[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.structures.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:structure|structure_set|template_pool|processor_list)[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.presets.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:world_preset|flat_level_generator_preset)[\\\\/]/"
+        },
+        {
+          "command": "datapackTexter.timelines.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/](?:timeline|world_clock)[\\\\/]/"
+        },
+        {
           "command": "datapackTexter.pack.autoFill",
           "when": "resourceFilename == pack.mcmeta"
         },
@@ -420,6 +549,61 @@
           "group": "navigation"
         },
         {
+          "command": "datapackTexter.dimensionTypes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension_type[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.noises.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]noise[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.densities.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]density_function[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.noiseSettings.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](noise_settings|material_rule|material_condition)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.dimensions.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.biomes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]biome[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.features.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:placed_feature|configured_feature|feature|block_state_provider)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.carvers.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:configured_carver|carver)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.structures.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:structure|structure_set|template_pool|processor_list)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.presets.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:world_preset|flat_level_generator_preset)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.timelines.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/](?:timeline|world_clock)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
           "command": "datapackTexter.pack.autoFill",
           "when": "resourceFilename == pack.mcmeta",
           "group": "navigation"
@@ -475,6 +659,61 @@
           "command": "datapackTexter.tags.edit",
           "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]tags[\\\\/]/",
           "group": "navigation@11"
+        },
+        {
+          "command": "datapackTexter.dimensionTypes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension_type[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "datapackTexter.noises.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]noise[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "datapackTexter.densities.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]density_function[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "datapackTexter.noiseSettings.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](noise_settings|material_rule|material_condition)[\\\\/]/",
+          "group": "navigation@12"
+        },
+        {
+          "command": "datapackTexter.dimensions.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension[\\\\/]/",
+          "group": "navigation@13"
+        },
+        {
+          "command": "datapackTexter.biomes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]biome[\\\\/]/",
+          "group": "navigation@14"
+        },
+        {
+          "command": "datapackTexter.features.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:placed_feature|configured_feature|feature|block_state_provider)[\\\\/]/",
+          "group": "navigation@15"
+        },
+        {
+          "command": "datapackTexter.carvers.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:configured_carver|carver)[\\\\/]/",
+          "group": "navigation@16"
+        },
+        {
+          "command": "datapackTexter.structures.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:structure|structure_set|template_pool|processor_list)[\\\\/]/",
+          "group": "navigation@17"
+        },
+        {
+          "command": "datapackTexter.presets.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:world_preset|flat_level_generator_preset)[\\\\/]/",
+          "group": "navigation@18"
+        },
+        {
+          "command": "datapackTexter.timelines.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/](?:timeline|world_clock)[\\\\/]/",
+          "group": "navigation@18"
         }
       ],
       "view/title": [
@@ -1126,6 +1365,247 @@
           "default": true,
           "description": "%cfg.tags.codeLens%",
           "scope": "resource"
+        },
+        "datapackTexter.dimensionTypes.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.dimensionTypes.window%",
+            "%cfg.dimensionTypes.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.dimensionTypes.openIn%"
+        },
+        "datapackTexter.dimensionTypes.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.dimensionTypes.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.3d.inverted": {
+          "type": "boolean",
+          "default": false,
+          "description": "%cfg.3d.inverted%"
+        },
+        "datapackTexter.3d.renderDistance": {
+          "type": "integer",
+          "default": 16,
+          "minimum": 2,
+          "maximum": 32,
+          "description": "%cfg.3d.renderDistance%"
+        },
+        "datapackTexter.2d.moveSpeed": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0.05,
+          "maximum": 20,
+          "description": "%cfg.2d.moveSpeed%"
+        },
+        "datapackTexter.noises.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.noises.window%",
+            "%cfg.noises.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.noises.openIn%"
+        },
+        "datapackTexter.noises.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.noises.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.densities.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.densities.window%",
+            "%cfg.densities.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.densities.openIn%"
+        },
+        "datapackTexter.densities.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.densities.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.noiseSettings.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.noiseSettings.window%",
+            "%cfg.noiseSettings.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.noiseSettings.openIn%"
+        },
+        "datapackTexter.noiseSettings.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.noiseSettings.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.dimensions.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.dimensions.window%",
+            "%cfg.dimensions.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.dimensions.openIn%"
+        },
+        "datapackTexter.dimensions.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.dimensions.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.biomes.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.biomes.window%",
+            "%cfg.biomes.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.biomes.openIn%"
+        },
+        "datapackTexter.biomes.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.biomes.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.worldPredicates.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.worldPredicates.window%",
+            "%cfg.worldPredicates.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.worldPredicates.openIn%"
+        },
+        "datapackTexter.features.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.features.window%",
+            "%cfg.features.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.features.openIn%"
+        },
+        "datapackTexter.features.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.features.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.carvers.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.carvers.window%",
+            "%cfg.carvers.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.carvers.openIn%"
+        },
+        "datapackTexter.carvers.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.carvers.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.structures.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.structures.window%",
+            "%cfg.structures.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.structures.openIn%"
+        },
+        "datapackTexter.structures.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.structures.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.presets.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.presets.window%",
+            "%cfg.presets.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.presets.openIn%"
+        },
+        "datapackTexter.timelines.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.timelines.window%",
+            "%cfg.timelines.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.timelines.openIn%"
+        },
+        "datapackTexter.presets.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.presets.codeLens%",
+          "scope": "resource"
+        },
+        "datapackTexter.timelines.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.timelines.codeLens%",
+          "scope": "resource"
         }
       }
     }
@@ -1134,7 +1614,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "check": "tsc --noEmit",
-    "test": "esbuild test/text.test.ts test/detect.test.ts test/book.test.ts test/colors.test.ts test/packSprites.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts test/fixes.test.ts test/lang.test.ts test/recipe.test.ts test/enchantment.test.ts test/predicate.test.ts test/modifier.test.ts test/usage.test.ts test/pack.test.ts test/net.test.ts test/dialog.test.ts test/previewFont.test.ts test/commandCheck.test.ts test/loot.test.ts test/tag.test.ts test/item/core.test.ts test/item/i18n.test.ts test/item/vanilla.test.ts test/item/look.test.ts --bundle --alias:vscode=./test/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/book.test.cjs dist/test/colors.test.cjs dist/test/packSprites.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs dist/test/fixes.test.cjs dist/test/lang.test.cjs dist/test/recipe.test.cjs dist/test/enchantment.test.cjs dist/test/predicate.test.cjs dist/test/modifier.test.cjs dist/test/usage.test.cjs dist/test/pack.test.cjs dist/test/net.test.cjs dist/test/dialog.test.cjs dist/test/previewFont.test.cjs dist/test/commandCheck.test.cjs dist/test/loot.test.cjs dist/test/tag.test.cjs dist/test/item/core.test.cjs dist/test/item/i18n.test.cjs dist/test/item/vanilla.test.cjs dist/test/item/look.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js && esbuild test/advancement/model.test.ts test/advancement/pack.test.ts test/advancement/parts.test.ts test/advancement/schema.test.ts test/advancement/forms.test.ts test/advancement/extension.test.ts --bundle --alias:vscode=./test/advancement/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test/advancement --out-extension:.js=.cjs --log-level=warning && node --test dist/test/advancement/model.test.cjs dist/test/advancement/pack.test.cjs dist/test/advancement/parts.test.cjs dist/test/advancement/schema.test.cjs dist/test/advancement/forms.test.cjs dist/test/advancement/extension.test.cjs",
+    "test": "esbuild test/text.test.ts test/detect.test.ts test/book.test.ts test/colors.test.ts test/packSprites.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts test/fixes.test.ts test/lang.test.ts test/recipe.test.ts test/enchantment.test.ts test/predicate.test.ts test/modifier.test.ts test/usage.test.ts test/pack.test.ts test/net.test.ts test/dialog.test.ts test/previewFont.test.ts test/commandCheck.test.ts test/loot.test.ts test/tag.test.ts test/world.test.ts test/feature.test.ts test/structure.test.ts test/seeds.test.ts test/turns.test.ts test/real.test.ts test/item/core.test.ts test/item/i18n.test.ts test/item/vanilla.test.ts test/item/look.test.ts --bundle --alias:vscode=./test/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/book.test.cjs dist/test/colors.test.cjs dist/test/packSprites.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs dist/test/fixes.test.cjs dist/test/lang.test.cjs dist/test/recipe.test.cjs dist/test/enchantment.test.cjs dist/test/predicate.test.cjs dist/test/modifier.test.cjs dist/test/usage.test.cjs dist/test/pack.test.cjs dist/test/net.test.cjs dist/test/dialog.test.cjs dist/test/previewFont.test.cjs dist/test/commandCheck.test.cjs dist/test/loot.test.cjs dist/test/tag.test.cjs dist/test/world.test.cjs dist/test/feature.test.cjs dist/test/structure.test.cjs dist/test/seeds.test.cjs dist/test/turns.test.cjs dist/test/real.test.cjs dist/test/item/core.test.cjs dist/test/item/i18n.test.cjs dist/test/item/vanilla.test.cjs dist/test/item/look.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js && esbuild test/advancement/model.test.ts test/advancement/pack.test.ts test/advancement/parts.test.ts test/advancement/schema.test.ts test/advancement/forms.test.ts test/advancement/extension.test.ts --bundle --alias:vscode=./test/advancement/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test/advancement --out-extension:.js=.cjs --log-level=warning && node --test dist/test/advancement/model.test.cjs dist/test/advancement/pack.test.cjs dist/test/advancement/parts.test.cjs dist/test/advancement/schema.test.cjs dist/test/advancement/forms.test.cjs dist/test/advancement/extension.test.cjs",
     "update-definitions": "node tools/update-definitions.mjs",
     "vscode:prepublish": "npm run build",
     "package": "vsce package --no-dependencies"

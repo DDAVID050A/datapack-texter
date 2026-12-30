@@ -120,6 +120,16 @@ test('conditions and other types of the enchantment have their entries, and a ne
   assert.ok(keys.length <= 40, 'shown as chips: ' + keys.length);
 });
 
+test('a sound of a resource pack is offered, and written as the game finds it', () => {
+  engine.data.workspace = { weighed_sound_event: ['a:my.sound', 'minecraft:own.sound', 'minecraft:entity.generic.eat'] };
+  const sound = { n: { k: 'ref', p: '::java::data::util::SoundEventRef' }, e: {} } as never, found = (v: unknown) => engine.validate(sound, v as never);
+  assert.deepEqual(['a:my.sound', 'own.sound', 'entity.generic.eat', 'b:other'].map((x) => engine.isPackSound(x)), [true, true, false, false]);
+  assert.deepEqual(found('a:my.sound').map((i) => [i.code, i.fixes?.[0].ops[0].value]), [['sound', { sound_id: 'a:my.sound' }]]);
+  assert.deepEqual([found({ sound_id: 'a:my.sound' }), found({ sound_id: 'minecraft:own.sound' }), found('minecraft:entity.generic.eat')], [[], [], []]);
+  assert.ok(engine.suggestIds({ id: { registry: 'weighed_sound_event' } }).includes('a:my.sound'));
+  engine.data.workspace = {};
+});
+
 test('names of the project are suggested where the game takes them, and an empty one is said', () => {
   engine.data.workspace = { '%objective': ['kills'], storage: ['dda:data'] };
   assert.deepEqual(engine.suggestIds({ objective: {} }), ['kills']);

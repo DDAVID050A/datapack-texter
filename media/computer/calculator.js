@@ -262,8 +262,8 @@
 
   // ───────────────────────── editing ─────────────────────────
   /** What can be undone: the expression, and whether the command is a float or an integer. */
-  const now = () => ({ text: serialize(), kind: S.kind });
-  const sameState = (a, b) => !!a && !!b && a.text === b.text && a.kind === b.kind;
+  const now = () => ({ text: serialize(), kind: S.kind, scale: $('#scale').value });
+  const sameState = (a, b) => !!a && !!b && a.text === b.text && a.kind === b.kind && a.scale === b.scale;
   function snapshot() {
     const t = now();
     if (!sameState(S.history[S.history.length - 1], t)) { S.history.push(t); if (S.history.length > 200) S.history.shift(); }
@@ -922,12 +922,25 @@
     editor.addEventListener('copy', (e) => copyOut(e, false));
     editor.addEventListener('cut', (e) => copyOut(e, true));
     editor.addEventListener('blur', () => { clearTimeout(commitTimer); commit(); });
+    $('#scale').addEventListener('beforeinput', (e) => {
+      if (/^history/.test(e.inputType)) { e.preventDefault(); return; }
+      clearTimeout(editor._snap);
+      if (!editor._typing) { snapshot(); editor._typing = true; }
+      editor._snap = setTimeout(() => (editor._typing = false), 800);
+    });
     $('#scale').addEventListener('input', () => changed(false));
     $('#cmdkind').addEventListener('change', (e) => { changeKind(e.target.value); editor.focus(); });
     $('#save').addEventListener('click', save);
     document.addEventListener('keydown', (e) => {
       if (dlg().open) return;
       if (X.isPressed('save', e)) { e.preventDefault(); save(); }
+      // Wherever the focus is, but for the fields that have nothing to do with the expression.
+      else if ((X.isPressed('undo', e) || X.isPressed('redo', e)) && !ed().contains(e.target) && (e.target.id === 'scale' || !/^(INPUT|TEXTAREA)$/.test(e.target.tagName))) {
+        e.preventDefault();
+        e.stopPropagation();
+        editor._typing = false;
+        if (X.isPressed('undo', e)) undo(); else redo();
+      }
       else if (X.isPressed('find', e) || X.isPressed('replace', e)) {
         e.preventDefault();
         // Not twice: the widget's own fields take these keys first.
@@ -1015,6 +1028,7 @@
     if (prev === undefined || sameState(prev, cur)) return;
     S.future.push(cur);
     showKind(prev.kind);
+    $('#scale').value = prev.scale;
     renderText(prev.text);
     setSel(prev.text.length);
     changed(true);
@@ -1025,6 +1039,7 @@
     if (next === undefined) return;
     S.history.push(now());
     showKind(next.kind);
+    $('#scale').value = next.scale;
     renderText(next.text);
     setSel(next.text.length);
     changed(true);

@@ -123,4 +123,6 @@ export type FromTextWebview =
   /** A color was chosen in the color picker, or a gradient applied. */
   | { type: 'usedColor'; color: string }
   | { type: 'outputLines'; outputLines: OutputLines }
+  /** Opens the dialog that a click event shows. */
+  | { type: 'editDialog'; id: string }
   | { type: 'showSource' };

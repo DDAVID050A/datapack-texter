@@ -44,12 +44,6 @@ export const loots = (pictures: LootPictures): FormEditorSpec<Open> => ({
   }),
   async receive(message, file) {
     if (message.type === 'read') { file.post(await pictures.read(file.uri, message.version, message.items, message.tags, message.tables)); return; }
-    if (message.type === 'openTable') {
-      const uri = await fileOf(message.id);
-      if (uri) await vscode.commands.executeCommand('datapackTexter.loots.edit', uri);
-      else void vscode.window.showInformationMessage(t('loot.notFound', message.id));
-      return;
-    }
     // The other editors edit what is in the file.
     if (!(await file.saved())) return;
     const uri = file.uri.toString(), at = [...file.path, ...message.path];

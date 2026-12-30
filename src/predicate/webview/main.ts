@@ -7,11 +7,12 @@ import { GameData, setNamespacedIds, short, writtenKey, type RawData } from '../
 import { Engine, type Issue, type Ref } from '../../item/core/engine.ts';
 import { clone, get, isObj, set, type Obj, type Path, type Val } from '../../item/core/value.ts';
 import { combo, h, refocus, rich } from '../../item/webview/dom.ts';
-import { form, keyOptions, rawInput, type FormHost } from '../../item/webview/form.ts';
+import { goesOn, undoKeys } from '../../item/webview/undo.ts';
+import { nameTag, idButton, tagButton, form, keyOptions, rawInput, type FormHost } from '../../item/webview/form.ts';
 import { compareVersions } from '../../text/versions.ts';
 import * as P from '../core.ts';
 import type { FileState, ToExtension, ToPage } from '../protocol.ts';
-import { CATEGORIES, categoryOf, OTHER } from '../types.ts';
+import { categoriesOf, categoryOf, OTHER } from '../types.ts';
 import { icon } from './icons.ts';
 
 declare function acquireVsCodeApi(): { postMessage(m: ToExtension): void; getState(): any; setState(s: any): void };
@@ -35,6 +36,8 @@ let selected: Path = [];
 let conflict = false;
 let saving = false;
 let savedDraft = '';
+/** Whether the tab that this one has a part of is unsaved. */
+let outer = false;
 let showIssues = false;
 interface Step { draft: Val | null; selected: Path }
 let undoStack: Step[] = [];
@@ -65,9 +68,13 @@ function named(prefix: string, key: string, or: string): string {
   const name = tr(prefix + key);
   return name === prefix + key ? or : name;
 }
-const typeName = (type: string) => (type === REF ? tr('predicate.reference') : named('predicate.type.', type, type));
-const fieldName = (key: string) => named('predicate.field.', short(key).replace(/^type_specific\//, ''), short(key));
+/** In WorldER, the names of kinds and of values are those of the game in every language. */
+const inWorld = () => P.dialect.name !== 'loot', title = (key: string) => short(key).split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+const typeName = (type: string) => (type === REF ? tr('predicate.reference') : inWorld() ? ({ all_of: 'AND', any_of: 'OR', not: 'NOT' } as Record<string, string>)[type] ?? title(type) : named('predicate.type.', type, type));
+const fieldName = (key: string) => (inWorld() ? title(key) : named('predicate.field.', short(key).replace(/^type_specific\//, ''), short(key)));
 function nameOf(v: Val | undefined): string {
+  const own = P.typeOf(v);
+  if (inWorld() && own) return typeName(own);
   switch (P.kindOf(v)) {
     case 'list': case 'all': return tr('predicate.and');
     case 'any': return tr('predicate.or');
@@ -80,6 +87,7 @@ function nameOf(v: Val | undefined): string {
 const iconOf = (v: Val | undefined) => (P.kindOf(v) === 'ref' ? 'ref' : P.kindOf(v) === 'list' ? 'all_of' : P.typeOf(v) ?? 'unknown');
 /** What the definitions say of a type of condition. */
 function docOf(type: string): string {
+  if (inWorld()) return named('predicate.world.', type, '');
   const d = raw.schema.disp['minecraft:loot_condition']?.[type]?.find((x) => getEngine().data.active(x));
   return d?.d ?? '';
 }
@@ -88,7 +96,7 @@ function docOf(type: string): string {
 
 function step() {
   showProblem(undefined);
-  undoStack.push({ draft: clone(draft), selected });
+  if (!goesOn()) undoStack.push({ draft: clone(draft), selected });
   if (undoStack.length > 200) undoStack.shift();
   redoStack = [];
 }
@@ -103,6 +111,8 @@ function apply(c: P.Changed) {
 }
 function report() {
   const d = dirty();
+  // Nothing cannot stand there: what was there stays until there is a condition again.
+  if (file.within) { if (draft === null) showProblem(tr('predicate.needsOne')); else send({ type: 'dirty', dirty: d, json: draft }); vscode.setState({ uri, base: file.text }); return; }
   send({ type: 'dirty', dirty: d, json: d ? draft : undefined });
   vscode.setState({ uri, pending: d ? draft : undefined, base: file?.text });
 }
@@ -130,7 +140,7 @@ function complete(): boolean {
 function save() {
   if (file.error) return;
   if (!saving && !complete()) return;
-  if (saving || !dirty()) return;
+  if (saving || !(dirty() || outer)) return;
   if (draft === null) { showProblem(tr('predicate.needsOne')); return; }
   saving = true;
   savedDraft = json(draft);
@@ -146,6 +156,7 @@ const editProvider: FormHost['editProvider'] = (path, kind) => { if (complete())
 const editComponents: FormHost['editComponents'] = (path) => { if (complete()) send({ type: 'editComponents', path }); };
 const editPart: FormHost['editPredicate'] = (path) => { if (complete()) send({ type: 'editPart', path }); };
 const host: FormHost = {
+  editTag(path, registry, id) { if (complete()) send({ type: 'editTag', path, registry, id }); },
   // What components have to be has a tab of its own, but in that tab.
   predicateRoots: ['components'],
   get editPredicate() { return file.root === 'components' ? undefined : editPart; },
@@ -156,7 +167,7 @@ const host: FormHost = {
     let next = set(root(), path, value);
     // Another type: what the old one had and the new one has not goes, what the new one needs comes. While it is
     // still being typed, only the value changes: a new form would take the focus from the field.
-    if (!typing && path.at(-1) === 'type' && typeof value === 'string') next = fitTo(next, path.slice(0, -1));
+    if (!typing && (path.at(-1) === 'type' || path.at(-1) === 'predicate_type') && typeof value === 'string') next = fitTo(next, path.slice(0, -1));
     // Left with the value typed and nothing else changed: the form already shows it.
     if (json(next) === json(draft)) return;
     step();
@@ -201,6 +212,8 @@ function groupHere(): Path {
   for (let p: Path | undefined = selected; p; p = P.parentOf(p)) if (P.isGroup(P.kindOf(get(root(), p)))) return p;
   return [];
 }
+/** Whether the version has groups there: rules of what is replaced had none before 26.3. */
+const canGroup = () => P.conditionTypes(getEngine()).includes('all_of');
 function remove(at: Path) { apply(P.remove(root(), at)); }
 
 // ---- the page --------------------------------------------------------------------------------------------
@@ -245,7 +258,7 @@ function renderTop() {
     onchange: (e: Event) => send({ type: 'version', version: (e.target as HTMLSelectElement).value }) },
   h('option', { value: 'Auto' }, `Auto (${file.choice.auto.version})`), ...versions.map((v) => h('option', { value: v }, v)));
   pick.value = file.choice.setting;
-  const d = dirty();
+  const d = dirty() || outer;
   issues = root() === undefined || file.error ? [] : getEngine().validate(P.rootRef(file.root), draft as Val).filter((i) => i.severity !== 'info');
   const errors = issues.some((i) => i.severity === 'error');
   top.replaceChildren(
@@ -281,7 +294,7 @@ function renderLeft() {
   const add = h('button', { type: 'button', class: 'add add-condition', onclick: (e: Event) => addTo(groupHere(), e.currentTarget as HTMLElement) }, icon('+'), tr('predicate.addCondition'));
   // Put in anew, the tree would lose the focus, and the keys with it.
   const focused = document.activeElement === tree;
-  left.replaceChildren(h('h2', {}, tr('predicate.conditions')), ...(root() === undefined ? [h('p', { class: 'hint' }, tr('predicate.empty'))] : [tree]), add);
+  left.replaceChildren(h('h2', {}, tr('predicate.conditions')), ...(root() === undefined ? [h('p', { class: 'hint' }, tr('predicate.empty'))] : [tree]), ...(root() === undefined || canGroup() ? [add] : []));
   renderTree();
   if (focused) tree.focus({ preventScroll: true });
 }
@@ -315,7 +328,7 @@ function renderTree() {
     const isSelected = P.samePath(path, selected);
     const mark = marks.get(id(path));
     const about = P.summary(v);
-    const canAdd = P.isGroup(kind) || (kind === 'not' && !kids);
+    const canAdd = P.hasRoom(v);
     const row = h('div', {
       class: `node ${kind}${isSelected ? ' selected' : ''}${mark ? ' has-' + mark : ''}`, id: 'node-' + n, role: 'treeitem', draggable: path.length > 0, 'data-node': id(path),
       'aria-level': String(depth + 1), 'aria-selected': String(isSelected), 'aria-expanded': kids ? String(!isFolded) : undefined,
@@ -343,8 +356,7 @@ function drag(row: HTMLElement, path: Path) {
   const clear = () => row.classList.remove('drop-before', 'drop-after', 'drop-into');
   const zone = (e: DragEvent): 'before' | 'after' | 'into' | undefined => {
     if (!dragged || P.startsWith(path, dragged)) return undefined;
-    const v = get(root(), path), kind = P.kindOf(v);
-    const into = P.isGroup(kind) || (kind === 'not' && !P.childrenOf(v).length);
+    const into = P.hasRoom(get(root(), path));
     const box = row.getBoundingClientRect(), y = (e.clientY - box.top) / box.height;
     const beside = typeof path.at(-1) === 'number';
     if (into && (!beside || (y > .3 && y < .7))) return 'into';
@@ -384,9 +396,9 @@ tree.addEventListener('keydown', (e) => {
 let picker: (() => void) | undefined;
 function byCategory(): [string, string[]][] {
   const types = P.conditionTypes(getEngine());
-  if (P.isNew(getEngine())) types.push(REF);
-  const order = CATEGORIES.map(([c, list]): [string, string[]] => [c, [...list.filter((x) => types.includes(x)), ...(c === 'logic' && types.includes(REF) ? [REF] : [])]]);
-  return [...order, [OTHER, types.filter((x) => x !== REF && categoryOf(x) === OTHER)] as [string, string[]]].filter(([, list]) => list.length);
+  if (P.isNew(getEngine()) && !inWorld()) types.push(REF);
+  const order = categoriesOf(P.dialect.name).map(([c, list]): [string, string[]] => [c, [...list.filter((x) => types.includes(x)), ...(c === 'logic' && types.includes(REF) ? [REF] : [])]]);
+  return [...order, [OTHER, types.filter((x) => x !== REF && categoryOf(x, P.dialect.name) === OTHER)] as [string, string[]]].filter(([, list]) => list.length);
 }
 const categoryName = (c: string) => named('predicate.category.', c, c);
 
@@ -501,7 +513,6 @@ function propertiesOf(v: Val): HTMLElement[] {
   const more: More[] = [];
   const rows = fieldsOf(r, v, selected, P.treeKeys(v), more, true);
   if (rows.length) out.push(h('div', { class: 'props-list' }, ...rows));
-  if (type === 'reference' && typeof v.name === 'string') out.push(openButton(v.name));
   if (more.length) out.push(...optional(more));
   return out;
 }
@@ -571,9 +582,6 @@ function optional(more: More[]): HTMLElement[] {
 }
 let moreOpen = false;
 
-function openButton(name: string) {
-  return h('button', { type: 'button', class: 'secondary textER', onclick: () => send({ type: 'openPredicate', id: name }) }, tr('predicate.open'));
-}
 function reference(p: Path, name: string): HTMLElement {
   // A tag may stand for the list of a group.
   const tags = p.at(-1) === 'terms';
@@ -582,7 +590,7 @@ function reference(p: Path, name: string): HTMLElement {
     h('div', { class: 'prop-body' }, combo(name, () => [...getEngine().data.ids('predicate'), ...(tags ? getEngine().data.ids('tag/predicate').map((x) => '#' + x) : [])].map((value) => ({ value })), {
       'data-path': id(p), placeholder: tr('component.namespaceName'), onvalue: (x: string) => { if (x) host.set(p, x, false); },
     })),
-    h('div', { class: 'field-issues' })), name.startsWith('#') ? undefined : openButton(name));
+    h('div', { class: 'field-issues' })), name.startsWith('#') ? tagButton(host, p, 'predicate') : idButton(host, p, 'predicate'));
 }
 
 /** What can be done with the condition as a whole. */
@@ -594,10 +602,10 @@ function actions(v: Val): HTMLElement {
   const kind = P.kindOf(v);
   return h('div', { class: 'actions', role: 'toolbar' },
     ...(siblings > 1 ? [act('↑', tr('predicate.moveUp'), () => apply(P.shift(draft as Val, selected, -1)), last === 0), act('↓', tr('predicate.moveDown'), () => apply(P.shift(draft as Val, selected, 1)), last === siblings - 1)] : []),
-    h('span', { class: 'hint' }, tr('predicate.wrap')), act('AND', tr('predicate.wrapAnd'), wrap('all_of')), act('OR', tr('predicate.wrapOr'), wrap('any_of')), act('NOT', tr('predicate.wrapNot'), wrap('inverted')),
+    ...(canGroup() ? [h('span', { class: 'hint' }, tr('predicate.wrap')), act('AND', tr('predicate.wrapAnd'), wrap('all_of')), act('OR', tr('predicate.wrapOr'), wrap('any_of')), act('NOT', tr('predicate.wrapNot'), wrap('inverted'))] : []),
     kind !== 'leaf' && kind !== 'ref' && P.onlyChild(v) ? act(tr('predicate.unwrap'), tr('predicate.unwrapTip'), () => apply(P.unwrap(draft as Val, selected))) : undefined,
     h('span', { class: 'grow' }),
-    act('⧉', tr('component.duplicate'), () => apply(P.duplicate(e, draft as Val, selected))),
+    canGroup() ? act('⧉', tr('component.duplicate'), () => apply(P.duplicate(e, draft as Val, selected))) : undefined,
     act('✕', tr('predicate.removeCondition'), () => remove(selected), false, 'danger'));
 }
 
@@ -653,6 +661,7 @@ function receive(data: ToPage) {
       break;
     case 'init':
       started = true;
+      P.speak(data.root);
       setTexts(data.texts.lang as never, data.texts.own, data.texts.english);
       document.documentElement.lang = data.texts.lang.split('_')[0];
       setNamespacedIds(data.namespacedIds);
@@ -695,6 +704,22 @@ function receive(data: ToPage) {
       report();
       render();
       break;
+    case 'outer':
+      outer = data.dirty;
+      file = { ...file, id: data.id };
+      renderTop();
+      break;
+    case 'within':
+      if (json(draft) === json(data.json)) break;
+      undoStack.push({ draft: clone(draft), selected });
+      redoStack = [];
+      draft = clone((data.json ?? null) as Val | null);
+      report();
+      render();
+      break;
+    case 'tagNamed':
+      nameTag(host, data.path, data.id);
+      break;
     case 'saveFailed':
       saving = false;
       renderTop();
@@ -702,15 +727,13 @@ function receive(data: ToPage) {
   }
 }
 
+undoKeys({ undo: () => { if (file) undo(); }, redo: () => { if (file) redo(); }, now: () => draft });
 document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
-  // Text being written keeps its own undo.
   const typing = (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') || e.target instanceof HTMLTextAreaElement;
-  if (mod && !typing && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-  else if (mod && !typing && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
   // The chosen condition, wherever the focus is; in a field, Delete is for its text.
-  else if (e.key === 'Delete' && !mod && !e.altKey && !e.shiftKey && !typing && !file.error && !left.hidden && root() !== undefined) { e.preventDefault(); remove(selected); }
+  if (e.key === 'Delete' && !mod && !e.altKey && !e.shiftKey && !typing && !file.error && !left.hidden && root() !== undefined) { e.preventDefault(); remove(selected); }
 });
 
 send({ type: 'ready' });

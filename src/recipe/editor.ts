@@ -5,6 +5,7 @@ import { editorColumn } from '../editorTabs.ts';
 import { htmlLang, language, t, textsFor } from '../lang.ts';
 import { editJson } from '../computer/jsonEdit.ts';
 import { complete, listCompletions, NO_DATA } from '../text/complete.ts';
+import type { ProjectIndex } from '../text/projectIndex.ts';
 import { compareVersions } from '../text/versions.ts';
 import { GameData, type RawData } from '../item/core/data.ts';
 import * as fs from 'node:fs/promises';
@@ -57,7 +58,7 @@ export class RecipeEditorProvider {
   private readonly pictures = new RecipePictures();
   private questions: Promise<void> = Promise.resolve();
 
-  constructor(private readonly ctx: vscode.ExtensionContext, private readonly maximizer: Maximizer) {
+  constructor(private readonly ctx: vscode.ExtensionContext, private readonly maximizer: Maximizer, private readonly project: ProjectIndex) {
     const watcher = vscode.workspace.createFileSystemWatcher('**/*.json');
     ctx.subscriptions.push(
       watcher,
@@ -202,6 +203,11 @@ export class RecipeEditorProvider {
       case 'editResult':
         await this.editResult(doc, m.path.map(String));
         break;
+      case 'editTag': {
+        const id = await vscode.commands.executeCommand<string | undefined>('datapackTexter.tags.editId', 'item', m.id, doc.uri);
+        if (id && id !== m.id) this.post(doc, { type: 'tagNamed', place: m.place, from: m.id, id });
+        break;
+      }
       case 'showSource': {
         const visible = vscode.window.visibleTextEditors.find((e) => e.document.uri.toString() === doc.uri.toString());
         await vscode.window.showTextDocument(doc.uri, { preview: false, viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One });
@@ -252,7 +258,7 @@ export class RecipeEditorProvider {
       })();
       return this.groups;
     }
-    if (c.field === 'id' && c.registry) return (definitionsFor(this.ctx.extensionUri, doc.uri).definitions.ids?.[c.registry] ?? []).map((id) => 'minecraft:' + id);
+    if (c.field === 'id' && c.registry) return [...(await this.project.fileIds())[c.registry] ?? [], ...(definitionsFor(this.ctx.extensionUri, doc.uri).definitions.ids?.[c.registry] ?? []).map((id) => 'minecraft:' + id)];
     if (c.field === 'potions') {
       this.registries ??= JSON.parse(await fs.readFile(vscode.Uri.joinPath(this.ctx.extensionUri, 'data', 'item', 'registries.json').fsPath, 'utf8'));
       const regs = this.registries!;
@@ -260,7 +266,7 @@ export class RecipeEditorProvider {
       const known = regs.versions.filter((v) => compareVersions(v.id, doc.file.version) <= 0);
       const version = (known[known.length - 1] ?? regs.versions[0]).id;
       const data = new GameData({ registries: regs } as RawData, version);
-      return [...data.ids('potion'), ...data.ids('tag/potion').map((t) => '#' + t)];
+      return [...data.ids('potion'), ...[...(await this.project.fileIds())['tag/potion'] ?? [], ...data.ids('tag/potion')].map((t) => '#' + t)];
     }
     return [];
   }

@@ -95,6 +95,18 @@ test('the open command opens the editor of the sample pack', async () => {
     const other = path.join(fake.pack.root, 'data', 'other', 'advancement', 'quests', 'first.json');
     assert.ok(fs.existsSync(other));
     assert.ok(JSON.parse(fs.readFileSync(other, 'utf8')).criteria);
+    // It is asked where; given up, nothing is made, and with another ID the page hears of it.
+    assert.deepEqual(fake.input.asked, ['data/minecraft/advancement/story/root.json', 'data/other/advancement/quests/first.json']);
+    fake.input.answer = null;
+    await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:quests/second' });
+    await new Promise(r => setTimeout(r, 50));
+    assert.deepEqual(fs.readdirSync(path.dirname(other)), ['first.json']);
+    fake.input.answer = 'data/other/advancement/quests/third.json';
+    await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:quests/second' });
+    for (let i = 0; i < 100 && fake.panels.at(-1)!.title !== 'other:quests/third - 발전과제'; i++) await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(fs.readdirSync(path.dirname(other)), ['first.json', 'third.json']);
+    assert.ok(fake.panels[1].webview.posted.some(m => m.type === 'madeAs' && m.from === 'other:quests/second' && m.id === 'other:quests/third'));
+    fake.input.answer = undefined;
     // An ID that would lead out of the pack makes nothing, there or anywhere.
     const outside = path.join(fake.pack.root, '..', 'escaped.json');
     await fake.panels[1].webview.receive!({ type: 'openAdvancement', id: 'other:../../../../escaped' });
@@ -142,7 +154,7 @@ test('the open command opens the editor of the sample pack', async () => {
   // "발전과제 수정" above advancement files only.
   const provider = fake.lenses[0];
   const shown = provider.provideCodeLenses({ uri: fake.Uri.file(file) });
-  assert.deepEqual(shown.map((l: any) => [l.command.title, l.command.command]), [['발전과제 수정', 'datapackTexter.advancements.edit'], ['Tree로 보기', 'datapackTexter.advancements.tree']]);
+  assert.deepEqual(shown.map((l: any) => [l.command.title, l.command.command]), [['발전과제 수정 (AdvancementER)', 'datapackTexter.advancements.edit'], ['Tree로 보기', 'datapackTexter.advancements.tree']]);
   assert.deepEqual(provider.provideCodeLenses({ uri: fake.Uri.file(path.join(fake.pack.root, 'pack.mcmeta')) }), []);
   // While AdvancementER is installed it shows its own lens there: one is enough.
   fake.installed.add('ddavid050a.advancementer');

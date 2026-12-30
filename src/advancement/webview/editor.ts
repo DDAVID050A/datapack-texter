@@ -1,4 +1,5 @@
 /** The editor of a node of the advancement, opened as a dialog by double-clicking the node. */
+import { FILE, isId, LINKS } from '../../erLinks.ts';
 import { L } from '../core/texts.ts';
 import {
   ID_PATTERN, criteriaNames, defaultBackground, displayOf, frameOf, fullId, iconOf, isObject, parentOf,
@@ -207,7 +208,8 @@ function withTextER(field: HTMLElement, key: 'title' | 'description') {
 }
 
 /** A list of IDs, one input each. */
-function idList(values: string[], registry: string, onChange: (v: string[]) => void) {
+/** `at`: where the list is in the advancement, for the way to the editor of each. */
+function idList(values: string[], registry: string, onChange: (v: string[]) => void, at: string[]) {
   const list = datalist(registry, store.registries[registry] ?? []);
   const box = h('div', { class: 'idlist' });
   const current = [...values];
@@ -215,6 +217,7 @@ function idList(values: string[], registry: string, onChange: (v: string[]) => v
     box.replaceChildren(
       ...current.map((v, i) => h('div', { class: 'idrow' },
         input(v, s => { current[i] = s; onChange(current.filter(Boolean)); }, { list, mono: true }),
+        LINKS[registry] && isId(v) ? h('button', { type: 'button', class: 'secondary textER', title: t('advancement.editInTip'), onclick: () => document.dispatchEvent(new CustomEvent('edittag', { detail: { path: [...at, i], registry: FILE + registry, tag: v.includes(':') ? v : 'minecraft:' + v } })) }, t('advancement.editIn', LINKS[registry].name)) : null,
         h('button', { class: 'icon-button', title: t('advancement.delete'), onclick: () => { current.splice(i, 1); onChange(current.filter(Boolean)); draw(); } }, '×'))),
       h('button', { class: 'add', onclick: () => { current.push(''); draw(); (box.querySelector('.idrow:last-of-type input') as HTMLInputElement | null)?.focus(); } }, '+'),
     );
@@ -410,6 +413,7 @@ function criterionForm(json: JsonObject, name: string): Node[] {
       setAt(cc, path, value);
       if (isObject(cc.conditions) && !Object.keys(cc.conditions).length) delete cc.conditions;
     }, structural ? 'other' : 'inspector', structural ? '' : 'cond|' + name + '|' + path.join('/')),
+    editTag: (path, registry, tag) => document.dispatchEvent(new CustomEvent('edittag', { detail: { path: ['criteria', name, ...path], registry, tag } })),
     editPredicate: (path, root) => { close(true); document.dispatchEvent(new CustomEvent('editpredicate', { detail: { path: ['criteria', name, ...path], root } })); },
   };
   const raw = rawMode.has(name);
@@ -484,8 +488,8 @@ function rewardsForm(json: JsonObject): Node[] {
   const list = (v: Json | undefined) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : typeof v === 'string' ? [v] : []);
   return [heading(t('advancement.rewards')), section('rewards', t('advancement.rewards'),
     row(t('advancement.experience'), input(typeof rewards.experience === 'number' ? String(rewards.experience) : '', v => { const n = Number(v); set('experience', v.trim() === '' || !Number.isInteger(n) ? undefined : n); }, { type: 'number' })),
-    row(t('advancement.recipes'), idList(list(rewards.recipes), 'recipe', v => set('recipes', v))),
-    row(t('advancement.loot'), idList(list(rewards.loot), 'loot_table', v => set('loot', v))),
+    row(t('advancement.recipes'), idList(list(rewards.recipes), 'recipe', v => set('recipes', v), ['rewards', 'recipes'])),
+    row(t('advancement.loot'), idList(list(rewards.loot), 'loot_table', v => set('loot', v), ['rewards', 'loot'])),
     row(t('advancement.function'), input(typeof rewards.function === 'string' ? rewards.function : '', v => set('function', v.trim() || undefined), { list: datalist('function', store.registries.function ?? []), mono: true, placeholder: 'namespace:reward' })),
     h('div', { class: 'note' }, tr(L('advancement.orderExperienceLootRecipes'))),
   )];

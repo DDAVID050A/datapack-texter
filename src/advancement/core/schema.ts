@@ -19,7 +19,7 @@ export type S =
   }
   /** One of fixed values (strings or numbers). */
   | { k: 'enum'; values: { value: string | number; doc?: string }[] }
-  | { k: 'string'; registry?: string; options?: string[]; placeholder?: string }
+  | { k: 'string'; registry?: string; tags?: 'marked' | 'bare'; options?: string[]; placeholder?: string }
   | { k: 'int'; min?: number }
   | { k: 'float' }
   | { k: 'bool' }

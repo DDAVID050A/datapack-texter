@@ -28,6 +28,8 @@ export type ToPage =
   | ({ type: 'update'; conflict: boolean } & FileState)
   | ({ type: 'saved' } & FileState)
   | { type: 'saveFailed' }
+  /** The tag in a place has another ID now. */
+  | { type: 'tagNamed'; place: number; from: string; id: string }
   | { type: 'shortcuts'; shortcuts: ShortcutSettings }
   | ({ type: 'pictures' } & Pictures)
   /** Answers a question of the completion of TextER. */
@@ -49,5 +51,7 @@ export type ToExtension =
   | { type: 'version'; version: string }
   /** Opens the item component editor on the result, at this path of the JSON; saved first if need be. */
   | { type: 'editResult'; path: string[] }
+  /** Opens an item tag in the tag editor; one that has no file gets one. */
+  | { type: 'editTag'; place: number; id: string }
   | { type: 'copy'; text: string }
   | { type: 'outputLines'; lines?: number };

@@ -7,7 +7,7 @@ import * as path from 'node:path';
 import * as jsonc from 'jsonc-parser';
 import type { FormEditorSpec } from '../forms/editor.ts';
 import { t } from '../lang.ts';
-import type { EditComponents, EditPart, EditProvider, OpenPredicate } from './protocol.ts';
+import type { EditComponents, EditPart, EditProvider } from './protocol.ts';
 
 export const VIEW_TYPE = 'datapackTexter.predicates';
 /** Predicate files: JSON in a predicate folder of a namespace, which was predicates before 1.21. */
@@ -28,7 +28,7 @@ async function fileOf(id: string): Promise<vscode.Uri | undefined> {
   return found[0];
 }
 
-export const predicates: FormEditorSpec<OpenPredicate | EditProvider | EditComponents | EditPart> = {
+export const predicates: FormEditorSpec<EditProvider | EditComponents | EditPart> = {
   viewType: VIEW_TYPE,
   section: 'datapackTexter.predicates',
   icon: 'predicates',

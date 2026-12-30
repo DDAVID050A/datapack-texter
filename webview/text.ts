@@ -366,6 +366,8 @@ document.addEventListener('keydown', e => {
   if (!e.defaultPrevented) onKey(e);
   if (e.defaultPrevented) e.stopPropagation();
 });
+/** Whether an element has a text of its own that is being written. */
+const writes = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || el.matches('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color])'));
 /** Wherever the focus is. */
 function onKey(e: KeyboardEvent) {
   if (isPressed('save', e)) {
@@ -375,6 +377,7 @@ function onKey(e: KeyboardEvent) {
   } else if (isDialogOpen()) return;
   else if (isPressed('find', e)) tools.find.open(false);
   else if (isPressed('replace', e)) tools.find.open(true);
+  else if (!writes(e.target) && tools.undo(e)) view.focus();
   else return;
   e.preventDefault();
 }

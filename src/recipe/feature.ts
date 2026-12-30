@@ -4,6 +4,7 @@
  */
 import * as vscode from 'vscode';
 import { onDidChangeLanguage, t, textsFor } from '../lang.ts';
+import type { ProjectIndex } from '../text/projectIndex.ts';
 import type { Maximizer } from '../text/maximize.ts';
 import { RecipeEditorProvider, recipeSetting, VIEW_TYPE, type OpenMode } from './editor.ts';
 import { RECIPE_PATH } from './recipe.ts';
@@ -11,9 +12,9 @@ import { setTexts } from './texts.ts';
 
 const useLanguage = () => { const x = textsFor('recipe.'); setTexts(x.lang, x.own, x.english); };
 
-export function registerRecipes(ctx: vscode.ExtensionContext, shared: { maximizer: Maximizer }) {
+export function registerRecipes(ctx: vscode.ExtensionContext, shared: { maximizer: Maximizer; project: ProjectIndex }) {
   useLanguage();
-  const recipes = new RecipeEditorProvider(ctx, shared.maximizer);
+  const recipes = new RecipeEditorProvider(ctx, shared.maximizer, shared.project);
 
   // A tab that was open when VS Code was closed comes back, with its unsaved changes.
   ctx.subscriptions.push(vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, {

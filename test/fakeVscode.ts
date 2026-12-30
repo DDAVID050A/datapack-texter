@@ -48,3 +48,4 @@ export const workspace = {
   findFiles: async () => files.all,
   fs: { readFile: (uri: Uri) => files.read(uri) },
 };
+export class RelativePattern { constructor(readonly base: unknown, readonly pattern: string) {} }

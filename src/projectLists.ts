@@ -22,6 +22,10 @@ const FOLDERS: Record<string, string> = {
   functions: 'function', predicates: 'predicate', loot_tables: 'loot_table', item_modifiers: 'item_modifier', advancements: 'advancement',
   recipes: 'recipe', structures: 'structure',
 };
+/** Those of tags alone. */
+const TAG_FOLDERS: Record<string, string> = { blocks: 'block', items: 'item', entity_types: 'entity_type', fluids: 'fluid', game_events: 'game_event' };
+/** Other names that the definitions have for the same. */
+const SAME: Record<string, string> = { 'worldgen/biome': 'biome', 'tag/worldgen/biome': 'tag/biome' };
 
 const sorted = (xs: Iterable<string>) => [...new Set(xs)].filter(Boolean).sort();
 
@@ -39,6 +43,7 @@ export async function projectNames(project: ProjectIndex): Promise<Record<string
     '%entity': [...SELECTORS, ...sorted(f.holders)],
     storage: sorted(f.storages),
     function: sorted(f.functions),
+    weighed_sound_event: sorted(f.sounds),
   };
 }
 
@@ -65,9 +70,10 @@ export async function packFileIds(): Promise<Record<string, string[]>> {
         folder = 'worldgen/' + rest.slice(0, i);
         rest = rest.slice(i + 1);
       }
-      (ids[prefix + (FOLDERS[folder] ?? folder)] ??= new Set()).add(`${ns}:${rest}`);
+      (ids[prefix + (FOLDERS[folder] ?? (prefix ? TAG_FOLDERS[folder] : undefined) ?? folder)] ??= new Set()).add(`${ns}:${rest}`);
     }
   } catch { /* no workspace */ }
+  for (const [k, other] of Object.entries(SAME)) if (ids[k]) ids[other] ??= ids[k];
   return Object.fromEntries(Object.entries(ids).map(([k, v]) => [k, sorted(v)]));
 }
 

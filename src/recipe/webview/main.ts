@@ -18,6 +18,7 @@ import { AUTO, VERSIONS } from '../../text/versions.ts';
 import { vscode as host } from '../../../webview/host.ts';
 import { receiveCompletions, suggest } from '../../../webview/suggest.ts';
 import { resizer } from '../../../webview/resizer.ts';
+import { goesOn, undoKeys } from '../../item/webview/undo.ts';
 
 type Json = any;
 const vscode = host as unknown as { postMessage(m: ToExtension): void; setState(s: unknown): void };
@@ -88,6 +89,8 @@ function build() {
     version: el('select', { class: 'version', 'aria-label': tr('recipe.minecraftVersion') }),
     components: el('button', { class: 'tool', type: 'button', title: tr('recipe.editComponentsTip'), hidden: '' }, tr('recipe.editComponents')),
     dialogComponents: el('button', { class: 'secondary', type: 'button', title: tr('recipe.editComponentsTip') }, tr('recipe.editComponents')),
+    tag: el('button', { class: 'tool', type: 'button', hidden: '', title: tr('recipe.editTagTip') }, tr('recipe.editTag')),
+    dialogTag: el('button', { class: 'secondary', type: 'button', title: tr('recipe.editTagTip') }, tr('recipe.editTag')),
     save: el('button', { class: 'tool save', type: 'button', disabled: '' }, tr('recipe.save')),
     undo: el('button', { class: 'tool', type: 'button', disabled: '' }, tr('recipe.undo')),
     redo: el('button', { class: 'tool', type: 'button', disabled: '' }, tr('recipe.redo')),
@@ -120,7 +123,7 @@ function build() {
   ui.window.append(ui.back, ui.windowTitle);
   ui.quantity.append(tr('recipe.count'), ui.count);
   ui.form.append(ui.slotTitle, ui.help, el('label', {}, tr('recipe.itemId'), ui.item), ui.quantity, ui.problem,
-    el('div', { class: 'buttons' }, ui.clear, ui.dialogComponents, ui.cancel, ui.apply));
+    el('div', { class: 'buttons' }, ui.clear, ui.dialogComponents, ui.dialogTag, ui.cancel, ui.apply));
   ui.dialog.append(ui.form);
   ui.bench.append(ui.window);
   ui.pagebox.append(ui.bench, ui.fields);
@@ -136,7 +139,7 @@ function build() {
     // The Minecraft version, chosen as in the text component editor.
     el('header', {}, ui.title, ui.dot, ui.detail, ui.type, ui.format, el('label', { class: 'versionpick' }, el('span', {}, 'Minecraft'), ui.version)),
     el('div', { class: 'toolbar', role: 'toolbar', 'aria-label': tr('recipe.title') },
-      el('div', { class: 'group' }, ui.save), el('div', { class: 'group' }, ui.undo, ui.redo), el('div', { class: 'group' }, ui.components), el('div', { class: 'group' }, ui.hint), ui.status),
+      el('div', { class: 'group' }, ui.save), el('div', { class: 'group' }, ui.undo, ui.redo), el('div', { class: 'group' }, ui.components, ui.tag), el('div', { class: 'group' }, ui.hint), ui.status),
     ui.banner, ui.formatAsk, ui.note,
     ui.pagebox,
     sizer.dom,
@@ -320,7 +323,7 @@ function renderFormatAsk(r: Recipe | undefined) {
 
 function change(next: unknown, nextLayout?: number[]) {
   saveProblem = undefined;
-  undoStack.push(snapshot());
+  if (!goesOn()) undoStack.push(snapshot());
   if (undoStack.length > 200) undoStack.shift();
   redoStack = [];
   draft = next;
@@ -417,6 +420,7 @@ function render() {
   const res = resultPath(shown);
   ui.components.hidden = !res;
   ui.components.disabled = !res || !shown.places.get(res.place)?.value;
+  showTag();
 }
 
 // ---- the version, and the components of the result ---------------------------------------------------
@@ -442,6 +446,11 @@ function resultPath(v: View): { path: string[]; place: number } | undefined {
   return r && componentsAllowed(r.kind, file.version) ? { path: r.path, place: r.place } : undefined;
 }
 /** Opens the item component editor on the result; a result written as an ID alone becomes an item stack first. */
+/** The tag that is written somewhere, when it is one alone. */
+const tagIn = (value: string | undefined) => { const m = /^#([a-z0-9_.-]+:)?([a-z0-9_./-]+)$/.exec(value?.trim() ?? ''); return m ? (m[1] ?? 'minecraft:') + m[2] : undefined; };
+/** The slot that is chosen may have a tag, which TagER edits. */
+function showTag() { ui.tag.hidden = picked === undefined || !tagIn(placeOf(picked)?.value); }
+function editTag(place: number | undefined) { const id = place === undefined ? undefined : tagIn(placeOf(place)?.value); if (id) send({ type: 'editTag', place: place!, id }); }
 function editComponents() {
   const v = view();
   if (typeof v !== 'object') return;
@@ -814,6 +823,7 @@ function openSlot(place: number) {
   ui.clear.hidden = p.result;
   ui.dialogComponents.hidden = !p.result || !resultPath(v as View);
   ui.item.value = p.value;
+  ui.dialogTag.hidden = p.result || !tagIn(p.value);
   ui.count.value = String(p.count);
   ui.help.textContent = p.result ? tr('recipe.helpResult') : typeof v === 'object' && v.grid?.bedrock ? tr('recipe.helpIngredient') : tr('recipe.helpAlternatives');
   ui.problem.textContent = '';
@@ -856,6 +866,7 @@ function pick(place: number | undefined) {
   picked = place;
   for (const [p, b] of slotButtons) b.classList.toggle('picked', p === place);
   if (place !== undefined) slotButtons.get(place)?.focus();
+  showTag();
 }
 const placeOf = (place: number) => { const v = view(); return typeof v === 'object' ? v.places.get(place) : undefined; };
 /** A change made with a key: what went wrong is shown above the window. */
@@ -952,10 +963,14 @@ function wire() {
   ui.components.addEventListener('click', editComponents);
   // What is written in the dialog goes in first.
   ui.dialogComponents.addEventListener('click', () => { apply(ui.item.value); if (!ui.dialog.open) editComponents(); });
+  ui.tag.addEventListener('click', () => editTag(picked));
+  ui.dialogTag.addEventListener('click', () => { apply(ui.item.value); if (!ui.dialog.open) editTag(selected); });
+  ui.item.addEventListener('input', () => { ui.dialogTag.hidden = !!placeOf(selected)?.result || !tagIn(ui.item.value); });
   ui.detail.addEventListener('click', () => send({ type: 'showSource' }));
   ui.copy.addEventListener('click', () => send({ type: 'copy', text: ui.output.textContent ?? '' }));
 }
 
+undoKeys({ undo, redo, now: () => draft, pressed: (e) => (!shortcuts ? undefined : pressed(shortcuts.undo, e, mac) ? 'undo' : pressed(shortcuts.redo, e, mac) ? 'redo' : undefined) });
 window.addEventListener('keydown', (e) => {
   if (!shortcuts) return;
   if (pressed(shortcuts.save, e, mac)) {
@@ -965,10 +980,6 @@ window.addEventListener('keydown', (e) => {
     save();
     return;
   }
-  // In the dialog and the fields, undo and redo are those of the field.
-  if (ui.dialog.open || (e.target instanceof HTMLElement && e.target.closest('.fields'))) return;
-  if (pressed(shortcuts.undo, e, mac)) { e.preventDefault(); undo(); }
-  else if (pressed(shortcuts.redo, e, mac)) { e.preventDefault(); redo(); }
 });
 
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -996,6 +1007,11 @@ window.addEventListener('message', ({ data }: MessageEvent<ToPage>) => {
       redoStack = [];
       report();
       render();
+      break;
+    }
+    case 'tagNamed': {
+      const p = placeOf(data.place);
+      if (p && tagIn(p.value) === data.from) setAt(data.place, '#' + data.id, p.count);
       break;
     }
     case 'outputLines':

@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
 import * as jsonc from 'jsonc-parser';
 import { editorColumn } from '../editorTabs.ts';
 import { lockActiveGroup } from '../groupLock.ts';
-import { joinNames, packFileIds, projectNames } from '../projectLists.ts';
+import { joinNames, projectNames } from '../projectLists.ts';
 import type { ProjectIndex } from '../text/projectIndex.ts';
 import { htmlLang, language, t, textsFor } from '../lang.ts';
 import { commandSources, type CommandSource } from '../computer/commandSource.ts';
@@ -32,6 +32,8 @@ export interface FormEditorSpec<M = any> {
   /** Its section of the settings. */
   section: string;
   icon: EditorKind;
+  /** The definitions of its files: data/<schema>/schema.json, by default those of the enchantment editor. */
+  schema?: 'world';
   /** dist/<page>.js and .css. */
   page: string;
   /** The files it edits, as a glob. */
@@ -44,18 +46,23 @@ export interface FormEditorSpec<M = any> {
   refuses?(json: unknown): string | undefined;
   /** The keys of lang/ its page asks for, beside those of the forms. */
   prefixes: string[];
-  texts(): { tabTitle: string; removed: string; removedSave: string; notJson: string; saveFailed: string; askSave(id: string): string; /** Of a part of a file. */ partLost?: string; partLostUnsaved?: string };
+  /** `file`: which one it is about, for an editor of more than one sort of files. */
+  texts(file?: string): { tabTitle: string; removed: string; removedSave: string; notJson: string; saveFailed: string; askSave(id: string): string; /** Of a part of a file. */ partLost?: string; partLostUnsaved?: string };
   /** `saved` saves what is unsaved, and says whether the file is as the page has it. `post` answers the page. `path`: where in the file it is, or in the command of the line. */
+  /** The page of a file is closed. */
+  closed?(uri: vscode.Uri): void;
   receive?(message: M, file: { uri: vscode.Uri; path: (string | number)[]; line?: number; item?: number; saved(): Promise<boolean>; post(answer: unknown): void }): Promise<void>;
 }
 
-let raw: RawData | undefined;
-/** The definitions of enchantments and predicates, with the registries and items of the item component editor. */
-function formData(extensionPath: string): RawData {
+const loaded = new Map<string, RawData>();
+/** The definitions of enchantments and predicates, or of world generation, with the registries and items of the item component editor. */
+function formData(extensionPath: string, schema: 'enchantment' | 'world' = 'enchantment'): RawData {
+  let raw = loaded.get(schema);
   if (!raw) {
     const load = (folder: string, n: string) => JSON.parse(fs.readFileSync(path.join(extensionPath, 'data', folder, `${n}.json`), 'utf8'));
-    raw = { schema: load('enchantment', 'schema'), registries: load('item', 'registries'), items: load('item', 'items'), blocks: load('item', 'blocks') };
-    addFormRegistries(raw, load('enchantment', 'registries').reg);
+    raw = { schema: load(schema, 'schema'), registries: load('item', 'registries'), items: load('item', 'items'), blocks: load('item', 'blocks') };
+    addFormRegistries(raw, { ...(schema === 'world' ? load('tag', 'registries').reg : {}), ...load('enchantment', 'registries').reg });
+    loaded.set(schema, raw);
   }
   return raw;
 }
@@ -77,6 +84,8 @@ const keyOf = (p: ConditionPlace) => draftKey(p.file, p.line) + (p.item === unde
 
 class FormDocument {
   panel!: vscode.WebviewPanel;
+  /** The editor it is in. */
+  owner!: FormEditor<any>;
   file!: FileState;
   dirty = false;
   pending: unknown;
@@ -91,17 +100,26 @@ class FormDocument {
   refreshIcon?: () => void;
   /** Of a condition in another file: what was there when it was read last, to find it again after the file changed. */
   known: unknown;
+  /** The tab this one has a part of, which keeps and saves its changes, and what it is called there. */
+  from?: { doc: FormDocument; id: string };
+  name?: string;
   /** The command the condition is in. */
   source?: CommandSource;
   /** `uri`: the file itself, or that of the file a condition is in. */
   constructor(readonly uri: vscode.Uri, private readonly spec: FormEditorSpec, readonly place?: ConditionPlace) {}
   get id() {
+    if (this.name) return this.name;
     if (!this.place) return this.spec.id(this.uri.path);
     return `${this.uri.path.split('/').pop() ?? ''}${this.place.line === undefined ? '' : ':' + (this.place.line + 1)} ${partName(this.place.path)}`.trim();
   }
   get address() { return (this.place ? conditionUri(this.place) : this.uri).toString(); }
-  get title() { return this.id + ' - ' + this.spec.texts().tabTitle; }
+  get title() { return this.id + ' - ' + this.spec.texts(this.uri.path).tabTitle; }
 }
+
+/** Those of all editors: one can have a tab with a part of what a tab of another has. */
+const everyDoc = new Set<FormDocument>(), everyEditor = new Map<string, FormEditor<any>>();
+/** The tab that keeps the changes of one. */
+const rootOf = (doc: FormDocument): FormDocument => (doc.from ? rootOf(doc.from.doc) : doc);
 
 export class FormEditor<M = never> {
   private readonly docs = new Map<string, FormDocument>();
@@ -110,9 +128,10 @@ export class FormEditor<M = never> {
   private opened = 0;
 
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly maximizer: Maximizer, private readonly project: ProjectIndex, private readonly spec: FormEditorSpec<M>) {
+    everyEditor.set(spec.section, this);
     const watcher = vscode.workspace.createFileSystemWatcher(spec.files);
     ctx.subscriptions.push(
-      drafts.onDidChange((key) => { for (const d of this.docs.values()) if (d.place && keyOf(d.place) === key) void this.refresh(d); }),
+      drafts.onDidChange((key) => { for (const d of this.docs.values()) if (d.place && keyOf(d.place) === key) void this.refresh(d); else this.sendParts(d, key); }),
       watcher,
       // New names in the functions, new files: the forms suggest them.
       project.onDidChange(() => { this.names = undefined; for (const d of this.docs.values()) if (!d.closed) void this.sendNames(d); }),
@@ -123,11 +142,11 @@ export class FormEditor<M = never> {
     );
   }
 
-  async open(uri: vscode.Uri, opts: { restored?: vscode.WebviewPanel; pending?: unknown; base?: string } = {}) {
+  async open(uri: vscode.Uri, opts: { restored?: vscode.WebviewPanel; pending?: unknown; base?: string; from?: { doc: FormDocument; id: string; name: string; json: unknown } } = {}) {
     const place = conditionPlace(uri);
     // A condition is found by where it is now, which may be another place than its address says.
     const key = place ? `${uri.toString()}#${++this.opened}` : uri.toString();
-    const existing = place ? (opts.restored ? undefined : this.showing(place)) : this.docs.get(key);
+    const existing = place ? (opts.restored || opts.from ? undefined : this.showing(place)) : this.docs.get(key);
     if (existing && !existing.closed) {
       opts.restored?.dispose();
       existing.panel.reveal(undefined, false);
@@ -138,9 +157,11 @@ export class FormEditor<M = never> {
     const newWindow = !opts.restored && shared === undefined && inWindow;
 
     const doc = new FormDocument(place?.file ?? uri, this.spec, place);
+    doc.owner = this;
     if (place?.line !== undefined) doc.source = place.root === 'dialog' ? commandSources.dialog?.(place.file, place.line, place.lineText) : place.item === undefined ? commandSources.make?.(place.file, place.line, place.lineText) : commandSources.item?.(place.file, place.line, place.item, place.lineText);
     // Kept from before a restart: found by what it was then.
     if (place && opts.base) try { doc.known = JSON.parse(opts.base); } catch { /* found by its place */ }
+    if (opts.from) { const { json, name, ...from } = opts.from; Object.assign(doc, { from, name, known: json }); }
     await this.load(doc);
     if (opts.pending !== undefined) {
       doc.pending = opts.pending;
@@ -160,17 +181,21 @@ export class FormEditor<M = never> {
     watcher?.onDidCreate((u) => void this.fileChanged(u));
     watcher?.onDidDelete((u) => void this.fileChanged(u));
     this.docs.set(key, doc);
+    everyDoc.add(doc);
     this.setTitle(doc);
     doc.refreshIcon = attachTabIcon(panel, this.spec.icon, () => doc.uri);
     panel.webview.html = this.html(panel.webview);
     panel.webview.onDidReceiveMessage((m: ToExtension | M) => void this.receive(doc, m).catch((e) => vscode.window.showErrorMessage(String(e instanceof Error ? e.message : e))));
     panel.onDidDispose(() => {
       doc.closed = true;
+      this.spec.closed?.(doc.uri);
+      everyDoc.delete(doc);
       if (this.docs.get(key) === doc) this.docs.delete(key);
       watcher?.dispose();
       drafts.set(doc, {});
       // As the other editors do: asked after the tab is gone, one question at a time.
-      this.questions = this.questions.then(() => (doc.dirty ? this.askToSave(doc) : undefined)).catch(console.error).then(() => doc.source?.dispose());
+      if (doc.from) { this.leave(doc, doc.from); return; }
+      this.questions = this.questions.then(() => (doc.dirty ? this.askToSave(doc) : undefined)).catch(console.error).then(() => { doc.source?.dispose(); return this.loosen(doc); });
     });
     if (shared !== undefined) {
       panel.reveal(shared, false);
@@ -183,7 +208,40 @@ export class FormEditor<M = never> {
     }
   }
 
+  // ---- tabs with a part of what another tab has --------------------------------------------------------------
+
+  private partsOf(doc: FormDocument) { return [...everyDoc].filter((d) => d.from?.doc === doc && !d.closed); }
+  /** Does something for all tabs with parts of one, and with parts of those. */
+  private each(doc: FormDocument, f: (d: FormDocument) => void) { for (const d of this.partsOf(doc)) { f(d); this.each(d, f); } }
+  /** The parts are as saved or unsaved as the file. */
+  private tellOuter(doc: FormDocument) { this.each(doc, (d) => { this.post(d, { type: 'outer', dirty: doc.dirty, id: d.id }); this.setTitle(d); }); }
+  /** Closed: what is in tabs of parts of it is in the tab it was in itself now. */
+  private leave(doc: FormDocument, from: { doc: FormDocument; id: string }) {
+    for (const d of this.partsOf(doc)) {
+      d.from = { doc: from.doc, id: d.from!.id };
+      this.post(from.doc, { type: 'partAdopted', id: d.from.id, from: from.id, path: d.place!.path.slice(doc.place!.path.length), name: d.name ?? '' });
+    }
+    this.post(from.doc, { type: 'partClosed', id: from.id });
+  }
+  /** The tab with the whole was closed, or begins anew: its parts are edited in the file by themselves from then on. */
+  private async loosen(doc: FormDocument) {
+    for (const d of this.partsOf(doc)) {
+      d.from = undefined;
+      await d.owner.load(d);
+      d.base = d.file.text;
+      this.post(d, { type: 'update', conflict: false, ...d.file });
+      void d.owner.publish(d);
+      this.setTitle(d);
+      this.tellOuter(d);
+    }
+  }
+
   private async load(doc: FormDocument) {
+    if (doc.from) {
+      const choice = versionFor(doc.uri);
+      doc.file = { uri: doc.address, text: JSON.stringify(doc.known), file: `${vscode.workspace.asRelativePath(doc.uri)} ${partName(doc.place!.path)}`, id: doc.id, version: choice.version, choice: { setting: choice.setting, auto: choice.auto }, root: doc.place!.root, empty: false, saved: doc.known, within: true };
+      return;
+    }
     if (doc.place) return this.loadCondition(doc, doc.place);
     const text = await readText(doc.uri);
     const choice = versionFor(doc.uri);
@@ -230,7 +288,7 @@ export class FormEditor<M = never> {
   }
 
   private setTitle(doc: FormDocument) {
-    if (!doc.closed) doc.panel.title = (doc.dirty ? '● ' : '') + doc.title;
+    if (!doc.closed) doc.panel.title = (rootOf(doc).dirty ? '● ' : '') + doc.title;
   }
 
   private post(doc: FormDocument, m: ToPage) {
@@ -241,20 +299,67 @@ export class FormEditor<M = never> {
     const m = message as ToExtension;
     switch (m.type) {
       case 'ready':
-        this.post(doc, { type: 'init', texts: pageTexts(this.spec.prefixes), raw: formData(this.ctx.extensionPath), namespacedIds: namespacedIds(), pending: doc.dirty ? doc.pending : undefined, conflict: doc.conflict, ...doc.file });
+        // Its page is new, and knows nothing of the tabs with its parts.
+        await this.loosen(doc);
+        this.post(doc, { type: 'init', texts: pageTexts(this.spec.prefixes), raw: formData(this.ctx.extensionPath, this.spec.schema), namespacedIds: namespacedIds(), pending: doc.dirty ? doc.pending : undefined, conflict: doc.conflict, ...doc.file });
         void this.sendNames(doc);
+        if (doc.from) this.post(doc, { type: 'outer', dirty: rootOf(doc).dirty, id: doc.id });
+        if (drafts.parts(draftKey(doc.uri)).length) this.sendParts(doc, draftKey(doc.uri));
+        break;
+      case 'openPart':
+        await ((m.editor && everyEditor.get(`datapackTexter.${m.editor}`)) ?? this).open(conditionUri({ file: doc.uri, path: [...(doc.place?.path ?? []), ...m.path], root: m.root ?? (m.editor === 'noises' ? 'noise' : doc.place?.root ?? 'density') }), { from: { doc, id: m.id, name: m.name, json: m.json } });
+        break;
+      case 'showPart': case 'partIs': case 'partGone': {
+        const part = this.partsOf(doc).find((d) => d.from!.id === m.id);
+        if (!part) { this.post(doc, { type: 'partClosed', id: m.id }); break; }
+        if (m.type === 'showPart') part.panel.reveal(undefined, false);
+        else if (m.type === 'partGone') { const all: FormDocument[] = []; this.each(part, (d) => all.push(d)); for (const d of [...all.reverse(), part]) d.panel.dispose(); } else {
+          const was = part.place!.path.length;
+          part.place!.path = [...(doc.place?.path ?? []), ...m.path];
+          this.each(part, (d) => { d.place!.path = [...part.place!.path, ...d.place!.path.slice(was)]; });
+          part.name = m.name;
+          this.setTitle(part);
+          this.post(part, { type: 'outer', dirty: rootOf(part).dirty, id: part.id });
+          if (m.same) break;
+          part.known = m.json;
+          this.post(part, { type: 'within', json: m.json });
+        }
+        break;
+      }
+      case 'uses': {
+        const uses: Record<string, number> = Object.fromEntries(m.ids.map((id) => [id, 0])), root = rootOf(doc), left: unknown[] = [root.dirty ? root.pending : root.file.saved];
+        while (left.length) { const v = left.pop(), id = typeof v === 'string' ? (v.includes(':') ? v : 'minecraft:' + v) : ''; if (id in uses) uses[id]++; else if (v && typeof v === 'object') left.push(...Object.values(v)); }
+        this.post(doc, { type: 'uses', uses });
+        break;
+      }
+      case 'saveRefused':
+        this.each(doc, (d) => this.post(d, m.clean ? { type: 'saved', ...d.file, saved: d.known } : { type: 'saveFailed' }));
         break;
       case 'dirty':
+        if (doc.from) {
+          doc.known = m.json;
+          doc.dirty = m.dirty;
+          doc.pending = m.dirty ? m.json : undefined;
+          this.post(doc.from.doc, { type: 'partJson', id: doc.from.id, json: m.json });
+          break;
+        }
         if (m.dirty && !doc.dirty) doc.base = doc.file.text;
         doc.dirty = m.dirty;
         doc.pending = m.dirty ? m.json : undefined;
         if (!m.dirty) doc.conflict = false;
         this.setTitle(doc);
+        this.tellOuter(doc);
         void this.publish(doc);
         break;
       case 'save':
-        await this.save(doc);
+        // The page it is in has its last change by then.
+        if (doc.from) this.post(doc.from.doc, { type: 'saveNow' }); else await this.save(doc);
         break;
+      case 'editTag': {
+        const id = await vscode.commands.executeCommand<string | undefined>('datapackTexter.tags.editId', m.registry, m.id, doc.uri);
+        if (id && id !== m.id) this.post(doc, { type: 'tagNamed', path: m.path, id });
+        break;
+      }
       case 'showSource':
         await this.showSource(doc);
         break;
@@ -263,9 +368,14 @@ export class FormEditor<M = never> {
         await this.versionsChanged();
         break;
       default:
-        await this.spec.receive?.(message as M, { uri: doc.uri, path: doc.place?.path ?? [], line: doc.place?.line, item: doc.place?.item, saved: async () => !doc.dirty || this.save(doc), post: (answer) => { if (!doc.closed) void doc.panel.webview.postMessage(answer); } });
+        await this.spec.receive?.(message as M, { uri: doc.uri, path: doc.place?.path ?? [], line: doc.place?.line, item: doc.place?.item, saved: async () => !doc.dirty || this.save(doc), post: (answer) => { const to = (answer as { type?: string }).type === 'copied' ? rootOf(doc) : doc; if (!to.closed) void to.panel.webview.postMessage(answer); } });
     }
   }
+
+  /** WorldER draws a file with what is changed in the editors of its parts, before they are saved. */
+  private sendParts(doc: FormDocument, key: string) { if (this.spec.schema === 'world' && !doc.place && draftKey(doc.uri) === key) this.post(doc, { type: 'parts', parts: drafts.parts(key) }); }
+  /** Tells all of its pages something. */
+  tell(message: unknown) { for (const d of this.docs.values()) if (!d.closed) void d.panel.webview.postMessage(message); }
 
   /** The file as text; of a condition in it, that is selected. */
   private async showSource(doc: FormDocument) {
@@ -283,7 +393,7 @@ export class FormEditor<M = never> {
   private names?: Promise<Record<string, string[]>>;
   /** What the project names, for the forms to suggest: once for every page, until it changes. */
   private async sendNames(doc: FormDocument) {
-    this.names ??= Promise.all([projectNames(this.project), packFileIds()]).then(([a, b]) => joinNames(b, a));
+    this.names ??= Promise.all([projectNames(this.project), this.project.fileIds()]).then(([a, b]) => joinNames(b, a));
     const names = await this.names.catch(() => ({}));
     if (!doc.closed) this.post(doc, { type: 'names', names });
   }
@@ -295,7 +405,7 @@ export class FormEditor<M = never> {
     await Promise.resolve();
     for (const doc of [...this.docs.values()]) {
       // Its own save: the save reads the file again and tells the page itself.
-      if (doc.uri.toString() !== at || doc.closed || doc.saving) continue;
+      if (doc.uri.toString() !== at || doc.closed || doc.saving || doc.from) continue;
       await this.refresh(doc);
       if (doc.dirty) void this.publish(doc);
     }
@@ -303,7 +413,7 @@ export class FormEditor<M = never> {
 
   /** Reads the file again and tells the page. */
   private async refresh(doc: FormDocument) {
-    if (doc.closed || doc.saving) return;
+    if (doc.closed || doc.saving || doc.from) return;
     const before = JSON.stringify(doc.file);
     await this.load(doc);
     // Something else in the file changed.
@@ -323,7 +433,7 @@ export class FormEditor<M = never> {
       if (turn !== doc.turn || 'error' in read) return;
       json = withValue(read.json, doc.place.path, json);
     }
-    drafts.set(doc, { [doc.place ? keyOf(doc.place) : draftKey(doc.uri)]: json });
+    drafts.set(doc, { [doc.place ? keyOf(doc.place) : draftKey(doc.uri)]: json }, doc.place && { path: doc.place.path, json: doc.pending });
   }
 
   /** The version of the game may be another now. */
@@ -357,10 +467,13 @@ export class FormEditor<M = never> {
       void this.publish(doc);
       this.setTitle(doc);
       this.post(doc, { type: 'saved', ...doc.file });
+      this.each(doc, (d) => { d.dirty = false; this.post(d, { type: 'saved', ...d.file, saved: d.known }); });
+      this.tellOuter(doc);
       return true;
     } catch (e) {
       void vscode.window.showErrorMessage((e as Error).message);
       this.post(doc, { type: 'saveFailed' });
+      this.each(doc, (d) => this.post(d, { type: 'saveFailed' }));
       return false;
     } finally {
       doc.saving = false;
@@ -412,7 +525,7 @@ export class FormEditor<M = never> {
 <html lang="${htmlLang(language())}">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: ${w.cspSource}; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: ${w.cspSource}; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';${this.spec.schema === 'world' ? ' worker-src blob:;' : ''}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="${dist(this.spec.page + '.css')}">
 </head>

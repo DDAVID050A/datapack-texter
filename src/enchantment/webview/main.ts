@@ -7,7 +7,8 @@ import { GameData, setNamespacedIds, type RawData } from '../../item/core/data.t
 import { Engine, type Issue, type Ref } from '../../item/core/engine.ts';
 import { clone, get, isObj, set, type Obj, type Path, type Val } from '../../item/core/value.ts';
 import { h, rich } from '../../item/webview/dom.ts';
-import { form, rawInput, type FormHost } from '../../item/webview/form.ts';
+import { goesOn, undoKeys } from '../../item/webview/undo.ts';
+import { nameTag, form, rawInput, type FormHost } from '../../item/webview/form.ts';
 import { compareVersions } from '../../text/versions.ts';
 import type { FileState, ToExtension, ToPage } from '../protocol.ts';
 
@@ -94,7 +95,7 @@ function fieldName(key: string): string {
 
 function change(next: Obj, rerender = true) {
   showProblem(undefined);
-  undoStack.push(clone(draft) as Obj);
+  if (!goesOn()) undoStack.push(clone(draft) as Obj);
   if (undoStack.length > 200) undoStack.shift();
   redoStack = [];
   draft = next;
@@ -148,6 +149,7 @@ function showProblem(text: string | undefined) {
 }
 
 const host: FormHost = {
+  editTag(path, registry, id) { if (complete()) send({ type: 'editTag', path, registry, id }); },
   get engine() { return getEngine(); },
   snbt: false,
   get: (path) => get(draft, path),
@@ -462,6 +464,9 @@ function receive(data: ToPage) {
       report();
       render();
       break;
+    case 'tagNamed':
+      nameTag(host, data.path, data.id);
+      break;
     case 'saveFailed':
       saving = false;
       renderTop();
@@ -469,13 +474,10 @@ function receive(data: ToPage) {
   }
 }
 
+undoKeys({ undo: () => { if (file) undo(); }, redo: () => { if (file) redo(); }, now: () => draft });
 document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
-  // Text being written keeps its own undo.
-  const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
-  if (mod && !typing && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-  else if (mod && !typing && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
 });
 
 send({ type: 'ready' });

@@ -2,10 +2,12 @@
  * The page of TagER: everything the registry of the tag has at the left, to search and add, and what is in the tag at
  * the right.
  */
+import { FILE, isId, LINKS } from '../../erLinks.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
 import { compareVersions, setNamespacedIds, written, type RawData } from '../../item/core/data.ts';
 import { clone, isObj, type Val } from '../../item/core/value.ts';
 import { combo, h } from '../../item/webview/dom.ts';
+import { goesOn, undoKeys } from '../../item/webview/undo.ts';
 import { canvas, ctx2d, image, show, SIZE } from '../../item/webview/look.ts';
 import * as T from '../core.ts';
 import type { FileState, Pictures, Resources, ToExtension, ToPage } from '../protocol.ts';
@@ -120,7 +122,7 @@ const graph = (): T.Graph => { const g = there?.graph ?? {}; return isObj(draft)
 
 function step() {
   showProblem(undefined);
-  undoStack.push(clone(draft));
+  if (!goesOn()) undoStack.push(clone(draft));
   if (undoStack.length > 200) undoStack.shift();
   redoStack = [];
 }
@@ -442,6 +444,7 @@ function card(v: Val, i: number): HTMLElement {
   el.append(h('div', { class: 'value-line' }, grip, face(id), name, remove),
   h('div', { class: 'value-line sub' }, h('span', { class: 'kind' }, tag ? tr('tag.reference') : there?.names[id] ?? registryName()),
     tag && files.includes(id.slice(1)) ? h('button', { type: 'button', class: 'link small', onclick: () => send({ type: 'openTag', id: id.slice(1) }) }, tr('tag.open')) : undefined,
+    !tag && there && LINKS[there.registry] && isId(id) ? h('button', { type: 'button', class: 'link small', title: tr('component.editInTip'), onclick: () => send({ type: 'editTag', path: ['values', i], registry: FILE + there!.registry, id }) }, tr('component.editIn', LINKS[there.registry].name)) : undefined,
     h('span', { class: 'grow' }), h('label', { class: 'switch', title: tr('tag.requiredTip') }, box, tr('tag.required'))),
   ...own.map((p) => h('div', { class: `issue sev-${p.severity}` }, h('span', { class: 'sev-icon' }, p.severity === 'error' ? '✖' : '▲'), h('span', { class: 'grow' }, say(p)),
     ['missing', 'elsewhere'].includes(p.kind) ? h('button', { type: 'button', class: 'secondary small', onclick: () => replaceAt(i, T.valueFor(written_, false, v)) }, tr('tag.makeOptional')) : undefined)));
@@ -503,6 +506,12 @@ function receive(data: ToPage) {
       gather();
       render();
       break;
+    case 'tagNamed': {
+      // One of the game was copied: the copy is in the tag in its place.
+      const i = Number(data.path[1]), v = T.valuesOf(value())[i];
+      if (v !== undefined) replaceAt(i, T.valueFor(data.id, T.isRequired(v), v));
+      break;
+    }
     case 'names':
       names = data.names;
       if (file) { gather(); render(); ask(); }
@@ -561,12 +570,12 @@ function receive(data: ToPage) {
 }
 
 document.addEventListener('mousedown', (e) => { if (filterOpen && !browserHead.contains(e.target as Node)) { filterOpen = false; renderBrowser(); } });
+undoKeys({ undo: () => { if (file) undo(); }, redo: () => { if (file) redo(); }, now: () => draft });
 document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
   if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); if (file && !file.error) find.open(); return; }
   if (e.key === 'F3' && find.isOpen) { e.preventDefault(); find.step(e.shiftKey ? -1 : 1); return; }
-  // Text being written keeps its own undo.
   const typing = e.target instanceof HTMLInputElement && e.target.type !== 'checkbox';
   if (typing || !file || file.error) return;
   if (pickedKey(e)) {
@@ -576,8 +585,6 @@ document.addEventListener('keydown', (e) => {
     getSelection()?.removeAllRanges();
     return;
   }
-  if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-  else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
 });
 
 send({ type: 'ready' });

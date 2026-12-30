@@ -448,6 +448,11 @@ export class EditorPanel {
 			case 'openPart':
 				if (this.pathOf({ path: m.path, kind: m.kind })) this.openPlace({ path: m.path, kind: m.kind });
 				break;
+			case 'editTag': {
+				const near = this.root().doc?.uri ?? vscode.workspace.workspaceFolders?.[0]?.uri, id = near && await vscode.commands.executeCommand<string | undefined>('datapackTexter.tags.editId', m.registry, m.id, near);
+				if (id && id !== m.id) this.post({ type: 'tagNamed', path: m.path, id });
+				break;
+			}
 			case 'editPredicate': {
 				const doc = this.root().doc;
 				if (!doc) break;

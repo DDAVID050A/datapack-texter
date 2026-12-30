@@ -75,14 +75,14 @@ export class Engine {
 		return d?.d ?? (d?.t.k === 'ref' ? this.data.raw.schema.defs[d.t.p!]?.d : undefined);
 	}
 
-	private lookup(registry: string, key: string | undefined, env: Env): Ref[] {
+	private lookup(registry: string, key: string | undefined, env: Env, args?: MNode[]): Ref[] {
 		const reg = this.data.raw.schema.disp[registry];
 		if (registry.startsWith('mcdoc:block') && key !== undefined) {
 			const b = this.blockDispatch(registry, key);
 			if (b) return [{ n: b, e: {} }];
 		}
 		if (!reg) return [];
-		const find = (k: string) => reg[k]?.filter((d) => this.data.active(d)).map((d): Ref => ({ n: d.t, e: { ...env, params: undefined } })) ?? [];
+		const find = (k: string) => reg[k]?.filter((d) => this.data.active(d)).map((d): Ref => ({ n: d.t, e: { ...env, params: d.ps && args ? new Map(d.ps.map((p, i) => [p, { n: args[i] ?? { k: 'any' }, e: env }])) : undefined } })) ?? [];
 		if (key === undefined) return find('%none');
 		const r = find(short(key));
 		return r.length ? r : find('%unknown');
@@ -150,6 +150,11 @@ export class Engine {
 				if (refs.length === 1) return this.res(refs[0].n, refs[0].e, value, n.r === PRESENCE ? { ...attrs, presence: true } : attrs, depth + 1);
 				return { kind: 'union', members: refs, attrs };
 			}
+			case 'mem': {
+				const of = this.res(n.i, e, undefined, {}, depth + 1);
+				const f = of.kind === 'struct' ? of.fields.find((x) => x.key === n.p) : undefined;
+				return f ? this.res(f.type.n, f.type.e, value, attrs, depth + 1) : { kind: 'any', attrs };
+			}
 			case 'union': {
 				const members = this.meant(this.flatUnion({ n, e }));
 				if (members.length === 1) return this.res(members[0].n, members[0].e, value, attrs, depth + 1);
@@ -170,7 +175,7 @@ export class Engine {
 		return { frame: e.frame, key: e.key, params: new Map(ps.map((p, i) => [p, { n: n.a?.[i] ?? { k: 'any' }, e }])) };
 	}
 	private dispRefs(n: MNode, e: Env): Ref[] {
-		return n.ix!.flatMap((x) => (x.st !== undefined ? (x.st === '%fallback' ? [] : this.lookup(n.r, x.st, e)) : this.lookup(n.r, this.access(e, x.dy!), e)));
+		return n.ix!.flatMap((x) => (x.st !== undefined ? (x.st === '%fallback' ? [] : this.lookup(n.r, x.st, e, n.a)) : this.lookup(n.r, this.access(e, x.dy!), e, n.a)));
 	}
 	/**
 	 * Of the two ways to ask for a component, the one it has. A component with a predicate for its contents reads
@@ -298,7 +303,9 @@ export class Engine {
 		const first = members.find((m) => m.n.at?.canonical) ?? members[0];
 		// A number is a better start than the ID of whichever provider of the game comes first.
 		const provider = first?.n.k === 'str' && /^context_(?:int|float)_provider$/.test(first.n.at?.id?.registry ?? '');
-		return (provider ? members.find((m) => m.n.k === 'num') : undefined) ?? first;
+		// #rrggbb is easier to read than the number of a color.
+		const color = first?.n.at?.color ? members.find((m) => m.n.k === 'str' && String(m.n.at?.color).startsWith('hex_')) : undefined;
+		return color ?? (provider ? members.find((m) => m.n.k === 'num') : undefined) ?? first;
 	}
 	/**
 	 * More than any number of problems, for an object that says what it is to a type that does not ask: right after
@@ -404,6 +411,7 @@ export class Engine {
 				for (const m of r.members) {
 					if (!this.shapeMatches(m, v)) continue;
 					const is = this.validate(m, v, path, depth + 1);
+					if (typeof v === 'string' && this.isPackSound(v) && this.soundMember(r.members)) return [{ path, severity: 'error', code: 'sound', message: tr('component.packSound', full(v)), fixes: [{ title: tr('component.packSoundFix'), ops: [{ path, value: { sound_id: full(v) } }] }] }];
 					const s = score(is) + (is.length ? this.untold(m, v) : 0);
 					if (s === 0) return [];
 					if (s < bs) { bs = s; best = is; }
@@ -467,10 +475,11 @@ export class Engine {
 				if (!id.startsWith(o.prefix)) return bad('id', tr('component.mustStartWith', o.prefix));
 				id = id.slice(o.prefix.length);
 			}
-			const tag = id.startsWith('#');
-			if (tag && !o.tags) return bad('id', tr('component.tagsAreNotAllowedHere'), [{ title: tr('component.removeHash'), ops: [{ path, value: s.replace('#', '') }] }]);
+			// Where only a tag can be, some are written without the #.
+			const bare = o.tags === 'implicit', tag = bare ? !id.startsWith('#') : id.startsWith('#');
+			if (bare ? !tag : tag && !o.tags) return bad('id', tr('component.tagsAreNotAllowedHere'), [{ title: tr('component.removeHash'), ops: [{ path, value: s.replace('#', '') }] }]);
 			if (!tag && o.tags === 'required') return bad('id', tr('component.onlyTagsAreAllowed'), [{ title: tr('component.addHash'), ops: [{ path, value: '#' + s }] }]);
-			if (tag) id = id.slice(1);
+			if (tag && !bare) id = id.slice(1);
 			if (!/^(?:[a-z0-9_.-]*:)?[a-z0-9_./-]+$/.test(id)) return bad('id', tr('component.invalidResourceLocationOnlyLowercase', s));
 			if (o.exclude && Object.values(o.exclude).some((x: any) => short(String(x)) === short(id))) return bad('id', tr('component.cannotBeUsedHere', id));
 			if (!o.registry || o.definition) return;
@@ -478,7 +487,7 @@ export class Engine {
 			const reg = this.data.registry(regName);
 			if (!reg || !(id.startsWith('minecraft:') || !id.includes(':'))) return;
 			if (!reg.has(short(id)) && !this.data.workspace[regName]?.includes(full(id))) {
-				const p = (tag ? '#' : '') + 'minecraft:';
+				const p = (tag && !bare ? '#' : '') + 'minecraft:';
 				bad('registry', tr('component.thereIsNoIn', this.data.version, full(id), o.registry, tag ? tr('component.tag') : ''),
 					closest(short(id), [...reg]).map((c) => ({ title: tr('component.changeToQuotedPair', p, c), ops: [{ path, value: p + c }] })), 'warning');
 			}
@@ -560,6 +569,10 @@ export class Engine {
 		if (at.url) return 'https://example.com';
 		return len?.[0] ? 'x'.repeat(len[0]) : '';
 	}
+	/** Where a sound may be told by its name in a resource pack, and not only by one the game knows: which of the forms that is. */
+	soundMember(members: Ref[]): Ref | undefined { return members.find((m) => { const r = this.resolve(m); return r.kind === 'struct' && r.fields.some((f) => f.key === 'sound_id'); }); }
+	/** A sound that only a resource pack has: as an ID the game does not find it. */
+	isPackSound(id: string): boolean { return !!this.data.workspace.weighed_sound_event?.includes(full(id)) && !(full(id).startsWith('minecraft:') && this.data.registry('sound_event')?.has(short(id))); }
 	/** Suggested ids for an `id` attribute. */
 	suggestIds(at: Record<string, any>): string[] {
 		// Names the project uses (scoreboard objectives, teams, …), as the text component editor suggests them.
@@ -570,8 +583,8 @@ export class Engine {
 		if (!o.registry) return [];
 		const ex = new Set(Object.values(o.exclude ?? {}).map((x) => full(String(x))));
 		const strip = (s: string) => (o.path && s.includes(':' + o.path) ? s.replace(':' + o.path, ':') : s);
-		const plainIds = o.tags === 'required' ? [] : this.data.ids(o.registry).filter((x) => !ex.has(x)).map(strip);
-		const tags = o.tags ? this.data.ids(`tag/${o.registry}`).map((t) => '#' + t) : [];
+		const plainIds = o.tags === 'required' || o.tags === 'implicit' ? [] : this.data.ids(o.registry).filter((x) => !ex.has(x)).map(strip);
+		const tags = o.tags ? this.data.ids(`tag/${o.registry}`).map((t) => (o.tags === 'implicit' ? '' : '#') + t) : [];
 		return [...plainIds, ...tags].map((x) => (o.prefix ?? '') + x);
 	}
 }

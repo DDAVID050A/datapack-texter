@@ -20,7 +20,7 @@ export function rich(text: string): Node[] {
 	return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((p) => (p.startsWith('`') && p.length > 2 ? h('code', {}, p.slice(1, -1)) : p.startsWith('**') && p.length > 4 ? h('b', {}, p.slice(2, -2)) : document.createTextNode(p)));
 }
 
-export interface Option { value: string; hint?: string; /** Words by which it is found too. */ find?: string }
+export interface Option { value: string; /** What it is called, above its value. */ name?: string; hint?: string; /** Words by which it is found too. */ find?: string }
 
 let returning = false;
 /** Gives the focus back to a field that was drawn anew. Nobody went into it, so its suggestions stay closed. */
@@ -50,7 +50,7 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 			if (n === f) return 0;
 			if (n.startsWith(f)) return 1;
 			if (words.every((w) => n.includes(w))) return 2;
-			return words.every((w) => `${n} ${o.hint ?? ''} ${o.find ?? ''}`.toLowerCase().includes(w)) ? 3 : 9;
+			return words.every((w) => `${n} ${o.name ?? ''} ${o.hint ?? ''} ${o.find ?? ''}`.toLowerCase().includes(w)) ? 3 : 9;
 		};
 		found = all.map((o) => [score(o), o] as const).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0]).map(([, o]) => o);
 		pop.replaceChildren();
@@ -71,7 +71,7 @@ export function combo(value: string, options: () => Option[], attrs: Attrs & { o
 		pop.append(...found.slice(pop.childElementCount, pop.childElementCount + 80).map((o) => h('div', {
 			class: 'option', role: 'option', 'data-value': o.value,
 			onmousedown: (e: Event) => { e.preventDefault(); choose(o.value); },
-		}, h('span', {}, o.value), o.hint ? h('small', {}, o.hint) : undefined)));
+		}, o.name === undefined ? h('span', {}, o.value) : h('span', { class: 'named' }, h('strong', {}, o.name), h('small', {}, o.value)), o.hint ? h('small', {}, o.hint) : undefined)));
 	}
 	pop.addEventListener('scroll', () => { if (pop.scrollTop + pop.clientHeight > pop.scrollHeight - 200) more(); });
 	// Its scroll bar does not take the focus, which would close it.

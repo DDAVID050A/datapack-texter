@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "2.1.5",
+  "version": "2.2.0",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -1397,6 +1397,18 @@
           "minimum": 2,
           "maximum": 32,
           "description": "%cfg.3d.renderDistance%"
+        },
+        "datapackTexter.seeds.processors": {
+          "type": "string",
+          "default": "Max",
+          "pattern": "^\\s*([Mm][Aa][Xx]|[1-9][0-9]{0,2})\\s*$",
+          "patternErrorMessage": "%cfg.seeds.processorsError%",
+          "description": "%cfg.seeds.processors%"
+        },
+        "datapackTexter.seeds.gpu": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.seeds.gpu%"
         },
         "datapackTexter.exact.keptWorlds": {
           "type": "integer",

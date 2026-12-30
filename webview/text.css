@@ -31,10 +31,7 @@ h1 { margin: 0; font-size: 1.25em; font-weight: 600; }
 .tool { min-width: 28px; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: 3px; background: none; }
 .tool:hover { background: var(--vscode-toolbar-hoverBackground); }
 .tool:disabled { opacity: .35; cursor: default; background: none; }
-.tool[aria-pressed=true] {
-  background: var(--vscode-inputOption-activeBackground); color: var(--vscode-inputOption-activeForeground);
-  border-color: var(--vscode-inputOption-activeBorder, transparent);
-}
+.tool[aria-pressed=true] { color: var(--vscode-textLink-foreground, #4daafc); background: color-mix(in srgb, var(--vscode-textLink-foreground, #4daafc) 20%, transparent); border-color: transparent; }
 .tool.bold { font-weight: 700; }
 .tool.italic { font-style: italic; }
 .tool.underlined { text-decoration: underline; }
@@ -180,7 +177,7 @@ dialog input[type=text], dialog textarea {
 }
 .choice { padding: 3px 8px; cursor: pointer; }
 .choice:hover { background: var(--vscode-list-hoverBackground); }
-.choice[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.choice[aria-selected=true] { background: color-mix(in srgb, var(--vscode-textLink-foreground, #4daafc) 20%, transparent); }
 /* Over everything else in the dialog, and not cut off by it. */
 .choices.popup { position: fixed; z-index: 3; height: auto; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .36)); }
 .popup .choice { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -207,7 +204,7 @@ dialog:has(.picker) { width: min(680px, calc(100vw - 32px)); }
 .modes { display: flex; gap: 4px; }
 .mode { height: 28px; padding: 0 12px; border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .4)); border-radius: 3px; background: none; }
 .mode:hover { background: var(--vscode-toolbar-hoverBackground); }
-.mode[aria-pressed=true] { background: var(--vscode-inputOption-activeBackground); color: var(--vscode-inputOption-activeForeground); border-color: var(--vscode-inputOption-activeBorder, transparent); }
+.mode[aria-pressed=true] { color: var(--vscode-textLink-foreground, #4daafc); background: color-mix(in srgb, var(--vscode-textLink-foreground, #4daafc) 20%, transparent); border-color: transparent; }
 .picker { display: flex; flex-direction: column; gap: 6px; }
 .spritebar { display: flex; gap: 6px; }
 .spritebar input { flex: 1; min-width: 0; }
@@ -218,7 +215,7 @@ dialog:has(.picker) { width: min(680px, calc(100vw - 32px)); }
 }
 .sprite { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: inherit; }
 .sprite:hover { background: var(--vscode-list-hoverBackground); }
-.sprite[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); border-color: var(--vscode-focusBorder); }
+.sprite[aria-selected=true] { background: color-mix(in srgb, var(--vscode-textLink-foreground, #4daafc) 20%, transparent); border-color: var(--vscode-textLink-foreground, #4daafc); }
 .sprite .picture { width: 40px; height: 40px; background: center / contain no-repeat; image-rendering: pixelated; }
 .sprite .picture.animated { background-position: top; background-size: 100% auto; }
 .sprites.names .picture { display: none; }

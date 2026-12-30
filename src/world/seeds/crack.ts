@@ -23,7 +23,7 @@ export interface Plan {
   /** How many numbers there are to go through, how many bits the clues tell, and so how many of the lower 48 bits may be left. */
   total: number; known: number; left: number;
 }
-const isPower = (n: number) => (n & (n - 1)) === 0, evenBits = (n: number) => 31 - Math.clz32(n & -n), MOST = 4;
+export const isPower = (n: number) => (n & (n - 1)) === 0, evenBits = (n: number) => 31 - Math.clz32(n & -n), MOST = 4;
 /** How many of the lowest bits of the places of a clue depend only on the lowest bits of the seed. */
 const lowOf = (c: Clue) => (c.limit !== undefined || c.triangular || c.skip || isPower(c.n) ? 0 : Math.min(MOST, evenBits(c.n)));
 
@@ -109,7 +109,7 @@ function lowsOf(clues: Clue[], bits: number, from?: Iterable<number>): number[] 
   return out;
 }
 /** For the lowest bits of a number: from which on, how far apart and how many of those there are that put the first clue at `a`. */
-function runOf(first: Clue, bits: number, low: number, a: number): { from: number; step: number; count: number } | undefined {
+export function runOf(first: Clue, bits: number, low: number, a: number): { from: number; step: number; count: number } | undefined {
   const all = 2 ** (48 - bits), { n } = first;
   if (isPower(n) && !first.single) { const wide = all / n; return wide >= 1 ? { from: a * wide, step: 1, count: wide } : undefined; }
   // (low >> 17) + t * 2 ^ (bits - 17) has the rest a by n.
@@ -118,8 +118,52 @@ function runOf(first: Clue, bits: number, low: number, a: number): { from: numbe
   for (let t = 0; t < step; t++) if ((((have + t * 2 ** (bits - 17)) % n) + n) % n === a) return { from: t, step, count: Math.ceil((all - t) / step) };
   return undefined;
 }
-const rowsOf = (c: Clue) => (c.single ? [0] : Array.from({ length: c.n }, (_, a) => a).filter((a) => c.ok!.subarray(a * c.n, a * c.n + c.n).some((v) => v)));
-const lowNumber = (c: Clue, bits: number, low: number) => Number(((((BigInt(low) + c.c) ^ c.x) * M + 11n)) & ((1n << BigInt(bits)) - 1n));
+export const rowsOf = (c: Clue) => (c.single ? [0] : Array.from({ length: c.n }, (_, a) => a).filter((a) => c.ok!.subarray(a * c.n, a * c.n + c.n).some((v) => v)));
+export const lowNumber = (c: Clue, bits: number, low: number) => Number(((((BigInt(low) + c.c) ^ c.x) * M + 11n)) & ((1n << BigInt(bits)) - 1n));
+
+/**
+ * The numbers that have the right x are as far apart as `runOf` says, and so are those with the right z, which is the next number: with
+ * `i` the place in the one and `q` that in the other both are right where i * E = q + c by 2 ^ (48 - bits). Those places are a lattice, and
+ * by two short steps of it only they are gone through, not all numbers with the right x. `v` leads along a line, and `u` to the next one.
+ */
+export interface Net { u: [number, number]; v: [number, number]; cells: [number, number][]; step: number; inverse: bigint; /** How many there are of it in one cell. */ each: number }
+export function netOf(first: Clue, bits: number): Net | undefined {
+  if (first.single || first.triangular || first.limit !== undefined || first.skip || !first.ok || first.n < 2 || bits > 40) return undefined;
+  const { n } = first, all = 2 ** (48 - bits), step = isPower(n) ? 1 : n / 2 ** Math.min(evenBits(n), bits - 17), wide = isPower(n) ? all / n : all / step;
+  if (step % 2 === 0 || wide > 2 ** 28 || wide < 1 || (wide * wide) / all < 4096) return undefined;
+  let u: [number, number] = [0, all], v: [number, number] = [1, Number(M & BigInt(all - 1))];
+  const long = (a: [number, number]) => a[0] * a[0] + a[1] * a[1];
+  if (v[1] > all / 2) v[1] -= all;
+  for (;;) { if (long(v) > long(u)) [u, v] = [v, u]; const k = Math.round((u[0] * v[0] + u[1] * v[1]) / long(v)); if (!k) break; u = [u[0] - k * v[0], u[1] - k * v[1]]; }
+  // The inverse of the step, by twice as many right bits each time.
+  let inverse = 1n;
+  for (let k = 0; k < 6; k++) inverse = BigInt.asUintN(48 - bits, inverse * (2n - BigInt(step) * inverse));
+  const cells = Array.from({ length: n * n }, (_, k): [number, number] => [Math.floor(k / n), k % n]).filter(([a, b]) => first.ok![a * n + b]);
+  return { u, v, cells, step, inverse, each: (wide * wide) / all };
+}
+/** Those of one place of the clue: `i` and `q` of a point on the first line, how many lines there are, and how far both go. */
+export interface Cell { from: number; wide: number; high: number; i: number; q: number; lines: number }
+export function cellOf(net: Net, first: Clue, bits: number, low: number, [a, b]: [number, number]): Cell | undefined {
+  const x = runOf(first, bits, low, a), next = BigInt(low) * M + 11n, z = x && runOf(first, bits, Number(BigInt.asUintN(bits, next)), b);
+  if (!x || !z) return undefined;
+  const { u, v } = net, q = Number(BigInt.asUintN(48 - bits, ((next >> BigInt(bits)) + M * BigInt(x.from) - BigInt(z.from)) * net.inverse)), I = x.count - 1, Q = z.count - 1;
+  // Which lines go through the box, by its corners.
+  const side = (i: number, k: number) => i * v[1] - k * v[0], by = side(u[0], u[1]), at = [side(0, 0), side(I, 0), side(0, Q), side(I, Q)].map((s) => (s - side(0, q)) / by), k0 = Math.ceil(Math.min(...at)), lines = Math.floor(Math.max(...at)) - k0 + 1;
+  if (lines <= 0) return undefined;
+  // A point of the first line that is near the box.
+  const i0 = k0 * u[0], q0 = q + k0 * u[1], j = Math.abs(v[0]) > Math.abs(v[1]) ? Math.round((I / 2 - i0) / v[0]) : Math.round((Q / 2 - q0) / v[1]);
+  return { from: x.from, wide: x.count, high: z.count, i: i0 + j * v[0], q: q0 + j * v[1], lines };
+}
+/** From which to which step along `v` a line is in the box. */
+export function spanOf(v: [number, number], i: number, q: number, wide: number, high: number): [number, number] {
+  let from = -Infinity, to = Infinity;
+  for (const [at, by, end] of [[i, v[0], wide - 1], [q, v[1], high - 1]]) {
+    if (!by) { if (at < 0 || at > end) return [0, -1]; continue; }
+    const a = -at / by, b = (end - at) / by;
+    from = Math.max(from, Math.ceil(Math.min(a, b))); to = Math.min(to, Math.floor(Math.max(a, b)));
+  }
+  return [from, to];
+}
 
 /** How a search for these conditions goes; nothing when they tell too little for it. */
 export function planOf(w: SeedWorld, filters: readonly Filter[]): Plan | { known: number } {
@@ -127,16 +171,16 @@ export function planOf(w: SeedWorld, filters: readonly Filter[]): Plan | { known
   // The pillars of the End tell the lowest 32 bits but for some, which is far more than structures do.
   const orders = filters.flatMap((f) => (f.kind === 'pillars' && !f.not ? [keysOf(f.heights)] : [])).sort((a, b) => a.length - b.length)[0], split = !!orders && orders.length <= 16;
   if (known < 2 || (!able.length && !split)) return { known };
-  const least = 17 + Math.max(0, ...clues.map(lowOf)), bits = split ? 32 : least, lows = lowsOf(clues, least, split ? lowsWith(orders) : undefined), costOf = (c: Clue) => (isPower(c.n) && !c.single ? rowsOf(c).length / c.n : rowsOf(c).length / c.n);
+  const least = 17 + Math.max(0, ...clues.map(lowOf)), bits = split ? 32 : least, lows = lowsOf(clues, least, split ? lowsWith(orders) : undefined), costOf = (c: Clue) => { const net = netOf(c, bits); return net ? net.cells.length / c.n ** 2 : rowsOf(c).length / c.n; };
   const first = [...able].sort((a, b) => costOf(a) - costOf(b))[0] ?? { c: 0n, x: M, n: 1, ok: new Uint8Array([1]), part: 1 };
   // For a few of them it is counted, for many it is about the same.
-  const some = lows.slice(0, 64), rows = rowsOf(first), each = some.reduce((n, low) => n + rows.reduce((t, a) => t + (runOf(first, bits, lowNumber(first, bits, low), a)?.count ?? 0), 0), 0) / Math.max(1, some.length);
+  const net = netOf(first, bits), some = lows.slice(0, 64), rows = rowsOf(first), each = net ? some.reduce((n, low) => { const l = lowNumber(first, bits, low); return n + net.cells.filter((c) => cellOf(net, first, bits, l, c)).length * net.each; }, 0) / Math.max(1, some.length) : some.reduce((n, low) => n + rows.reduce((t, a) => t + (runOf(first, bits, lowNumber(first, bits, low), a)?.count ?? 0), 0), 0) / Math.max(1, some.length);
   return { clues: clues.filter((c) => c !== first).sort((a, b) => a.part - b.part), first, bits, lows, ...(split ? { split } : {}), total: each * lows.length, known, left: 2 ** Math.max(0, 48 - known) };
 }
 /** How many bits of a seed the world is made of: before 1.18 the upper 16 were left out by most of it. */
 export const seedBits = (version: string): 48 | 64 => (compareVersions(version, '1.18') >= 0 ? 64 : 48);
 /** What one processor does in a second: numbers gone through, seeds looked at whole, and seeds looked at one after the other. */
-export interface Pace { states: number; tests: number; seeds: number; /** Seeds that the game may have made, of which each has to be computed first. */ made: number }
+export interface Pace { states: number; /** Of the graphics card. */ card: number; tests: number; seeds: number; /** Seeds that the game may have made, of which each has to be computed first. */ made: number }
 /** How many seconds it takes at the most to look at all seeds that are left. */
 export function longest(plan: Plan | { known: number }, bits: 48 | 64, pace: Pace, hands: number): number {
   return isPlan(plan) ? plan.total / (pace.states * hands) + (Math.max(1, plan.left) * 2 ** (bits - 48)) / (pace.tests * hands) : 2 ** bits / (pace.seeds * hands);
@@ -206,6 +250,9 @@ export class Cracker {
   private lowAt = 0;
   private rowAt = 0;
   private at = 0;
+  private readonly net?: Net;
+  private cell?: Cell;
+  private line = 0;
   /** So many numbers it went through. */
   done = 0;
   private readonly plan: Plan;
@@ -228,19 +275,37 @@ export class Cracker {
     this.row = table;
     bytes.set(first.ok ?? [1], table);
     this.rows = rowsOf(first);
+    this.net = netOf(first, plan.bits);
   }
   get over(): boolean { return this.lowAt >= this.plan.lows.length; }
   /** Goes on for so long, and gives the lower bits of the seeds that have all clues. */
   run(ms: number): bigint[] {
     const until = performance.now() + ms, { plan: { first, bits, lows }, fast, rows, part, parts } = this, out: bigint[] = [], far = 1n << BigInt(bits);
-    while (!this.over && performance.now() < until && out.length < ROOM) {
+    const { net } = this, take = (have: number) => { const view = new DataView(fast.memory.buffer); for (let i = 0; i < have; i++) out.push(view.getBigUint64(OUT + i * 8, true)); };
+    while (net && !this.over && performance.now() < until && out.length < ROOM) {
+      const low = lowNumber(first, bits, lows[this.lowAt]), c = (this.cell ??= cellOf(net, first, bits, low, net.cells[this.rowAt]));
+      const row = this.row + net.cells[this.rowAt][0] * first.n, power = isPower(first.n) ? 1 : 0, base = c ? BigInt(low) + BigInt(c.from) * far : 0n, step = BigInt(net.step) * far, d1 = cut(BigInt(net.v[0]) * step), d2 = cut(d1 * M), end = Math.min(c?.lines ?? 0, this.line + 64 * parts);
+      if (!this.line) this.line = part;
+      // Each takes some of the lines.
+      while (c && this.line < end && out.length < ROOM) {
+        const i = c.i + this.line * net.u[0], [from, to] = spanOf(net.v, i, c.q + this.line * net.u[1], c.wide, c.high), left = to - from + 1 - this.at;
+        if (left > 0) {
+          const s1 = cut(base + BigInt(i + (from + this.at) * net.v[0]) * step), went = fast.scan(s1, cut(s1 * M + 11n), d1, d2, left, first.n, row, power, first.c, first.x, RECORDS, this.end);
+          take(fast.hits.value as number);
+          this.at += went; this.done += went;
+          if (went < left) continue;
+        }
+        this.at = 0; this.line += parts;
+      }
+      if (this.line >= (c?.lines ?? 0) && !this.at) { this.line = 0; this.cell = undefined; if (++this.rowAt >= net.cells.length) { this.rowAt = 0; this.lowAt++; } }
+    }
+    while (!net && !this.over && performance.now() < until && out.length < ROOM) {
       const low = lowNumber(first, bits, lows[this.lowAt]), a = rows[this.rowAt], run = runOf(first, bits, low, a);
       const from = run ? Math.floor((run.count * part) / parts) + this.at : 0, left = run ? Math.floor((run.count * (part + 1)) / parts) - from : 0;
       if (!run || left <= 0) { this.at = 0; if (++this.rowAt >= rows.length) { this.rowAt = 0; this.lowAt++; } continue; }
       const s1 = cut(BigInt(low) + BigInt(run.from + run.step * from) * far), d1 = cut(BigInt(run.step) * far), n = first.single ? 1 : first.n;
       const went = fast.scan(s1, cut(s1 * M + 11n), d1, cut(d1 * M), Math.min(left, 1 << 23), n, this.row + (first.single ? 0 : a * n), !first.single && isPower(n) ? 1 : 0, first.c, first.x, RECORDS, this.end);
-      const have = fast.hits.value as number, view = new DataView(fast.memory.buffer);
-      for (let i = 0; i < have; i++) out.push(view.getBigUint64(OUT + i * 8, true));
+      take(fast.hits.value as number);
       this.at += went;
       this.done += went;
     }
@@ -271,3 +336,5 @@ let steps: Float64Array | undefined;
 export const isRandom = (seed: bigint) => randomSeeds(BigInt.asUintN(48, seed)).includes(seed);
 /** The seed that the random numbers of Java make when they are at one of their 2^48 states. */
 export function randomSeed(state: bigint): bigint { const a = cut(state * M + 11n), b = cut(a * M + 11n); return BigInt.asIntN(64, (BigInt.asIntN(32, a >> 16n) << 32n) + BigInt.asIntN(32, b >> 16n)); }
+/** How many processors look through seeds: as many as the setting says (datapackTexter.seeds.processors), or all of them; 0 is all. */
+export const handsOf = (want = 0, cores = globalThis.navigator?.hardwareConcurrency || 4) => Math.max(1, Math.min(cores, want || cores));

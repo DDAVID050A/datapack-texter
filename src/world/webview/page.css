@@ -41,6 +41,6 @@ select.pill, .field-of select { appearance: none; padding-right: 28px; backgroun
 .real-lights input.ticks { width: 62px; }
 .real-lights .clock { min-width: 38px; font-variant-numeric: tabular-nums; }
 .segments { display: flex; flex-wrap: wrap; gap: 4px; }
-.segments button { padding: 6px 16px; border-radius: 16px; color: var(--muted); }
-.segments button:hover { color: var(--fg); }
-.segments button[aria-checked='true'] { color: var(--fg); background: var(--btn2); }
+.segments button { padding: 6px 16px; border-radius: 8px; color: var(--muted); }
+.segments button:hover { color: var(--fg); background: var(--hover); }
+.segments button:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true']) { color: var(--link); background: var(--pick); }

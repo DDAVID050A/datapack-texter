@@ -7,7 +7,7 @@
 .part-list[hidden] { display: none; }
 .part-list button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 12px; border-radius: 4px; background: rgb(128 128 128 / 0.12); text-align: left; font-size: 1.05em; }
 .part-list button:hover { background: rgb(128 128 128 / 0.22); }
-.part-list button[aria-selected='true'] { background: color-mix(in srgb, var(--link) 34%, transparent); }
+.part-list button[aria-selected='true'] { color: var(--link); background: var(--pick); }
 .part-list .has-error:not([aria-selected='true']) { color: var(--error); }
 .part-list .icon-svg:last-child { width: 14px; height: 14px; opacity: 0.8; }
 .part-values h2, .noise-view > h2 { margin: 0 0 12px; font-size: 1.15em; }
@@ -97,7 +97,7 @@ body.vscode-light .rule .atom.if { color: #0b63a8; }
 .biome-list { display: grid; gap: 2px; max-height: 340px; overflow: auto; }
 .biome-row { display: flex; align-items: center; gap: 6px; padding-right: 2px; border-radius: 3px; }
 .biome-row:hover { background: var(--hover); }
-.biome-row.chosen { background: color-mix(in srgb, var(--link) 28%, transparent); }
+.biome-row.chosen { background: var(--pick); }
 .biome-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 6px; text-align: left; }
 .biome-name span { overflow: hidden; text-overflow: ellipsis; }
 .biome-row .field-of { width: 34%; }
@@ -139,7 +139,7 @@ body.vscode-light .rule .atom.if { color: #0b63a8; }
 .dimension-card { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid transparent; border-radius: 6px; background: rgb(128 128 128 / 0.1); cursor: pointer; outline: none; }
 .dimension-card:hover { background: rgb(128 128 128 / 0.17); }
 .dimension-card:focus-visible { border-color: var(--focus); }
-.dimension-card[aria-selected='true'] { border-color: color-mix(in srgb, var(--link) 70%, transparent); background: color-mix(in srgb, var(--link) 20%, transparent); }
+.dimension-card[aria-selected='true'] { border-color: color-mix(in srgb, var(--link) 70%, transparent); background: var(--pick); }
 .dimension-card .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .dimension-card strong { font-size: 1.1em; }
 .dimension-card small { overflow: hidden; text-overflow: ellipsis; }

@@ -14,7 +14,7 @@ import { bitsIn, cluesOf, EDGE, fitsAt, isOld, looksOf, placesIn, readArrows, SI
 export interface Resolved { cells: Cell[]; block: string; side: Side; layer: number; x: number; z: number; radius: number; low: number; high: number; /** Whether it is not known where north is. */ lost: boolean; /** Whether the game has the resource pack with the arrows. */ arrows: boolean; /** Between which columns and rows blocks can be put down on each side. */ frames?: Partial<Record<Side, number[]>> }
 export const EMPTY: Resolved = { cells: [], block: 'minecraft:grass_block', side: 'up', layer: 0, x: 0, z: 0, radius: 10000, low: 60, high: 80, lost: false, arrows: true };
 interface Page {
-  state: Resolved; save(): void; version(): string; post(m: unknown): void; worker(): Worker;
+  state: Resolved; save(): void; version(): string; post(m: unknown): void; worker(): Worker; /** How many processors it may use. */ hands(): number;
   button(cls: string, name: string, onclick: () => void, ...content: (Node | string)[]): HTMLButtonElement;
   science(v: number): string; lasting(s: number): string; countdown(): (left?: number) => string;
 }
@@ -23,7 +23,7 @@ const KEPT = 200_000, SHOWN = 200;
 const CULL: Record<Side, number> = { up: 0, down: 1, east: 2, west: 3, south: 4, north: 5 }, SIZE = 58;
 
 export function resolver(p: Page) {
-  const { state, button } = p, shelf = new Shelf(), threads = () => workers.length || Math.max(1, Math.min(16, (navigator.hardwareConcurrency || 4) - 2));
+  const { state, button } = p, shelf = new Shelf(), threads = () => workers.length || p.hands();
   let workers: Worker[] = [], run = 0, running = false, busy = 0, done = 0, total = 0, began = 0, lasted = 0, trouble = '', hits: Hit[] = [], many = 0, chosen: Hit | undefined, later: ReturnType<typeof setTimeout> | undefined;
   /** What the last search found, once all of it was looked through: blocks that are added later are held against this. */
   let whole: { cells: Cell[]; by: string; hits: Hit[] } | undefined;
@@ -144,7 +144,8 @@ export function resolver(p: Page) {
   function start() {
     const cells = based(), own = ways().map((n) => cluesOf(turned(cells, n)));
     if (!cells.length || own.some((c) => !c?.length)) return;
-    if (!workers.length) workers = Array.from({ length: threads() }, () => { const w = p.worker(); w.onmessage = ({ data }) => take(data); w.onerror = (e) => { trouble = e.message; stop(); }; return w; });
+    if (workers.length !== p.hands()) { for (const w of workers) w.terminate(); workers = []; }
+    if (!workers.length) workers = Array.from({ length: p.hands() }, () => { const w = p.worker(); w.onmessage = ({ data }) => take(data); w.onerror = (e) => { trouble = e.message; stop(); }; return w; });
     run++; hits = []; many = 0; chosen = undefined; whole = undefined; done = 0; trouble = ''; running = true; began = performance.now(); busy = workers.length; total = placesIn(range()) * own.length;
     asked = { cells: [...state.cells], by: rangeKey() };
     workers.forEach((w, i) => w.postMessage({ type: 'places', run, asked: { clues: own, range: range(), old: isOld(p.version()) }, part: i, parts: workers.length }));

@@ -6,13 +6,26 @@
 .seed-left, .turn-left { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 0 8px 24px 2px; }
 .seed-left > *, .turn-left > * { flex: none; }
 .seed-filters { display: flex; flex-direction: column; gap: 8px; }
-.seed-row .segments button { padding: 3px 11px; }
+.seed-row .segments button, .seed-power .segments button { padding: 3px 11px; }
+.segments button:disabled { opacity: 0.45; cursor: default; }
+.seed-row + .seed-line, .seed-line + .seed-row { margin-top: -3px; }
+.fold-row { flex: none; }
+.fold-row svg { display: block; width: 14px; height: 14px; transition: transform 0.12s; }
+.fold-row[aria-expanded='true'] svg { transform: rotate(90deg); }
+.seed-line { padding-top: 5px; padding-bottom: 5px; cursor: pointer; }
+.folded { display: none !important; }
+.seed-fold { display: inline-flex; align-items: center; gap: 4px; }
+.lines .seed-result .seed-number small { display: none; }
+.lines .seed-result { padding-top: 0; padding-bottom: 0; }
+.lines .seed-result .seed-number { padding-top: 3px; padding-bottom: 3px; }
+.seed-line:hover { background: var(--hover); }
+.seed-line .line-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seed-row .grow { flex: 1; min-width: 0; }
 .seed-row small:empty { display: none; }
 .seed-place { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .seed-place .field-of { display: inline-flex; align-items: center; gap: 6px; }
 .seed-place input { width: 78px; }
-.seed-place .icon.on { color: var(--link); }
+.seed-place .icon.on { color: var(--link); background: var(--pick); }
 .seed-biomes { display: flex; flex-wrap: wrap; gap: 6px; }
 .seed-biomes .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 9px; border: 1px solid var(--border); border-radius: 13px; }
 .seed-biomes .combo { flex: 1 1 200px; }
@@ -50,7 +63,7 @@
 .near-slide input { width: 150px; accent-color: var(--link); }
 .dot.off { background: none; border: 2px solid; }
 .seed-result:hover { background: var(--hover); }
-.seed-result.chosen { background: color-mix(in srgb, var(--link) 18%, transparent); }
+.seed-result.chosen { background: var(--pick); }
 .seed-number { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 5px 9px; text-align: left; }
 .seed-number strong { font-family: var(--mono); font-weight: 600; user-select: text; }
 .seed-number small { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; color: var(--muted); font-variant-numeric: tabular-nums; }

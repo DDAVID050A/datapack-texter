@@ -21,6 +21,8 @@
 	--info: var(--vscode-editorInfo-foreground, #3794ff);
 	--ok: var(--vscode-testing-iconPassed, #73c991);
 	--link: var(--vscode-textLink-foreground, #4daafc);
+	/* What is chosen, in every editor. */
+	--pick: color-mix(in srgb, var(--link) 20%, transparent);
 	--badge: var(--vscode-badge-background, #616161);
 	--badge-fg: var(--vscode-badge-foreground, #f8f8f8);
 	--mono: var(--vscode-editor-font-family, Consolas, monospace);
@@ -71,7 +73,10 @@ button.link:hover { text-decoration: underline; }
 .popup.up { top: auto; bottom: 100%; }
 .option { padding: 2px 8px; cursor: pointer; white-space: nowrap; display: flex; gap: 10px; justify-content: space-between; }
 .option small { color: var(--muted); }
-.option:hover, .option.active { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+.option:has(.named) { align-items: center; padding: 5px 10px; border-radius: 4px; }
+.option .named { display: grid; gap: 1px; }
+.option .named strong { font-weight: 600; }
+.option:hover, .option.active { background: var(--pick); }
 
 /* body */
 #body { flex: 1; min-height: 0; display: flex; }
@@ -172,8 +177,8 @@ select.union { font-size: 0.88em; padding: 0 4px; color: var(--muted); justify-s
 /* output */
 #output { flex: none; border-top: 1px solid var(--border); background: var(--panel); }
 .out-head { display: flex; gap: 4px; align-items: center; padding: 4px 10px; flex-wrap: wrap; }
-.tab { color: var(--muted); padding: 2px 6px; border-radius: 0; border-bottom: 2px solid transparent; }
-.tab.on { color: var(--fg); border-bottom-color: var(--focus); }
+.tab { color: var(--muted); padding: 2px 9px; border-radius: 6px; }
+.tab.on { color: var(--link); background: var(--pick); }
 #output pre { margin: 0; padding: 4px 12px 10px; max-height: 24vh; overflow: auto; font-family: var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; tab-size: 2; }
 
 #toasts { position: fixed; right: 12px; bottom: 48px; display: grid; gap: 6px; z-index: 30; max-width: min(420px, 90vw); }

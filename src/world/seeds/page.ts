@@ -14,7 +14,7 @@ import { divider } from '../webview/divider.ts';
 import { icon } from '../webview/icons.ts';
 import { paces, walk } from '../webview/walk.ts';
 import { CAGED, HEIGHTS, keysOf, PLACES } from './pillars.ts';
-import { bitsOf, isPlan, isRandom, longest, seedBits, type Pace, planOf, type Plan } from './crack.ts';
+import { bitsOf, handsOf, isPlan, isRandom, longest, seedBits, type Pace, planOf, type Plan } from './crack.ts';
 import { Growth } from './features.ts';
 import type { Ask, ToPage, WorldFiles } from './protocol.ts';
 import { EMPTY, resolver, type Resolved } from './resolver.ts';
@@ -34,7 +34,7 @@ import SOURCE from './worker.ts?worker';
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): any; setState(s: any): void };
 const vscode = acquireVsCodeApi();
 /** A filter as it is written here: biomes may be tags, and it may not be ready yet. */
-type Row = { kind: 'structure' | 'biome' | 'feature' | 'slime' | 'pillars'; /** Of the pillars of the End. */ heights?: (number | null)[]; id: string; ids: string[]; x: number; z: number; radius: number; y?: number; not: boolean };
+type Row = { kind: 'structure' | 'biome' | 'feature' | 'slime' | 'pillars'; /** Of the pillars of the End. */ heights?: (number | null)[]; id: string; ids: string[]; x: number; z: number; radius: number; y?: number; not: boolean; /** Whether it is one line; `false` when it was opened by hand, and so stays open when others are added. */ folded?: boolean };
 type Tab = 'render' | 'reverse' | 'resolve';
 interface State { rows: Row[]; /** Which share of the conditions others have to have to be shown, in percent. */ least?: number; dimension: string; from: string; many: number; /** Whether the world was made with structures, as the game asks when one is made. */ built: boolean; /** Whether no seed was written for it, so that the game made one itself. */ random?: boolean; /** The one that is shown. */ seed: string; /** What Coordinate ResolvER has. */ turns?: Resolved; tab: Tab; /** What was found before, the last first: another search begins with these. */ pool: string[] }
 const fresh = (kind: Row['kind']): Row => ({ kind, id: kind === 'feature' ? 'minecraft:patch_pumpkin' : 'minecraft:village_plains', ids: kind === 'biome' ? ['minecraft:plains'] : [], x: 0, z: 0, radius: kind === 'structure' ? 4 : kind === 'feature' ? 8 : 0, not: false, ...(kind === 'pillars' ? { heights: HEIGHTS.map(() => null) } : {}) });
@@ -83,12 +83,13 @@ function counter(): Worker { if (!teller) { teller = hand(); teller.onmessage = 
 /** What part of the seeds has a biome at a place, for those that were asked for. */
 const shares = new Map<string, number>();
 function hands(): Worker[] {
-  if (workers.length) return workers;
-  const many = Math.max(1, Math.min(16, (navigator.hardwareConcurrency || 4) - 2));
+  const many = manyHands();
+  if (workers.length === many) return workers;
+  for (const w of workers) w.terminate();
   workers = Array.from({ length: many }, () => { const w = hand(); w.onmessage = ({ data }) => take(data); w.onerror = (e) => { trouble = e.message; stop(); }; return w; });
   return workers;
 }
-function take(m: { run: number; part?: number; next?: string; checked?: number; tried?: string[]; done?: boolean; found?: Found[]; others?: Found[]; cracked?: number; took?: [number, number]; seen?: number; lows?: string[]; lifted?: number; ends?: boolean; tests?: number; odds?: number; near?: { low: string; from: number; step: number; masks: Uint32Array }; some?: [string, number][]; looked?: number; nearDone?: boolean; error?: string }) {
+function take(m: { run: number; card?: number; failed?: string; part?: number; next?: string; checked?: number; tried?: string[]; done?: boolean; found?: Found[]; others?: Found[]; cracked?: number; took?: [number, number]; seen?: number; lows?: string[]; lifted?: number; ends?: boolean; tests?: number; odds?: number; near?: { low: string; from: number; step: number; masks: Uint32Array }; some?: [string, number][]; looked?: number; nearDone?: boolean; error?: string }) {
   if (m.run !== run || !running) return;
   if (m.error) { trouble = m.error; stop(); return; }
   if (m.odds !== undefined) { odds = m.odds; return; }
@@ -105,6 +106,12 @@ function take(m: { run: number; part?: number; next?: string; checked?: number; 
     if (m.nearDone && !--nearing!.left) nearOver();
     soonTell();
     return;
+  }
+  if (m.card !== undefined) {
+    // Without it, the processors begin anew with all of it.
+    if (m.failed !== undefined) { noCard = true; drawPowers(); run++; spent = [0, 0, 0, 0]; search(); soonTell(); return; }
+    cards[0] += m.cracked!; cards[1] += m.card;
+    if (cards[1] > 1500) pace.card = (cards[0] / cards[1]) * 1000;
   }
   checked += m.checked ?? 0;
   tests += m.tests ?? 0;
@@ -126,7 +133,7 @@ function nearOver() { stop(); drawNear(); if (first && nearly.length) { first = 
 function start() {
   if (!world || !state.rows.length || state.rows.some(problemOf)) return;
   const all = hands(), filters = filtersOf();
-  found = []; nearly = []; store = undefined; nearing = undefined; checked = 0; odds = 0; tests = 0; spent = [0, 0, 0, 0]; trouble = ''; cracking = undefined; whole = false; first = true; running = true; began = performance.now(); lasted = 0; run++;
+  found = []; nearly = []; store = undefined; nearing = undefined; checked = 0; odds = 0; tests = 0; spent = [0, 0, 0, 0]; cards = [0, 0]; trouble = ''; cracking = undefined; whole = false; first = true; running = true; began = performance.now(); lasted = 0; run++;
   // First those of before, as with one more condition they are the most likely ones.
   const by = JSON.stringify([worldAt, state.from, all.length, !!state.random]), own = filters.map((f) => JSON.stringify(f)), more = past.by === by && past.filters.every((f) => own.includes(f));
   past = { by, filters: own, next: more ? past.next : [], not: more ? past.not : new Set() };
@@ -137,6 +144,24 @@ function start() {
   if (!some.length) search();
   tell();
 }
+/** Whether the graphics card is used, as the setting says and where there is one; how much it did, and how long it took. */
+let gpu = true, noCard = false, cards = [0, 0], cardHand: Worker | undefined;
+/** What is used to search: as the settings say, all processors, or these and the graphics card. */
+type Power = 'auto' | 'cpu' | 'gpu';
+let power: Power = 'auto';
+try { const p = localStorage.getItem('seeds.power'); if (p === 'cpu' || p === 'gpu') power = p; } catch { /* As the settings say then. */ }
+const manyHands = () => handsOf(power === 'auto' ? processors : 0), withCard = () => power === 'gpu' || (power === 'auto' && gpu);
+const powers = h('div', { class: 'segments', role: 'radiogroup' }), powerNote = h('small', { class: 'hint' });
+/** Why the graphics card is not used although it is chosen: the most time may go into what only processors do. */
+function tellPower(plan?: Plan | { known: number }) { powerNote.textContent = power !== 'gpu' || !state.rows.length ? '' : noCard ? tr('seed.powerNone') : plan && !partOfCard(plan) ? tr('seed.powerSame') : ''; powerNote.title = powerNote.textContent && !noCard ? tr('seed.powerSameTip') : ''; }
+// Whether there is one is known before the first search.
+void (async () => { await null; try { const g = (navigator as unknown as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu; if (g && await g.requestAdapter()) return; } catch { /* None then. */ } noCard = true; if (world) { drawPowers(); loadNow(); } })();
+function drawPowers() {
+  powers.setAttribute('aria-label', tr('seed.power'));
+  powers.replaceChildren(...([['auto', tr('seed.powerAuto'), tr('seed.powerAutoTip')], ['cpu', 'CPU', tr('seed.powerCpuTip')], ['gpu', 'CPU + GPU', noCard ? tr('seed.powerNone') : tr('seed.powerGpuTip')]] as const).map(([p, text, tip]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(p === power), 'data-power': p, title: tip, disabled: p === 'gpu' && noCard && power !== 'gpu', onclick: () => { if (p === power) return; power = p; try { localStorage.setItem('seeds.power', p); } catch { /* Only for this page then. */ } if (running) stop(); drawPowers(); meterNow(); } }, text)));
+}
+/** Which part of the lower bits the graphics card goes through: as much as it is faster. It takes a moment to begin, and is of no use where seeds are found at once. */
+const partOfCard = (plan: Plan | { known: number } | undefined) => (!withCard() || noCard || !plan || !isPlan(plan) || plan.total < pace.states * threads() * 2 || plan.left > (state.random ? 1e6 : MANY) ? 0 : pace.card / (pace.card + pace.states * threads()));
 /** Then all others, from the first seed on, or from where the search before came to. */
 function search() {
   const all = hands(), filters = filtersOf(), from = worldSeed(state.from), plan = planOf(world!, filters);
@@ -145,7 +170,13 @@ function search() {
     // From other first seeds on others are found first.
     const low = Number(BigInt.asUintN(plan.bits, from)), n = plan.lows.findIndex((l) => l >= low);
     if (n > 0) plan.lows = [...plan.lows.slice(n), ...plan.lows.slice(0, n)];
-    cracking = { plan, done: 0, seen: 0, ends: 0, lows: new Set(), lifts: 0, began: performance.now() }; all.forEach((w, i) => w.postMessage({ type: 'crack', run, world, filters, plan, part: i, parts: all.length, random: state.random, many: !!state.random || plan.left > MANY, keep: plan.left <= 1e6 && filters.length > 1 })); return; }
+    const of = partOfCard(plan), cut = of ? Math.min(plan.lows.length, Math.round(plan.lows.length * of)) : 0;
+    if (cut) {
+      if (!cardHand) { cardHand = hand(); cardHand.onmessage = ({ data }) => take(data); cardHand.onerror = () => take({ run, card: 0, failed: '' }); }
+      cardHand.postMessage({ type: 'card', run, world, filters, plan: { ...plan, lows: plan.lows.slice(0, cut) }, part: 0 });
+    }
+    const own = cut ? { ...plan, lows: plan.lows.slice(cut) } : plan;
+    cracking = { plan, card: !!cut, done: 0, seen: 0, ends: 0, lows: new Set(), lifts: 0, began: performance.now() }; all.forEach((w, i) => w.postMessage({ type: 'crack', run, world, filters, plan: own, part: i, parts: all.length, random: state.random, many: !cut && (!!state.random || plan.left > MANY), keep: plan.left <= 1e6 && filters.length > 1 })); return; }
   all.forEach((w, i) => w.postMessage({ type: 'start', run, world, filters, random: state.random, from: past.next[i] ?? String(from + BigInt(i)), step: all.length, part: i, skip: state.pool }));
 }
 const wasm = (() => { try { return new WebAssembly.Module(new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0])) instanceof WebAssembly.Module; } catch { return false; } })();
@@ -153,14 +184,14 @@ const wasm = (() => { try { return new WebAssembly.Module(new Uint8Array([0, 0x6
 const MANY = 2000, /** Up to a million seeds, which are so many of the lower bits, it is kept what each has; of more, only those that have nearly all. */ NEAR = Math.floor(1e6 / 65536), MISSES = 2;
 /** `misses`: there are too many to keep what each has, so only those are looked for that have all but so many. */
 let nearing: { all: number; left: number; looked: number; misses?: number } | undefined;
-let cracking: { plan: Plan; done: number; /** So many of the lower bits were looked at when there are many. */ seen: number; ends: number; lows: Set<string>; lifts: number; began: number } | undefined, whole = false;
+let cracking: { plan: Plan; /** Whether the graphics card has a part of it. */ card: boolean; done: number; /** So many of the lower bits were looked at when there are many. */ seen: number; ends: number; lows: Set<string>; lifts: number; began: number } | undefined, whole = false;
 /** How far the computing is: each of the lower bits that fit goes to all processors, which look at its seeds; at the end there are no others. */
 function followed(done: number, lows: string[], lifted: number, ends: boolean) {
   const c = cracking;
   if (!c) return;
   c.done += done; c.lifts -= lifted; if (ends) c.ends++;
-  for (const low of lows) { if (c.lows.has(low)) continue; c.lows.add(low); c.lifts += workers.length; for (const w of workers) w.postMessage({ type: 'lift', run, low }); }
-  if (c.ends >= workers.length && !c.lifts) {
+  for (const low of lows) { if (c.lows.has(low)) continue; c.lows.add(low); /* There are only one or two that the game makes itself. */ const by = state.random ? [workers[c.lows.size % workers.length]] : workers; c.lifts += by.length; for (const w of by) w.postMessage({ type: 'lift', run, low }); }
+  if (c.ends >= workers.length + (c.card ? 1 : 0) && !c.lifts) {
     whole = true;
     // What was left out by a condition or two may be right all the same: so it is kept of all of them what they have.
     if (!c.lows.size || c.lows.size > MANY * 2 || state.rows.length < 2 || state.rows.length > 32 || state.random) { stop(); return; }
@@ -170,7 +201,7 @@ function followed(done: number, lows: string[], lifted: number, ends: boolean) {
     workers.forEach((w, i) => w.postMessage({ type: 'near', run, world, filters: filtersOf(), lows: [...c.lows], part: i, parts: workers.length, misses }));
   }
 }
-function stop() { if (running) { try { localStorage.setItem('seeds.pace', JSON.stringify(pace)); } catch { /* Only for now then. */ } lasted = performance.now() - began; const now = found.map((f) => f.seed), is = new Set(now); state.pool = [...now, ...state.pool.filter((s) => !is.has(s))].slice(0, POOL); save(); } running = false; for (const w of [...workers, ...(teller ? [teller] : [])]) w.postMessage({ type: 'stop' }); tell(); }
+function stop() { if (running) { try { localStorage.setItem('seeds.pace2', JSON.stringify(pace)); } catch { /* Only for now then. */ } lasted = performance.now() - began; const now = found.map((f) => f.seed), is = new Set(now); state.pool = [...now, ...state.pool.filter((s) => !is.has(s))].slice(0, POOL); save(); } running = false; for (const w of [...workers, ...(teller ? [teller] : []), ...(cardHand ? [cardHand] : [])]) w.postMessage({ type: 'stop' }); tell(); }
 let telling = false;
 const soonTell = () => { if (telling) return; telling = true; setTimeout(() => { telling = false; tell(); }, 120); };
 
@@ -194,6 +225,46 @@ const rares = () => Object.keys(world?.rare ?? {}).sort();
 const structures = () => { const w = world; if (!w) return []; const placed = new Set(w.sets.flatMap((s) => s.entries.filter((e) => w.structures[e.id]).map((e) => e.id))), there = new Set(biomesIn(w)); return [...[...placed].sort(), ...Object.keys(w.structures).filter((id) => !placed.has(id) && w.structures[id].biomes.some((b) => there.has(b))).sort()]; };
 /** What players call it, in their language; those of the same kind share a name. */
 function called(id: string): string { for (let n = short(id); n; n = n.includes('_') ? n.slice(0, n.lastIndexOf('_')) : '') { const key = `seed.at.${n}`, t = tr(key); if (t !== key) return t; } return ''; }
+/** The kind of it in their language, such as that of the plains, where there are several. */
+function titleOf(id: string): string {
+  const n = short(id), name = called(id);
+  if (!name) return n;
+  let base = n;
+  while (base && tr(`seed.at.${base}`) === `seed.at.${base}`) base = base.includes('_') ? base.slice(0, base.lastIndexOf('_')) : '';
+  const rest = n.slice(base.length + 1), key = `seed.of.${rest}`, kind = rest ? tr(key) : '';
+  return kind && kind !== key ? `${name} (${kind})` : name;
+}
+/** What a condition is about, in one line. */
+function lineOf(r: Row): string {
+  const what = r.kind === 'structure' || r.kind === 'feature' ? (called(r.id) ? `${titleOf(r.id)} (${r.id})` : r.id) : r.kind === 'biome' ? r.ids.map((id) => (id.startsWith('#') ? '#' + short(id.slice(1)) : short(id))).join(', ') : r.kind === 'slime' ? `${r.x}, ${r.z}` : `${(r.heights ?? []).filter((v) => v !== null).length}/${HEIGHTS.length}`;
+  return `${namesNow()[r.kind]}: ${what}`;
+}
+/** All of them as one line each, or all open; how they are is kept with them, and no search stops for it. */
+const foldAll = h('button', { type: 'button', class: 'icon compact-mode', onclick: () => { const to = !allFolded(); for (const r of state.rows) r.folded = to; save(); drawRows(); } }, icon('compact')), allFolded = () => state.rows.length > 0 && state.rows.every((r) => r.folded);
+function fold(i: number, to: boolean) { state.rows[i].folded = to; save(); drawRows(); list.querySelector<HTMLElement>(`[data-row="${i}"] .fold-row`)?.focus(); }
+const folder = (r: Row, i: number) => { const name = tr(r.folded ? 'ground.unfold' : 'ground.fold'), b = button('icon fold-row', name, (e?: Event) => { e?.stopPropagation(); fold(i, !r.folded); }, icon('chevron')); b.setAttribute('aria-expanded', String(!r.folded)); return b; };
+/** What is found: a list may be folded, and its seeds may be one line each. */
+const folds = { found: false, near: false, lines: false };
+try { Object.assign(folds, JSON.parse(localStorage.getItem('seeds.folds') ?? '{}')); } catch { /* All is open then. */ }
+const shows: (() => void)[] = [], refold = () => { try { localStorage.setItem('seeds.folds', JSON.stringify(folds)); } catch { /* Only for this page then. */ } for (const f of shows) f(); };
+function folding(of: 'found' | 'near', parts: HTMLElement[]): HTMLElement {
+  const b = button('icon fold-row', '', () => { folds[of] = !folds[of]; refold(); }, icon('chevron')), show = () => { const name = folds[of] ? tr('ground.unfold') : tr('ground.fold'); b.title = name; b.setAttribute('aria-label', name); b.setAttribute('aria-expanded', String(!folds[of])); for (const el of parts) el.classList.toggle('folded', folds[of]); };
+  shows.push(show); show();
+  return b;
+}
+function lining(): HTMLElement {
+  const b = button('icon compact-mode', tr('seed.lines'), () => { folds.lines = !folds.lines; refold(); }, icon('compact')), show = () => { b.setAttribute('aria-pressed', String(folds.lines)); results.classList.toggle('lines', folds.lines); };
+  shows.push(show); show();
+  return b;
+}
+const removeRow = (i: number) => { state.rows.splice(i, 1); picking = undefined; changed(); };
+function line(r: Row, i: number): HTMLElement {
+  const text = lineOf(r), el = h('div', { class: 'list-row seed-row seed-line', tabIndex: 0, role: 'button', 'data-row': String(i), title: text, onclick: () => fold(i, false) },
+    h('div', { class: 'list-head' }, folder(r, i), Object.assign(h('i', { class: 'dot' }), { style: `background: ${barOf(i)}` }), h('span', { class: 'grow line-text' }, text), r.not ? h('small', { class: 'hint' }, tr('seed.not')) : undefined, button('icon danger', tr('seed.remove'), (e?: Event) => { e?.stopPropagation(); removeRow(i); }, '✕')),
+    h('small', { class: 'hint warn', 'data-problem': '' }));
+  el.onkeydown = (e) => { if (e.target !== el) return; if (isDelete(e)) { e.preventDefault(); removeRow(i); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fold(i, false); } };
+  return el;
+}
 /** The pillars of the End as they stand, seen from above, north at the top; each height is there once. */
 function pillars(r: Row): HTMLElement {
   const heights = (r.heights ??= HEIGHTS.map(() => null)), many = h('small', { class: 'hint' }), all: HTMLSelectElement[] = [], show = () => {
@@ -237,35 +308,36 @@ function whereOf(r: Row): { el: HTMLElement; show(): void } {
 function row(r: Row, i: number): HTMLElement {
   const where = whereOf(r);
   const blocks = h('small', { class: 'hint' }), about = () => { const a = areaOf(r); blocks.textContent = r.kind === 'pillars' ? '' : r.kind === 'feature' ? `Chunk ${Math.floor(r.x / 16)}, ${Math.floor(r.z / 16)}` : tr('seed.blocks', a.x0, a.x1 - 1, a.z0, a.z1 - 1); }, moved = () => { about(); changed(false); };
-  const kind = h('select', { 'aria-label': tr('seed.filters'), onchange: () => { const to = kind.value as Row['kind'], scale = to === 'feature' ? (r.kind === 'feature' ? 1 : 16) : r.kind === 'feature' ? 1 / 16 : 1; state.rows[i] = { ...fresh(to), x: Math.floor(r.x * scale), z: Math.floor(r.z * scale), not: r.not }; changed(); } }, ...KINDS.map((k) => h('option', { value: k }, namesNow()[k])));
+  const kind = h('select', { 'aria-label': tr('seed.filters'), onchange: () => { const to = kind.value as Row['kind'], scale = to === 'feature' ? (r.kind === 'feature' ? 1 : 16) : r.kind === 'feature' ? 1 / 16 : 1; state.rows[i] = { ...fresh(to), x: Math.floor(r.x * scale), z: Math.floor(r.z * scale), not: r.not, folded: r.folded }; changed(); } }, ...KINDS.map((k) => h('option', { value: k }, namesNow()[k])));
   kind.value = r.kind;
-  const known = () => (r.kind === 'feature' ? rares() : structures()), what = r.kind === 'structure' || r.kind === 'feature' ? combo(r.id, () => known().map((value) => ({ value, find: whereIs(r, value).map(short).join(' '), hint: [called(value), r.kind === 'feature' ? often(world!.rare[value].many) : '', fewOf(whereIs(r, value))].filter(Boolean).join(' · ') })), { 'aria-label': namesNow()[r.kind], onvalue: (t, done) => { const id = t.trim(); if (!id || full(id) === r.id) return; if (done || known().includes(full(id))) { r.id = full(id); where.show(); changed(done); } } })
+  const known = () => (r.kind === 'feature' ? rares() : structures()), what = r.kind === 'structure' || r.kind === 'feature' ? combo(r.id, () => known().map((value) => ({ value, name: titleOf(value), find: whereIs(r, value).map(short).join(' '), hint: [r.kind === 'feature' ? often(world!.rare[value].many) : '', fewOf(whereIs(r, value))].filter(Boolean).join(' · ') })), { 'aria-label': namesNow()[r.kind], onvalue: (t, done) => { const id = t.trim(); if (!id || full(id) === r.id) return; if (done || known().includes(full(id))) { r.id = full(id); where.show(); changed(done); } } })
     : r.kind === 'biome' ? h('div', { class: 'seed-biomes' }, ...r.ids.map((id, k) => h('span', { class: 'chip' }, Object.assign(h('i', { class: 'dot' }), { style: `background: rgb(${(id.startsWith('#') ? [150, 150, 150] : biomeColor(id)).join()})` }), id.startsWith('#') ? '#' + short(id.slice(1)) : short(id), button('icon', tr('seed.remove'), () => { r.ids = r.ids.filter((_, n) => n !== k); changed(); }, '✕'))),
       combo('', () => [...(world ? biomesIn(world) : []), ...biomeTags(files, version).map((x) => '#' + x)].filter((x) => !r.ids.includes(x)).map((value) => ({ value })), { placeholder: '+ ' + tr('seed.biome'), 'aria-label': tr('seed.biome'), onvalue: (t, done) => { const id = t.trim(), is = id.startsWith('#') ? '#' + full(id.slice(1)) : full(id); if (done && id && !r.ids.includes(is)) { r.ids = [...r.ids, is]; changed(); } } })) : undefined;
   about();
   const place = (n: 'x' | 'z') => coordinate(n, (r.kind === 'feature' ? 'Block ' : 'Chunk ') + n.toUpperCase(), r[n], () => (r.kind === 'feature' ? 400 : 60), (v) => { r[n] = v; moved(); }), pick = button(`icon${picking === i ? ' on' : ''}`, tr('seed.pick'), () => { picking = picking === i ? undefined : i; drawRows(); if (picking !== undefined) { toTab('render'); view.toMap(); view.fit(); view.show(); } }, icon('target'));
-  const el = h('div', { class: 'list-row seed-row', tabIndex: 0, 'data-row': String(i) }, h('div', { class: 'list-head' }, Object.assign(h('i', { class: 'dot' }), { style: `background: ${barOf(i)}` }), h('div', { class: 'grow field-of' }, kind), r.kind === 'pillars' ? undefined : segments(r.not, (v) => { r.not = v; changed(); }), button('icon danger', tr('seed.remove'), () => { state.rows.splice(i, 1); picking = undefined; changed(); }, '✕')),
+  const el = h('div', { class: 'list-row seed-row', tabIndex: 0, 'data-row': String(i) }, h('div', { class: 'list-head' }, folder(r, i), Object.assign(h('i', { class: 'dot' }), { style: `background: ${barOf(i)}` }), h('div', { class: 'grow field-of' }, kind), r.kind === 'pillars' ? undefined : segments(r.not, (v) => { r.not = v; changed(); }), button('icon danger', tr('seed.remove'), () => removeRow(i), '✕')),
     what && h('div', { class: 'field-of' }, what),
     r.kind === 'structure' || r.kind === 'feature' ? where.el : undefined,
     r.kind === 'pillars' ? pillars(r) : h('div', { class: 'seed-place' }, h('span', { class: 'hint' }, r.kind === 'feature' ? 'Block' : 'Chunk'), place('x'), place('z'), pick, button('secondary f3', tr('seed.f3Tip'), () => vscode.postMessage({ type: 'paste', row: i }), 'F3+C'), number(tr('seed.radius'), r.kind === 'feature' ? tr('seed.radiusBlocks') : tr('seed.radiusTip'), r.radius, (v) => { r.radius = v ?? 0; moved(); }, '', 0, r.kind === 'feature' ? 300 : 1000), ...(r.kind === 'biome' ? [number(tr('seed.height'), tr('seed.heightTip'), r.y, (v) => { r.y = v; moved(); }, tr('seed.surface'), -2032, 2031)] : [])),
     h('div', { class: 'seed-about' }, blocks, h('small', { class: 'hint', 'data-bits': '', title: tr('seed.bitsTip') })), h('small', { class: 'hint warn', 'data-problem': '' }), ...(r.kind === 'structure' && world?.sets.some((s) => read(s.placement).kind === 'concentric_rings' && s.entries.some((e) => e.id === r.id)) ? [h('small', { class: 'hint' }, tr('seed.rings'))] : []), ...(r.kind === 'feature' ? [h('small', { class: 'hint' }, tr('seed.ground'))] : []));
-  el.onkeydown = (e) => { if (isDelete(e) && e.target === el) { e.preventDefault(); state.rows.splice(i, 1); changed(); } };
+  el.onkeydown = (e) => { if (isDelete(e) && e.target === el) { e.preventDefault(); removeRow(i); } };
   if (r.kind !== 'pillars') el.addEventListener('paste', (e) => { const text = e.clipboardData?.getData('text/plain') ?? ''; if (placeIn(text)) { e.preventDefault(); putPlace(i, text); } });
   return el;
 }
 function checkRows() { for (const el of list.querySelectorAll<HTMLElement>('[data-row]')) { const r = state.rows[Number(el.dataset.row)], p = el.querySelector('[data-problem]'); if (r && p) p.textContent = problemOf(r); } }
 function drawRows() {
-  list.replaceChildren(...state.rows.map(row), h('div', { class: 'seed-add' }, ...KINDS.filter((k) => k !== 'pillars' || !state.rows.some((r) => r.kind === k)).map((k) => h('button', { type: 'button', class: 'add-value', 'data-add': k, onclick: () => { state.rows.push({ ...fresh(k), ...(k === 'structure' && !structures().includes('minecraft:village_plains') ? { id: structures()[0] ?? '' } : {}), ...(k === 'feature' && !rares().includes('minecraft:patch_pumpkin') ? { id: rares()[0] ?? '' } : {}), ...(k === 'biome' && world && !biomesIn(world).includes('minecraft:plains') ? { ids: biomesIn(world).slice(0, 1) } : {}) }); changed(); } }, '+ ' + namesNow()[k]))));
+  { const all = allFolded(), name = all ? tr('seed.unfoldAll') : tr('seed.foldAll'); foldAll.title = name; foldAll.setAttribute('aria-label', name); foldAll.setAttribute('aria-pressed', String(all)); foldAll.hidden = !state.rows.length; }
+  list.replaceChildren(...state.rows.map((r, i) => (r.folded ? line(r, i) : row(r, i))), h('div', { class: 'seed-add' }, ...KINDS.filter((k) => k !== 'pillars' || !state.rows.some((r) => r.kind === k)).map((k) => h('button', { type: 'button', class: 'add-value', 'data-add': k, onclick: () => { for (const r of state.rows) r.folded ??= true; state.rows.push({ ...fresh(k), ...(k === 'structure' && !structures().includes('minecraft:village_plains') ? { id: structures()[0] ?? '' } : {}), ...(k === 'feature' && !rares().includes('minecraft:patch_pumpkin') ? { id: rares()[0] ?? '' } : {}), ...(k === 'biome' && world && !biomesIn(world).includes('minecraft:plains') ? { ids: biomesIn(world).slice(0, 1) } : {}) }); changed(); } }, '+ ' + namesNow()[k]))));
   checkRows();
 }
 let counted = 0, listed = new Map<string, HTMLElement>();
 const nearCount = h('h2', {}), nearShare = h('span', { class: 'hint' }), nearHint = h('small', { class: 'hint' }), nearSlide = h('input', { type: 'range', min: '10', max: '100', step: '5', value: String(state.least ?? 50), 'aria-label': tr('seed.near'), title: tr('seed.nearTip'), oninput: () => { state.least = Number(nearSlide.value); save(); tell(); } });
-const nearHead = h('div', { class: 'seed-near' }, h('div', { class: 'seed-head' }, nearCount, h('label', { class: 'near-slide' }, nearSlide, nearShare)), nearHint), nearRows = h('div', { class: 'seed-rows' }), resultCount = h('h2', {}), resultRows = h('div', { class: 'seed-rows' }), resultNone = h('p', { class: 'hint' }), copyAll = h('button', { type: 'button', class: 'secondary', onclick: () => vscode.postMessage({ type: 'copy', text: found.map((f) => f.seed).join('\n') }) });
+const nearRows = h('div', { class: 'seed-rows' }), nearHead = h('div', { class: 'seed-near' }, h('div', { class: 'seed-head' }, h('span', { class: 'seed-fold' }, folding('near', [nearRows, nearHint]), nearCount), h('label', { class: 'near-slide' }, nearSlide, nearShare)), nearHint), resultCount = h('h2', {}), resultRows = h('div', { class: 'seed-rows' }), resultNone = h('p', { class: 'hint' }), copyAll = h('button', { type: 'button', class: 'secondary', onclick: () => vscode.postMessage({ type: 'copy', text: found.map((f) => f.seed).join('\n') }) });
 const meter = h('div', { class: 'seed-meter', title: '' }), meterBar = h('i', {}), meterMore = h('i', { class: 'more' }), meterText = h('small', {});
 meter.append(h('span', { class: 'track' }, meterBar, meterMore), meterText);
 /** How fast one processor was here, which is kept for the next time. */
-const pace: Pace = { states: 6e7, tests: 3e4, seeds: 7e5, made: 4e4 };
-try { const kept = JSON.parse(localStorage.getItem('seeds.pace') ?? '{}') as Partial<Pace>; for (const k of ['states', 'tests', 'seeds', 'made'] as const) if (kept[k]! > 0) pace[k] = kept[k]!; } catch { /* The usual one then. */ }
+const pace: Pace = { states: 5e7, card: 2e9, tests: 3e4, seeds: 7e5, made: 4e4 };
+try { const kept = JSON.parse(localStorage.getItem('seeds.pace2') ?? '{}') as Partial<Pace>; for (const k of ['states', 'card', 'tests', 'seeds', 'made'] as const) if (kept[k]! > 0) pace[k] = kept[k]!; } catch { /* The usual one then. */ }
 function timed(m: { cracked?: number; took?: [number, number]; tests?: number; checked?: number }) {
   if (m.took) { spent[0] += m.cracked!; spent[1] += m.took[0]; spent[2] += m.tests!; spent[3] += m.took[1]; }
   if (spent[1] > 2000 * workers.length) pace.states = (spent[0] / spent[1]) * 1000;
@@ -275,7 +347,9 @@ function timed(m: { cracked?: number; took?: [number, number]; tests?: number; c
 }
 /** How many bits the seeds have that are looked for: the game makes only 2^48 itself. */
 const sizeNow = () => (state.random ? 48 : seedBits(version)), paceNow = (): Pace => (state.random ? { ...pace, tests: pace.made, seeds: Math.min(pace.seeds, 2e5) } : pace);
-const threads = () => workers.length || Math.max(1, Math.min(16, (navigator.hardwareConcurrency || 4) - 2));
+const threads = () => manyHands();
+/** Of the setting: 0 is all of them. */
+let processors = 0;
 /** How long, in the unit that fits. */
 function lasting(s: number): string {
   const [n, unit] = s < 1 ? [1, 'second'] : s < 60 ? [s, 'second'] : s < 3600 ? [s / 60, 'minute'] : s < 86400 ? [s / 3600, 'hour'] : s < 86400 * 365 ? [s / 86400, 'day'] : [s / 86400 / 365, 'year'];
@@ -302,8 +376,9 @@ const science = (v: number) => { if (v < 1e5) return Math.round(v).toLocaleStrin
 const load = h('div', { class: 'seed-load' }), loadPart = h('strong', {}), loadNote = h('small', { class: 'hint' }), loadBar = h('i', {}), loadFacts = h('div', { class: 'load-facts' });
 load.append(h('div', { class: 'load-head' }, loadPart, loadNote), h('div', { class: 'track' }, loadBar), loadFacts);
 function loadNow() {
-  const plan = told?.plan, size = sizeNow(), pace = paceNow(), c = cracking, n = threads(), format = (v: number) => new Intl.NumberFormat(document.documentElement.lang || 'en', v < 1e5 ? { maximumFractionDigits: 0 } : { notation: 'compact', maximumSignificantDigits: 4 }).format(v);
+  const plan = told?.plan, size = sizeNow(), c = cracking, n = threads(), card = c && running ? c.card : partOfCard(plan) > 0, was = paceNow(), pace = card ? { ...was, states: was.states + was.card / n } : was, format = (v: number) => new Intl.NumberFormat(document.documentElement.lang || 'en', v < 1e5 ? { maximumFractionDigits: 0 } : { notation: 'compact', maximumSignificantDigits: 4 }).format(v);
   load.hidden = !world || !state.rows.length;
+  tellPower(plan);
   if (!plan) { loadFacts.replaceChildren(); return; }
   // Of all that are left by the conditions so many were passed, whether by going through them or by computing them.
   const { low, high, biomes } = told!.bits, all = 2 ** Math.max(0, size - Math.min(size, Math.min(48, low) + high + biomes)), time = longest(plan, size, pace, n), seeds = isPlan(plan) ? Math.max(1, plan.left) * 2 ** (size - 48) : 2 ** size;
@@ -315,7 +390,7 @@ function loadNow() {
   loadBar.style.width = `${Math.min(100, percent)}%`;
   load.classList.toggle('running', running);
   const cell = (name: string, value: string, tip: string) => h('div', { title: tip }, h('small', {}, name), h('span', {}, value));
-  loadFacts.replaceChildren(cell(tr('seed.counted'), `${format(whole ? toCount : Math.min(count, toCount))} / ${format(toCount)}`, tr('seed.countedTip')), cell(tr('seed.pace'), tr('seed.perSecond', format(speed)), tr('seed.paceTip')), running && !whole ? cell(tr('seed.remain'), remain(part > 0.002 && took > 3 ? (took * (1 - part)) / part : time * (1 - part)), tr('seed.longestTip')) : cell(tr('seed.longest'), whole ? tr('seed.finished') : lasting(time * (1 - part)), tr('seed.longestTip')), cell(tr('seed.due'), tr('seed.dueCount', science(Math.max(1, all))), tr('seed.dueTip')));
+  loadFacts.replaceChildren(cell(tr('seed.counted'), `${format(whole ? toCount : Math.min(count, toCount))} / ${format(toCount)}`, tr('seed.countedTip')), cell(tr('seed.pace'), tr('seed.perSecond', format(speed)) + (card ? ' · GPU' : ''), tr('seed.paceTip')), running && !whole ? cell(tr('seed.remain'), remain(part > 0.002 && took > 3 ? (took * (1 - part)) / part : time * (1 - part)), tr('seed.longestTip')) : cell(tr('seed.longest'), whole ? tr('seed.finished') : lasting(time * (1 - part)), tr('seed.longestTip')), cell(tr('seed.due'), tr('seed.dueCount', science(Math.max(1, all))), tr('seed.dueTip')));
   if (!running) remain();
 }
 /** What the conditions tell, which takes a moment to compute and so is kept. */
@@ -406,7 +481,7 @@ function tell() {
   resultNone.classList.toggle('warn', whole || due >= 8);
   resultNone.textContent = found.length ? '' : due >= 8 && !whole ? tr('seed.doubt', big(due)) : running ? '' : whole ? tr('seed.noneAtAll') : checked ? tr('seed.none') : '';
   meterNow();
-  if (!results.childElementCount) results.append(h('div', { class: 'seed-head' }, resultCount, copyAll), resultRows, resultNone, nearHead, nearRows);
+  if (!results.childElementCount) results.append(h('div', { class: 'seed-head' }, h('span', { class: 'seed-fold' }, folding('found', [resultRows, resultNone]), resultCount), h('span', { class: 'seed-keep' }, lining(), copyAll)), resultRows, resultNone, nearHead, nearRows);
   nearHead.hidden = !store;
   { const rows = close.map(([, row]) => row), there = [...nearRows.children]; if (there.length !== rows.length || rows.some((el, n) => el !== there[n])) nearRows.replaceChildren(...rows); }
   const there = [...resultRows.children], rows = now.map(([, row]) => row);
@@ -479,7 +554,7 @@ let wide = Number(keep('share'));
 const between: HTMLElement = divider((part) => share(part));
 function share(to?: number | null) { if (to !== undefined) { wide = to ?? 0; keep('share', String(wide)); } left.parentElement?.style.setProperty('--left', `${((wide || 0.42) * 100).toFixed(2)}%`); }
 function build() {
-  places ??= resolver({ state: state.turns!, save, version: () => version, post: (m) => vscode.postMessage(m), worker: hand, button, science, lasting, countdown });
+  places ??= resolver({ state: state.turns!, save, version: () => version, post: (m) => vscode.postMessage(m), worker: hand, hands: manyHands, button, science, lasting, countdown });
   const app = document.getElementById('app')!, dims = allDimensions(files, version);
   if (!dims.includes(state.dimension)) state.dimension = dims[0] ?? '';
   world = worldOf(files, version, state.dimension);
@@ -492,7 +567,8 @@ function build() {
   dimension.value = state.dimension; pick.value = version;
   go.onclick = () => (running ? stop() : start());
   const head = h('header', { id: 'top' }, h('div', { class: 'title-block' }, h('h1', {}, 'World AnalyzER')), h('label', { class: 'versionpick field-of seed-dimension' }, tr('seed.dimension'), dimension), h('label', { class: 'versionpick field-of' }, 'Minecraft', pick), h('label', { class: 'round-check', title: tr('seed.builtTip') }, built, tr('seed.built')));
-  left.replaceChildren(h('div', { class: 'seed-head' }, h('h2', {}, tr('seed.filters')), h('span', { class: 'seed-keep' }, copyButton((m) => vscode.postMessage(m), () => writeConditions({ rows: state.rows, version, dimension: state.dimension, built: state.built, random: state.random }), tr('seed.copyRows')), button('secondary', tr('seed.pasteRowsTip'), () => vscode.postMessage({ type: 'paste', row: -1 }), tr('seed.pasteRows')))), pastedNote, convert, list, meter, h('div', { class: 'seed-ask' }, h('label', { class: 'field-of' }, tr('seed.from'), from), button('icon shuffle', tr('seed.random'), () => { state.from = String(BigInt.asIntN(64, (BigInt(Math.floor(Math.random() * 2 ** 32)) << 32n) | BigInt(Math.floor(Math.random() * 2 ** 32)))); from.value = state.from; save(); if (running) stop(); }, icon('shuffle')), number(tr('seed.many'), '', state.many, (v) => { state.many = v ?? 20; save(); tell(); }, '', 1, 500), go), h('label', { class: 'round-check', title: tr('seed.madeTip') }, made, tr('seed.made')), load, progress);
+  drawPowers();
+  left.replaceChildren(h('div', { class: 'seed-head' }, h('h2', {}, tr('seed.filters')), h('span', { class: 'seed-keep' }, foldAll, copyButton((m) => vscode.postMessage(m), () => writeConditions({ rows: state.rows, version, dimension: state.dimension, built: state.built, random: state.random }), tr('seed.copyRows')), button('secondary', tr('seed.pasteRowsTip'), () => vscode.postMessage({ type: 'paste', row: -1 }), tr('seed.pasteRows')))), pastedNote, convert, list, meter, h('div', { class: 'seed-ask seed-power' }, h('span', { class: 'hint' }, tr('seed.power')), powers, powerNote), h('div', { class: 'seed-ask' }, h('label', { class: 'field-of' }, tr('seed.from'), from), button('icon shuffle', tr('seed.random'), () => { state.from = String(BigInt.asIntN(64, (BigInt(Math.floor(Math.random() * 2 ** 32)) << 32n) | BigInt(Math.floor(Math.random() * 2 ** 32)))); from.value = state.from; save(); if (running) stop(); }, icon('shuffle')), number(tr('seed.many'), '', state.many, (v) => { state.many = v ?? 20; save(); tell(); }, '', 1, 500), go), h('label', { class: 'round-check', title: tr('seed.madeTip') }, made, tr('seed.made')), load, progress);
   app.replaceChildren(head, tabs, h('div', { id: 'body', class: 'seeds' }, left, between, results, view.el, places.el));
   if (turnsAt !== version) { const first = !turnsAt; turnsAt = version; if (first) places.begin(); else places.renew(); }
   share();
@@ -517,7 +593,7 @@ function toTab(to: Tab) {
 walk(() => view.space(), (x, y, up, whole) => { if (tab === 'render') view.go(x, y, up, whole); }, () => STRIDE);
 function ask(m: Ask) { if (m.tab) tab = state.tab = m.tab; if (m.dimension && Object.keys(dimensionsOf(files, version)).includes(m.dimension)) state.dimension = m.dimension; if (m.structure) { stop(); tab = state.tab = 'reverse'; state.built = true; state.rows = [{ ...fresh('structure'), id: full(m.structure) }]; found = []; checked = 0; for (const d of Object.keys(dimensionsOf(files, version))) if (worldOf(files, version, d)?.sets.some((s) => s.entries.some((e) => e.id === full(m.structure!)))) { state.dimension = d; break; } } if (m.seed) { shown = state.seed = String(worldSeed(m.seed)); if (m.structure) state.from = m.seed; } save(); }
 window.addEventListener('message', ({ data: m }: MessageEvent<ToPage>) => {
-  if (m.type === 'init') { setTexts(m.texts.lang as never, m.texts.own, m.texts.english); files = m.files; version = m.version; versions = m.versions; paces(m.settings as Obj); view.settings(m.settings); if (m.ask) ask(m.ask); build(); }
+  if (m.type === 'init') { setTexts(m.texts.lang as never, m.texts.own, m.texts.english); files = m.files; version = m.version; versions = m.versions; paces(m.settings as Obj); processors = Number((m.settings as Obj).processors) || 0; gpu = (m.settings as Obj).gpu !== false; view.settings(m.settings); if (m.ask) ask(m.ask); build(); }
   if (m.type === 'files' && saved !== undefined) { ownFiles = m.files; return; }
   if (m.type === 'save') {
     const s = m.save;
@@ -538,7 +614,7 @@ window.addEventListener('message', ({ data: m }: MessageEvent<ToPage>) => {
   if (m.type === 'signs') void view.signs(m.textures);
   if (m.type === 'copied') copied();
   if (m.type === 'pasted') { if (m.row === -2) view.put(m.text); else if (m.row < 0) putConditions(m.text); else putPlace(m.row, m.text); }
-  if (m.type === 'settings') { paces(m as Obj); view.settings(m as Obj); }
+  if (m.type === 'settings') { paces(m as Obj); processors = Number(m.processors) || 0; if (gpu !== (m.gpu !== false)) { gpu = m.gpu !== false; drawPowers(); } meterNow(); view.settings(m as Obj); }
 });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && picking !== undefined) toTab('reverse'); });
 vscode.postMessage({ type: 'ready' });

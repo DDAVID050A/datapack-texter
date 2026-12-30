@@ -14,7 +14,7 @@
 .part { display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 4px 12px; text-align: left; border-radius: 0; border: 0; border-left: 2px solid transparent; }
 .part.inner { padding-left: 22px; }
 .part:hover { background: var(--hover); }
-.part[aria-current='true'] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #fff); }
+.part[aria-current='true'] { background: var(--pick); }
 .part.has-warning { border-left-color: var(--warning); }
 .part.has-error { border-left-color: var(--error); }
 .part-name { flex: none; }
@@ -33,7 +33,7 @@
 .stage-tools .pane-title { padding: 4px 0; }
 .modes { display: flex; border: 1px solid var(--border); border-radius: 3px; }
 .modes button { border-radius: 2px; color: var(--muted); }
-.modes button[aria-checked='true'] { background: var(--btn2); color: var(--btn2-fg); }
+.modes button[aria-checked='true'] { color: var(--link); background: var(--pick); }
 .screen { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 3px; max-width: 1280px; }
 .screen-canvas { display: block; width: 100%; }
 .typed, .typed:focus { position: absolute; color: #e0e0e0; background: #000; border: 1px solid #fff; border-radius: 0; outline: 0; resize: none; font-family: sans-serif; }

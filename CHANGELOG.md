@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0
+
+- Seed ReversER is much faster: only the places where both the X and the Z of the first structure are right are gone through, structures are computed on the graphics card too (WebGPU, where there is one), all processors are used, and biomes are computed in WebAssembly.
+- Search power is chosen in Seed ReversER: Auto, CPU or CPU + GPU. `datapackTexter.seeds.processors` sets how many processors are used (`Max` by default), and `datapackTexter.seeds.gpu` whether the graphics card is.
+- The conditions of Seed ReversER can be folded to one line each. A new one folds those before it, but for those that were opened by hand. The lists of seeds can be folded too, or have one line for each seed.
+- The lists of structures and features show the name above the ID, with the kind, such as Village (Plains).
+- What is chosen looks the same in all editors.
+
 ## 2.1.5
 
 - The server of **Exact** keeps running when one goes back to Light, and after some minutes without use; it stops when World AnalyzER, or the editor, is closed.

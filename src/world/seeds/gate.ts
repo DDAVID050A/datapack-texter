@@ -13,14 +13,16 @@ const DEPTH = PARAMETERS.indexOf('depth');
 
 export const u = (n: number): number[] => { const out: number[] = []; do { const b = n & 127; n >>>= 7; out.push(n ? b | 128 : b); } while (n); return out; };
 export const s = (n: bigint): number[] => { const out: number[] = []; for (;;) { const b = Number(n & 127n); n >>= 7n; if ((n === 0n && !(b & 64)) || (n === -1n && b & 64)) { out.push(b); return out; } out.push(b | 128); } };
-const I32 = 0x7f, I64 = 0x7e, F64 = 0x7c, VOID = 0x40, END = 0x0b, GRADS = 256, RECORDS = 1024;
+const I32 = 0x7f, I64 = 0x7e, F64 = 0x7c, VOID = 0x40, END = 0x0b, GRADS = 256, RECORDS = 1024, /** Where the octaves of the last seed are kept, and how much each takes: its seed, its place, and its 256 numbers. */ KEPT = 65536, EACH = 320, PAGES = 8;
 const GRADIENT = [1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1, 0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 1, 1, 0, 0, -1, 1, -1, 1, 0, 0, -1, -1];
 
 /** `value(seed, noise, x, z, y)`. A noise is its name, how many octaves it has, and for each its name, both frequencies and how much it counts. */
 function moduleOf(): Uint8Array {
   const get = (n: number) => [0x20, n], set = (n: number) => [0x21, n], tee = (n: number) => [0x22, n], i = (n: number) => [0x41, ...s(BigInt(n))], l = (n: bigint) => [0x42, ...s(BigInt.asIntN(64, n))], f = (n: number) => [0x44, ...new Uint8Array(new Float64Array([n]).buffer)], call = (n: number) => [0x10, n];
-  const LO = [0x23, 0], HI = [0x23, 1], setLO = [0x24, 0], setHI = [0x24, 1], add = 0x6a, and = 0x71, addL = 0x7c, mulL = 0x7e, andL = 0x83, xorL = 0x85, shlL = 0x86, shrL = 0x88, rotL = 0x89, addF = 0xa0, subF = 0xa1, mulF = 0xa2, floor = 0x9c;
-  const loadL = (at: number) => [0x29, 3, ...u(at)], loadF = (at: number) => [0x2b, 3, ...u(at)], byte = [0x2d, 0, 0], put = [0x3a, 0, 0];
+  const LO = [0x23, 0], HI = [0x23, 1], setLO = [0x24, 0], setHI = [0x24, 1], BASE = [0x23, 2], setBASE = [0x24, 2], TAG = [0x23, 3], setTAG = [0x24, 3], add = 0x6a, and = 0x71, addL = 0x7c, mulL = 0x7e, andL = 0x83, xorL = 0x85, shlL = 0x86, shrL = 0x88, rotL = 0x89, addF = 0xa0, subF = 0xa1, mulF = 0xa2, floor = 0x9c;
+  const loadL = (at: number) => [0x29, 3, ...u(at)], loadF = (at: number) => [0x2b, 3, ...u(at)];
+  // The numbers of an octave are where BASE says, after its seed and place.
+  const byte = [...BASE, 0x6a, 0x2d, 0, 64], put = [0x3a, 0, 64], spot = (n: number) => [...get(n), ...BASE, 0x6a];
   const MIX = 0, NEXT = 1, DOT = 2, SMOOTH = 3, LERP = 4, PERLIN = 5, NAMED = 6;
   const shaken = (n: bigint, by: bigint) => [...get(0), ...get(0), ...l(n), shrL, xorL, ...l(by), mulL, ...set(0)];
   const mix = [...shaken(30n, 0xbf58476d1ce4e5b9n), ...shaken(27n, 0x94d049bb133111ebn), ...get(0), ...get(0), ...l(31n), shrL, xorL];
@@ -33,14 +35,19 @@ function moduleOf(): Uint8Array {
   const at = (n: number) => [...get(n), ...i(255), and, ...byte], corner = (p: number, z: number, x: number, y: number) => [...get(p), ...get(5), add, ...i(z), add, ...get(0), ...f(x), subF, ...get(2), ...f(y), subF, ...get(1), ...f(z), subF, ...call(DOT)];
   const whole = (v: number, to: number) => [...get(v), floor, 0xaa, ...set(to), ...get(v), ...get(v), floor, subF, ...set(v)];
   const perlin = [
-    ...get(0), ...offset, addF, ...set(0), ...get(2), ...offset, addF, ...set(2), ...get(1), ...offset, addF, ...set(1),
-    0x03, VOID, ...get(6), ...get(6), ...put, ...get(6), ...i(1), add, ...tee(6), ...i(256), 0x49, 0x0d, 0, END, ...i(0), ...set(6),
+    // Made once for each seed: the same seed has them at all its places.
+    ...BASE, 0x29, 3, 0, ...TAG, 0x51, ...BASE, 0x2d, 0, 32, and, 0x45, 0x04, VOID,
+    ...BASE, ...offset, 0x39, 3, 8, ...BASE, ...offset, 0x39, 3, 16, ...BASE, ...offset, 0x39, 3, 24,
+    0x03, VOID, ...spot(6), ...get(6), ...put, ...get(6), ...i(1), add, ...tee(6), ...i(256), 0x49, 0x0d, 0, END, ...i(0), ...set(6),
     0x03, VOID,
     ...i(256), ...get(6), 0x6b, 0xad, ...set(9),
     0x03, VOID, ...call(NEXT), ...l(0xffffffffn), andL, ...get(9), mulL, ...tee(10), ...l(0xffffffffn), andL, ...l(1n << 32n), ...get(9), 0x7d, ...get(9), 0x82, 0x54, 0x0d, 0, END,
     ...get(6), ...get(10), ...l(32n), shrL, 0xa7, add, ...set(7),
-    ...get(6), ...byte, ...set(8), ...get(6), ...get(7), ...byte, ...put, ...get(7), ...get(8), ...put,
+    ...get(6), ...byte, ...set(8), ...spot(6), ...get(7), ...byte, ...put, ...spot(7), ...get(8), ...put,
     ...get(6), ...i(1), add, ...tee(6), ...i(256), 0x49, 0x0d, 0, END,
+    ...BASE, ...TAG, 0x37, 3, 0, ...BASE, ...i(1), 0x3a, 0, 32,
+    END,
+    ...get(0), ...BASE, 0x2b, 3, 8, addF, ...set(0), ...get(2), ...BASE, 0x2b, 3, 16, addF, ...set(2), ...get(1), ...BASE, 0x2b, 3, 24, addF, ...set(1),
     ...whole(0, 3), ...whole(2, 4), ...whole(1, 5), ...get(0), ...call(SMOOTH), ...set(11), ...get(2), ...call(SMOOTH), ...set(12), ...get(1), ...call(SMOOTH), ...set(13),
     ...at(3), ...get(4), add, ...tee(7), ...i(255), and, ...byte, ...set(14), ...get(7), ...i(1), add, ...i(255), and, ...byte, ...set(15),
     ...get(3), ...i(1), add, ...set(3), ...at(3), ...get(4), add, ...tee(7), ...i(255), and, ...byte, ...set(16), ...get(7), ...i(1), add, ...i(255), and, ...byte, ...set(17),
@@ -49,17 +56,17 @@ function moduleOf(): Uint8Array {
   // The random numbers of a name: that of 0 and 1, by the record at 2.
   const named = [...get(0), ...get(2), ...loadL(0), xorL, ...setLO, ...get(1), ...get(2), ...loadL(8), xorL, ...setHI];
   // 0 seed, 1 record, 2 x, 3 z, 4 y; 5 a, 6 b, 7 c, 8 d, 9 end, 10 sum.
-  const half = (lo: number, hi: number, frequency: number) => [...get(lo), ...get(hi), ...get(1), ...call(NAMED), ...get(2), ...get(1), ...loadF(frequency), mulF, ...get(3), ...get(1), ...loadF(frequency), mulF, ...get(4), ...get(1), ...loadF(frequency), mulF, ...call(PERLIN)], pair = (lo: number, hi: number) => [...call(NEXT), ...set(lo), ...call(NEXT), ...set(hi)];
+  const half = (lo: number, hi: number, frequency: number, other: number) => [...get(lo), ...get(hi), ...get(1), ...call(NAMED), ...get(1), 0x28, 2, 40, ...i(other * EACH), add, ...setBASE, ...get(2), ...get(1), ...loadF(frequency), mulF, ...get(3), ...get(1), ...loadF(frequency), mulF, ...get(4), ...get(1), ...loadF(frequency), mulF, ...call(PERLIN)], pair = (lo: number, hi: number) => [...call(NEXT), ...set(lo), ...call(NEXT), ...set(hi)];
   const value = [
-    ...get(0), ...l(0x6a09e667f3bcc909n), xorL, ...tee(0), ...call(MIX), ...setLO, ...get(0), ...l(0x9e3779b97f4a7c15n), addL, ...call(MIX), ...setHI, ...pair(5, 6), ...get(5), ...get(6), ...get(1), ...call(NAMED), ...pair(5, 6), ...pair(7, 8),
-    ...get(1), ...get(1), 0x28, 2, 16, ...i(40), 0x6c, add, ...set(9),
-    0x03, VOID, ...get(1), ...i(24), add, ...set(1), ...half(5, 6, 16), ...half(7, 8, 24), addF, ...get(1), ...loadF(32), mulF, ...get(10), addF, ...set(10), ...get(1), ...i(16), add, ...tee(1), ...get(9), 0x49, 0x0d, 0, END,
+    ...get(0), ...setTAG, ...get(0), ...l(0x6a09e667f3bcc909n), xorL, ...tee(0), ...call(MIX), ...setLO, ...get(0), ...l(0x9e3779b97f4a7c15n), addL, ...call(MIX), ...setHI, ...pair(5, 6), ...get(5), ...get(6), ...get(1), ...call(NAMED), ...pair(5, 6), ...pair(7, 8),
+    ...get(1), ...get(1), 0x28, 2, 16, ...i(48), 0x6c, add, ...set(9),
+    0x03, VOID, ...get(1), ...i(24), add, ...set(1), ...half(5, 6, 16, 0), ...half(7, 8, 24, 1), addF, ...get(1), ...loadF(32), mulF, ...get(10), addF, ...set(10), ...get(1), ...i(24), add, ...tee(1), ...get(9), 0x49, 0x0d, 0, END,
     ...get(10),
   ];
   const text = (t: string) => [t.length, ...[...t].map((c) => c.charCodeAt(0))], section = (id: number, body: number[]) => [id, ...u(body.length), ...body], list = (all: number[][]) => [...u(all.length), ...all.flat()], type = (of: number[], to: number[]) => [0x60, of.length, ...of, to.length, ...to], body = (locals: number[][], code: number[]) => { const all = [...list(locals), ...code, END]; return [...u(all.length), ...all]; };
   return new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0,
     ...section(1, list([type([I64], [I64]), type([], [I64]), type([I32, F64, F64, F64], [F64]), type([F64], [F64]), type([F64, F64, F64], [F64]), type([F64, F64, F64], [F64]), type([I64, I64, I32], []), type([I64, I32, F64, F64, F64], [F64])])),
-    ...section(3, [8, 0, 1, 2, 3, 4, 5, 6, 7]), ...section(5, [1, 0, 1]), ...section(6, list([[I64, 1, ...l(0n), END], [I64, 1, ...l(0n), END]])),
+    ...section(3, [8, 0, 1, 2, 3, 4, 5, 6, 7]), ...section(5, [1, 0, PAGES]), ...section(6, list([[I64, 1, ...l(0n), END], [I64, 1, ...l(0n), END], [I32, 1, ...i(0), END], [I64, 1, ...l(0n), END]])),
     ...section(7, list([[...text('memory'), 2, 0], [...text('value'), 0, 7]])),
     ...section(10, list([body([], mix), body([[2, I64]], next), body([], dot), body([], smooth), body([], lerp), body([[6, I32], [2, I64], [3, F64], [4, I32]], perlin), body([], named), body([[4, I64], [1, I32], [1, F64]], value)]))]);
 }
@@ -69,6 +76,7 @@ export class Gates {
   private readonly climates = new Map<string, Climate | undefined>();
   private memory?: DataView;
   private end = RECORDS;
+  private kept = KEPT;
   constructor(private readonly w: SeedWorld) {
     try {
       const { value, memory } = new WebAssembly.Instance(new WebAssembly.Module(moduleOf() as BufferSource)).exports as unknown as { value: Gates['value']; memory: WebAssembly.Memory };
@@ -86,11 +94,11 @@ export class Gates {
   private noise(id: string) {
     if (this.records.has(id)) return this.records.get(id);
     const json = this.w.noises[id], noise = json && read(json, this.w.version), octaves = noise ? octavesOf(noise).filter((o) => o.amplitude) : [], factor = noise ? factorOf(noise) : 0, m = this.memory!, at = this.end, put = (to: number, t: string) => { const [a, b] = md5(t); m.setBigUint64(to, a, true); m.setBigUint64(to + 8, b, true); };
-    if (!octaves.length || at + 24 + octaves.length * 40 > 60000) { this.records.set(id, undefined); return undefined; }
+    if (!octaves.length || at + 24 + octaves.length * 48 > 60000 || this.kept + octaves.length * 2 * EACH > PAGES * 65536) { this.records.set(id, undefined); return undefined; }
     put(at, id);
     m.setUint32(at + 16, octaves.length, true);
-    octaves.forEach((o, i) => { const to = at + 24 + i * 40; put(to, 'octave_' + o.index); m.setFloat64(to + 16, o.frequency, true); m.setFloat64(to + 24, o.frequency * 1.0181268882175227, true); m.setFloat64(to + 32, o.amplitude * factor, true); });
-    this.end = at + 24 + octaves.length * 40;
+    octaves.forEach((o, i) => { const to = at + 24 + i * 48; put(to, 'octave_' + o.index); m.setFloat64(to + 16, o.frequency, true); m.setFloat64(to + 24, o.frequency * 1.0181268882175227, true); m.setFloat64(to + 32, o.amplitude * factor, true); m.setUint32(to + 40, this.kept, true); this.kept += 2 * EACH; });
+    this.end = at + 24 + octaves.length * 48;
     const out = { at, octaves, factor };
     this.records.set(id, out);
     return out;

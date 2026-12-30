@@ -47,7 +47,7 @@
 .state-row input { width: 100%; }
 .state-row .textER { flex: none; white-space: nowrap; }
 .block-icon { flex: none; width: 24px; height: 24px; image-rendering: pixelated; border-radius: 2px; }
-.icon.on { color: var(--fg); background: var(--btn2); }
+.icon.on { color: var(--link); background: var(--pick); }
 .state .inner, .folded-field > .inner { padding: 10px 0 2px; display: flex; flex-direction: column; gap: 10px; }
 .reference { display: grid; gap: 5px; min-width: 0; }
 

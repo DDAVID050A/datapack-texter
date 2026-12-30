@@ -34,8 +34,9 @@ export const isSlime = (seed: bigint, x: number, z: number) => new Rng(signed(se
 export class Biomes {
   private places?: Places;
   private readonly functions = new Map<string, At>();
-  constructor(private readonly w: SeedWorld, private readonly climates: Climates | undefined, private readonly seed: string) {}
-  value(name: string): At { let f = this.functions.get(name); if (!f) { const { form, version, functions, noises, router } = this.w; this.functions.set(name, (f = compile(router[name] ?? 0, { form, version, seed: this.seed, step: 8, functionOf: (id) => functions[id], noiseOf: (id) => noises[id] }).at)); } return f; }
+  /** `gates`: what computes a value of the climate in WebAssembly, many times as fast, where it is a noise that is only moved by another one, as in the worlds of the game. */
+  constructor(private readonly w: SeedWorld, private readonly climates: Climates | undefined, private readonly seed: string, private readonly gates?: Gates) {}
+  value(name: string): At { let f = this.functions.get(name); if (!f) { const c = this.gates?.of(name), big = BigInt(this.seed); if (c) { const g = this.gates!; this.functions.set(name, (f = (x, _, z) => g.exact(c, big, x, z, g.move(c, big, x, z)))); return f; } const { form, version, functions, noises, router } = this.w; this.functions.set(name, (f = compile(router[name] ?? 0, { form, version, seed: this.seed, step: 8, functionOf: (id) => functions[id], noiseOf: (id) => noises[id] }).at)); } return f; }
   /** Of the middle of a chunk. */
   at(x: number, z: number, y?: number): string { return this.of(x * 16 + 8, z * 16 + 8, y); }
   /** Of a block. */
@@ -159,7 +160,7 @@ export class Search {
   private upper(seed: bigint, at: Found['at'], gates = this.fixed): boolean {
     this.tests++;
     if (!this.rare && !this.open(gates, signed(seed))) return false;
-    const own = signed(seed), biomes = new Biomes(this.w, this.climates, String(own));
+    const own = signed(seed), biomes = new Biomes(this.w, this.climates, String(own), this.gates);
     // Few chunks have a rare feature, and that takes no noise to tell; its biome is looked at after that.
     if (this.grown.length) {
       const growth = new Growth(own), rare = this.grown.map((g) => ({ g, at: g.is ? this.near(g.is, g.f, growth) : [] }));
@@ -182,7 +183,7 @@ export class Search {
     for (const b of this.biomes) parts.push({ part: 1, not: b.f.not, is: (_, of) => b.at.some(([i, k]) => b.ids.has(of.at(b.f.x + i, b.f.z + k, b.f.y))) });
     for (const p of this.placed) if (p.sets.length === 1 && !p.filter.not) parts.push({ part: 1, is: (seed, b) => p.sets[0].whiches.has(this.which(p.sets[0], seed, p.filter.x, p.filter.z, b)) });
     const hits = parts.map(() => 0);
-    for (let n = 0; n < times; n++) { const seed = anySeed(n), b = new Biomes(this.w, this.climates, String(seed)); parts.forEach((p, i) => { if (p.is(seed, b)) hits[i]++; }); yield; }
+    for (let n = 0; n < times; n++) { const seed = anySeed(n), b = new Biomes(this.w, this.climates, String(seed), this.gates); parts.forEach((p, i) => { if (p.is(seed, b)) hits[i]++; }); yield; }
     let all = 1;
     for (const [i, p] of parts.entries()) { if (!hits[i] && !p.not) return undefined; const v = (p.part * hits[i]) / times; all *= p.not ? 1 - v : v; }
     return all;
@@ -215,9 +216,9 @@ export class Search {
     ], rest = this.filters.reduce((m, _, n) => (parts.some((p) => p.n === n) ? m : m | (1 << n)), 0) >>> 0;
     let first: typeof parts | undefined;
     return (high, at) => {
-      const seed = signed(own | ((high & 0xffffn) << 48n)), o: Of = { seed, biomes: new Biomes(this.w, this.climates, String(seed)) };
+      const seed = signed(own | ((high & 0xffffn) << 48n)), o: Of = { seed, biomes: new Biomes(this.w, this.climates, String(seed), this.gates) };
       let mask = rest, left = misses ?? 0;
-      if (misses !== undefined) { first ??= this.quickly(parts, (i) => { const other = signed(own | (BigInt(i * 1601) << 48n)); return { seed: other, biomes: new Biomes(this.w, this.climates, String(other)) }; }); for (const p of first) if (!!p.is(o) !== !!p.not) mask |= 1 << p.n; else if (--left < 0) return 0; return mask >>> 0; }
+      if (misses !== undefined) { first ??= this.quickly(parts, (i) => { const other = signed(own | (BigInt(i * 1601) << 48n)); return { seed: other, biomes: new Biomes(this.w, this.climates, String(other), this.gates) }; }); for (const p of first) if (!!p.is(o) !== !!p.not) mask |= 1 << p.n; else if (--left < 0) return 0; return mask >>> 0; }
       if (at) at.splice(0, at.length, ...base);
       for (const p of parts) { const q = p.is(o); if (at) at[p.n] = q ?? null; if (!!q !== !!p.not) mask |= 1 << p.n; }
       return mask >>> 0;

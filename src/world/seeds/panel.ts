@@ -17,7 +17,7 @@ import { makerFor } from '../models.ts';
 import { answer } from '../standing.ts';
 import { Looks, prepare } from '../real/answer.ts';
 import { RealHost } from '../real/host.ts';
-import { drawing } from '../settings.ts';
+import { DRAWING, drawing } from '../settings.ts';
 import type { Version } from '../../pack/core.ts';
 import { gameFolder } from '../../text/sprites.ts';
 import { GameAssets } from '../../item/ext/assets.ts';
@@ -167,6 +167,7 @@ export function registerSeeds(ctx: vscode.ExtensionContext, maximizer: Maximizer
     real, watcher, watcher.onDidChange(changed), watcher.onDidCreate(changed), watcher.onDidDelete(changed),
     vscode.commands.registerCommand('datapackTexter.seeds.open', (ask?: unknown) => open(typeof ask === 'object' && ask !== null && !(ask instanceof vscode.Uri) ? ask as Ask : undefined)),
     vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { async deserializeWebviewPanel(p) { version = versionNow(); show(p); } }),
+    vscode.workspace.onDidChangeConfiguration((e) => { if (DRAWING.some((x) => e.affectsConfiguration(x))) post(drawing() as never); }),
     onDidChangeLanguage(() => { if (panel) { ready = false; panel.webview.html = html(panel.webview); } }),
   );
 }

@@ -2,7 +2,7 @@
 .tabs-side { display: flex; flex-direction: column; gap: 6px; overflow: auto; }
 .tabs-side button { display: flex; align-items: center; gap: 9px; flex: none; min-height: 42px; padding: 6px 12px; border-radius: 8px; text-align: left; font-size: 1.05em; }
 .tabs-side button:hover { background: var(--hover); }
-.tabs-side button[aria-selected='true'] { color: var(--link); background: color-mix(in srgb, var(--link) 20%, transparent); }
+.tabs-side button[aria-selected='true'] { color: var(--link); background: var(--pick); }
 .tabs-side small { margin-left: auto; color: var(--muted); }
 .tabs-side .has-error:not([aria-selected='true']) { color: var(--error); }
 

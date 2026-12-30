@@ -144,7 +144,7 @@ dialog .remove { margin-right: auto; }
 }
 .choice { padding: 3px 8px; cursor: pointer; }
 .choice:hover { background: var(--vscode-list-hoverBackground); }
-.choice[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.choice[aria-selected=true] { background: color-mix(in srgb, var(--vscode-textLink-foreground, #4daafc) 20%, transparent); }
 /* Over everything else in the dialog, and not cut off by it. */
 .choices.popup { position: fixed; z-index: 3; height: auto; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .36)); }
 .popup .choice { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

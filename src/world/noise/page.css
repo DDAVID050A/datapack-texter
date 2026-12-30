@@ -36,7 +36,7 @@
 .legend-text .hint { font-family: var(--mono); white-space: pre; }
 
 .slider-head .icon { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; font-weight: 600; }
-.slider-head .icon[aria-pressed='true'] { color: var(--fg); background: var(--btn2); }
+.slider-head .icon[aria-pressed='true'] { color: var(--link); background: var(--pick); }
 .slider.off > input, .slider.off .slider-head > .grow { opacity: 0.4; }
 .noise-tools input[type='range'][type='range'] { width: 220px; }
 /* A cross at the mouse. */

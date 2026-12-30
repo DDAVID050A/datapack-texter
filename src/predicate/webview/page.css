@@ -16,8 +16,8 @@
 .tree { outline: none; margin: 0 -6px; }
 .node { position: relative; display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 6px 4px calc(4px + var(--depth) * 18px); border-radius: 4px; cursor: pointer; user-select: none; }
 .node:hover { background: var(--hover); }
-.node.selected { background: var(--vscode-list-inactiveSelectionBackground, #37373d); }
-.tree:focus .node.selected, .node.selected:not(.all):not(.any):not(.not):not(.list) { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+.node.selected { background: var(--pick); }
+.tree:focus .node.selected, .node.selected:not(.all):not(.any):not(.not):not(.list) { background: var(--pick); }
 .tree:focus-visible .node.selected { outline: 1px solid var(--focus); outline-offset: -1px; }
 .node .fold { display: grid; place-items: center; width: 18px; min-width: 18px; height: 18px; padding: 0; color: inherit; flex: none; }
 .node-text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35; }
@@ -46,7 +46,7 @@
 .pick-name { white-space: nowrap; }
 .pick code { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.82em; }
 .pick:hover { background: var(--hover); }
-.pick.active { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+.pick.active { background: var(--pick); }
 .pick.active code { color: inherit; opacity: 0.8; }
 
 /* The chosen condition. */

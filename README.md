@@ -448,6 +448,8 @@ The preview is drawn with the installed game and the resource packs of the works
 | `datapackTexter.dimensionTypes.codeLens` | Show "Edit Dimension Type (Dimension TypER)" above dimension type files (true by default) |
 | `datapackTexter.3d.inverted` | Turn the 3D pictures of WorldER against the mouse (false by default) |
 | `datapackTexter.3d.renderDistance` | How far one sees in the 3D worlds of WorldER, in chunks (16 by default, 2 to 32) |
+| `datapackTexter.seeds.processors` | How many processors Seed ReversER and Coordinate ResolvER use: `Max` for all of them (by default), or a number from 1 on |
+| `datapackTexter.seeds.gpu` | Whether Seed ReversER also computes structures on the graphics card (on by default) |
 | `datapackTexter.exact.keptWorlds` | How many worlds that **Exact** made are kept, so that they are shown again at once; the oldest go first (5 by default, 1 to 100). Each takes about 30 MB |
 | `datapackTexter.2d.moveSpeed` | How many times as fast the keys move the 2D previews of WorldER (1 by default). In 3D the speed is set in the preview |
 | `datapackTexter.noises.openIn` | Open the noise editor in a new window or beside the text editor |
@@ -943,6 +945,8 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | `datapackTexter.dimensionTypes.codeLens` | 차원 유형 파일 위에 "차원 유형 수정 (Dimension TypER)" 표시 (기본값 true) |
 | `datapackTexter.3d.inverted` | WorldER의 3D 그림을 마우스와 반대 방향으로 돌리기 (기본값 false) |
 | `datapackTexter.3d.renderDistance` | WorldER의 3D 월드에서 보이는 거리, 청크 단위 (기본값 16, 2~32) |
+| `datapackTexter.seeds.processors` | Seed ReversER와 Coordinate ResolvER가 쓰는 프로세서 수. `Max`는 모두 사용(기본값), 숫자를 넣으면 그 개수만 씁니다(1부터) |
+| `datapackTexter.seeds.gpu` | Seed ReversER가 구조물 계산에 그래픽 카드도 쓸지 (기본값 켜짐) |
 | `datapackTexter.exact.keptWorlds` | **Exact**로 만든 월드를 다시 볼 때 바로 보이도록 저장해 두는 개수. 오래된 것부터 지웁니다 (기본값 5, 1~100). 월드 하나에 약 30MB |
 | `datapackTexter.2d.moveSpeed` | WorldER의 2D 프리뷰를 키로 움직이는 속도의 배율 (기본값 1). 3D의 속도는 프리뷰에서 정합니다 |
 | `datapackTexter.noises.openIn` | 노이즈 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |

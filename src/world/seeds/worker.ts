@@ -1,13 +1,14 @@
 /** Looks through seeds beside the page, on a processor of its own, until it is told to stop. */
 import { Cracker, randomSeed, randomSeeds, type Plan } from './crack.ts';
+import { GpuCracker } from './gpu.ts';
 import { countOf } from './nearly.ts';
 import { tellShot, type ShotAsk, type ShotTold } from './shot.ts';
 import { Finder, type Asked as Asked_ } from './turns.ts';
 import { biomeShare, Search, type Filter, type Found, type SeedWorld } from './search.ts';
 
 interface Asked { run: number; world: SeedWorld; filters: Filter[]; part: number; /** Only seeds that the game makes itself. */ random?: boolean }
-/** `check`: only these seeds, those that were found before. `crack`: by the lower bits; those that fit are told, or looked at here when there are `many`. `lift`: all seeds with such lower bits, each processor its share. `near`: which of what is asked each of all seeds with such lower bits has. */
-type Ask = (Asked & { type: 'check'; seeds: string[] }) | (Asked & { type: 'start'; from: string; step: number; /** Those that were looked at by themselves. */ skip: string[] }) | (Asked & { type: 'crack'; plan: Plan; parts: number; many: boolean; /** Whether it is told what those have that do not fit. */ keep?: boolean }) | (Asked & { type: 'odds' }) | { type: 'lift'; run: number; low: string } | (Asked & { type: 'near'; lows: string[]; parts: number; /** Only those are told that have all but so many, at first one, then two and so on. */ misses?: number }) | { type: 'stop' } | { type: 'shot'; run: number; ask: ShotAsk } | { type: 'places'; run: number; asked: Asked_; part: number; parts: number } | { type: 'biome'; key: string; world: SeedWorld; filter: Filter };
+/** `check`: only these seeds, those that were found before. `crack`: by the lower bits; those that fit are told, or looked at here when there are `many`. `card`: by the lower bits too, on the graphics card. `lift`: all seeds with such lower bits, each processor its share. `near`: which of what is asked each of all seeds with such lower bits has. */
+type Ask = (Asked & { type: 'check'; seeds: string[] }) | (Asked & { type: 'start'; from: string; step: number; /** Those that were looked at by themselves. */ skip: string[] }) | (Asked & { type: 'crack'; plan: Plan; parts: number; many: boolean; /** Whether it is told what those have that do not fit. */ keep?: boolean }) | (Asked & { type: 'card'; plan: Plan }) | (Asked & { type: 'odds' }) | { type: 'lift'; run: number; low: string } | (Asked & { type: 'near'; lows: string[]; parts: number; /** Only those are told that have all but so many, at first one, then two and so on. */ misses?: number }) | { type: 'stop' } | { type: 'shot'; run: number; ask: ShotAsk } | { type: 'places'; run: number; asked: Asked_; part: number; parts: number } | { type: 'biome'; key: string; world: SeedWorld; filter: Filter };
 let run = 0, lift: ((low: string) => void) | undefined;
 const post = (m: unknown) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
 self.onmessage = ({ data: m }: MessageEvent<Ask>) => {
@@ -30,6 +31,7 @@ self.onmessage = ({ data: m }: MessageEvent<Ask>) => {
   const again = (go: () => boolean) => { const next = () => { if (run !== m.run) return; try { if (go()) setTimeout(next); } catch (e) { post({ run: m.run, error: String(e) }); } }; next(); };
   let search: Search;
   try { search = new Search(m.world, m.filters); } catch (e) { post({ run: m.run, error: String(e) }); return; }
+  if (m.type === 'card') { void card(search, m); return; }
   if (m.type === 'odds') {
     const g = search.odds(600);
     again(() => { const until = performance.now() + 100; for (;;) { const r = g.next(); if (r.done) { post({ run: m.run, odds: r.value ?? 0 }); return false; } if (performance.now() > until) return true; } });
@@ -72,6 +74,20 @@ self.onmessage = ({ data: m }: MessageEvent<Ask>) => {
 };
 /** How many were looked at since it was told. */
 const testsOf = (s: Search) => { const n = s.tests; s.tests = 0; return n; };
+async function card(search: Search, m: Extract<Ask, { type: 'card' }>) {
+  let c: GpuCracker | undefined;
+  try {
+    c = await GpuCracker.make(m.plan);
+    for (let told = 0; run === m.run;) {
+      const from = performance.now(), lows = await c.run();
+      if (run !== m.run) break;
+      post({ run: m.run, card: performance.now() - from, cracked: c.done - told, lifted: 0, lows: lows.filter((l) => search.above(l)).map(String), ends: c.over });
+      told = c.done;
+      if (c.over) break;
+    }
+  } catch (e) { post({ run: m.run, card: 0, failed: String(e) }); }
+  c?.rest();
+}
 function crack(search: Search, m: Extract<Ask, { type: 'crack' }>, again: (go: () => boolean) => void) {
   const cracker = new Cracker(m.plan, m.part, m.parts), waiting: Generator<Found | undefined>[] = [];
   let told = 0, over = false, sleeping = false;

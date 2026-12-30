@@ -12,10 +12,10 @@
 .biome-values h2 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 1.2em; }
 
 .biome-times { flex: 1; display: flex; align-items: center; gap: 4px; }
-.biome-times button { display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 13px; border-radius: 14px; color: var(--muted); }
+.biome-times button { display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 13px; border-radius: 8px; color: var(--muted); }
 .biome-times[hidden], .biome-times button[hidden] { display: none; }
 .biome-times button:hover { color: var(--fg); }
-.biome-times button:is([aria-selected='true'], [aria-pressed='true']) { color: var(--fg); background: rgb(128 128 128 / 0.22); }
+.biome-times button:is([aria-selected='true'], [aria-pressed='true']) { color: var(--link); background: var(--pick); }
 /* The blocks of a cut are before the sky and what falls from it. */
 .biome-slice { position: relative; z-index: 1; border-radius: 3px; }
 .noise-canvas[hidden] { display: none; }
@@ -73,7 +73,7 @@ body.vscode-light .fall-box { background: rgb(0 0 0 / 0.06); }
 .mob-row:focus { outline: 1px solid var(--link); outline-offset: -1px; }
 .mob-bar { grid-column: 1 / -1; width: 100%; margin: 0 0 4px; }
 .compact-mode { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; }
-.compact-mode[aria-pressed='true'] { background: var(--btn2); color: var(--fg); }
+.compact-mode[aria-pressed='true'] { color: var(--link); background: var(--pick); }
 /* In one line each, as in TagER: the fields are only seen where the mouse is. */
 .compact .mob-row { padding: 0 4px; border-bottom: 0; border-radius: 4px; }
 .compact .mob-row.head { padding: 0 4px 4px; }

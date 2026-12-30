@@ -52,7 +52,7 @@
 .kind-option > span { flex: none; }
 .kind-option small { color: var(--muted); min-width: 0; }
 .kind-option:hover { background: var(--hover); }
-.kind-option.active { background: var(--vscode-editorSuggestWidget-selectedBackground, #04395e); }
+.kind-option.active { background: var(--pick); }
 .only { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 .formula { flex: 1; min-height: 5.4em; overflow: auto; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 2px; background: var(--input-bg); outline: none; font: 1.3em/1.75 var(--mono); white-space: pre-wrap; white-space: break-spaces; overflow-wrap: anywhere; cursor: text; }
@@ -161,7 +161,7 @@ svg.curve.moving { cursor: grabbing; }
 .curve-table { display: grid; }
 .curve-head, .curve-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 130px; align-items: center; gap: 14px; padding: 5px 6px; border-bottom: 1px solid var(--border); }
 .curve-head { color: var(--muted); }
-.curve-row.selected { background: var(--hover); }
+.curve-row.selected { background: var(--pick); }
 .curve-row input { width: 100%; min-width: 0; }
 .row-tools { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .curve-table > .secondary { justify-self: start; margin-top: 8px; }

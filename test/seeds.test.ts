@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Biomes, biomeShare, Search, grid, isSlime, type Filter } from '../src/world/seeds/search.ts';
-import { bitsOf, Cracker, isPlan, longest, planOf, isRandom, randomSeed, randomSeeds, seedBits } from '../src/world/seeds/crack.ts';
+import { anySeed, Biomes, biomeShare, Search, grid, isSlime, type Filter } from '../src/world/seeds/search.ts';
+import { bitsOf, cellOf as cellIn, Cracker, handsOf, lowNumber, netOf, runOf, spanOf, isPlan, longest, planOf, isRandom, randomSeed, randomSeeds, seedBits } from '../src/world/seeds/crack.ts';
 import { Climates } from '../src/world/realm/climate.ts';
 import { Gates } from '../src/world/seeds/gate.ts';
+import { processorsOf } from '../src/world/settings.ts';
 import { HEIGHTS, heightsOf, keyOf, keysOf, lowsWith } from '../src/world/seeds/pillars.ts';
 import { read as noiseOf, sampler } from '../src/world/noise/core.ts';
 import { Rng } from '../src/world/structure/random.ts';
@@ -215,7 +216,7 @@ test('it is known how many seeds should fit', () => {
 });
 
 test('it is known how long it takes at the most', () => {
-  const pace = { states: 1e8, tests: 1e5, seeds: 1e6, made: 1e4 }, village = (x: number, z: number, radius: number): Filter => ({ kind: 'structure', id: 'village_plains', x, z, radius }), six = (radius: number) => [village(10, 10, radius), village(-60, 77, radius), village(150, 10, radius), village(300, 215, radius), village(-200, -130, radius), village(420, -260, radius)];
+  const pace = { states: 1e8, card: 0, tests: 1e5, seeds: 1e6, made: 1e4 }, village = (x: number, z: number, radius: number): Filter => ({ kind: 'structure', id: 'village_plains', x, z, radius }), six = (radius: number) => [village(10, 10, radius), village(-60, 77, radius), village(150, 10, radius), village(300, 215, radius), village(-200, -130, radius), village(420, -260, radius)];
   assert.ok(seedBits('26.4') === 64 && seedBits('1.18') === 64 && seedBits('1.17.1') === 48);
   assert.equal(longest({ known: 0 }, 48, pace, 10), 2 ** 48 / 1e7);
   assert.equal(longest({ known: 0 }, 64, pace, 1), longest({ known: 0 }, 48, pace, 1) * 65536);
@@ -351,4 +352,34 @@ test('every structure of the game has a picture on the map, and those of data pa
   assert.deepEqual([signOf('a:tower'), signOf('a:tower', 'minecraft:igloo'), signOf('minecraft:trail_ruins'), signOf('minecraft:ocean_ruin_cold')], [undefined, 'igloo', 'trail', 'ocean']);
   for (const [name, s] of Object.entries(SIGNS)) { assert.ok(s.parts?.length || s.rows?.length === s.h && s.rows.every((r) => r.length === s.w && [...r].every((c) => c === '.' || s.colors![c])), name); }
   assert.ok(SIGN_TEXTURES.length > 15);
+});
+
+test('climates are computed in WebAssembly as the game has them, and the processors are as many as the setting says', () => {
+  const g = new Gates(over), climates = new Climates(over.entries!);
+  for (let i = 0; i < 40; i++) {
+    const seed = String(anySeed(i)), js = new Biomes(over, climates, seed), fast = new Biomes(over, climates, seed, g);
+    for (let k = 0; k < 6; k++) { const x = ((i * 7919 + k * 104729) % 20000) - 10000, z = ((i * 104723 + k * 7907) % 20000) - 10000; assert.equal(fast.of(x, z), js.of(x, z), `${seed} ${x} ${z}`); }
+  }
+  assert.deepEqual([handsOf(0, 24), handsOf(4, 24), handsOf(99, 24), handsOf(0, 1)], [24, 4, 24, 1]);
+  assert.deepEqual(['Max', ' 8 ', 3, '0', 'many', undefined].map(processorsOf), [0, 8, 3, 0, 0, 0]);
+});
+
+test('only the numbers with the right x and z are gone through, and none is left out', () => {
+  const at = (id: string, x: number, z: number, radius: number): Filter => ({ kind: 'structure', id, x, z, radius, not: false }) as Filter;
+  const plan = planOf(over, [at('village_plains', 40, 12, 1), at('ruined_portal', 87, 49, 2)]);
+  assert.ok(isPlan(plan));
+  const { first, bits, lows } = plan, net = netOf(first, bits)!, low = lowNumber(first, bits, lows[0]), W = 2 ** (48 - bits), M = 0x5deece66dn;
+  assert.ok(net);
+  for (const cell of net.cells) {
+    const c = cellIn(net, first, bits, low, cell), run = runOf(first, bits, low, cell[0]);
+    if (!c) continue;
+    const have = new Set<number>();
+    for (let k = 0; k < c.lines; k++) { const i = c.i + k * net.u[0], q = c.q + k * net.u[1], [from, to] = spanOf(net.v, i, q, c.wide, c.high); for (let j = from; j <= to; j++) if (i + j * net.v[0] < 400000) have.add(i + j * net.v[0]); }
+    // One after the other, as it was before.
+    let many = 0;
+    for (let i = 0; i < 400000; i++) { const s = BigInt.asUintN(48, (BigInt(low) + BigInt(run!.from + run!.step * i) * BigInt(2 ** bits)) * M + 11n); if (Number(s >> 17n) % first.n === cell[1]) { many++; if (!have.has(i)) assert.fail(`${cell} ${i}`); } }
+    assert.equal(have.size, many);
+    assert.ok(many > 1000 && W > 0);
+    break;
+  }
 });

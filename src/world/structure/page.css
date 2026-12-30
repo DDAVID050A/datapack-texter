@@ -26,7 +26,7 @@
 .entry.chosen { background: rgb(128 128 128 / 0.09); box-shadow: inset 2px 0 var(--link); margin-left: -10px; padding-left: 10px; }
 .structure .feature-card > h2 { display: flex; align-items: center; }
 .compact-mode { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; margin: -6px 0; }
-.compact-mode[aria-pressed='true'] { background: var(--btn2); color: var(--fg); }
+.compact-mode[aria-pressed='true'] { color: var(--link); background: var(--pick); }
 .compact .entries { gap: 0; }
 .compact .entry { padding-top: 0; padding-bottom: 0; border-bottom: 0; border-radius: 4px; }
 .compact .entry:not(.chosen):hover { background: var(--hover); }
@@ -72,7 +72,7 @@
 .tree-row .fold.shut .icon-svg { transform: none; }
 .tree-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
 .tree-name:hover { background: var(--hover); }
-.tree-name.chosen { background: color-mix(in srgb, var(--link) 25%, transparent); }
+.tree-name.chosen { background: var(--pick); }
 .tree-name small, .tree-pool { color: var(--muted); }
 .tree-pool { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .joint { padding: 9px 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 6px; }

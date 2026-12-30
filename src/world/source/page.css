@@ -18,7 +18,7 @@
 .source-row, .source-plain { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 8px; border-radius: 3px; text-align: left; }
 .source-row span, .source-plain span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .source-row:hover { background: var(--hover); }
-.source-row[aria-selected='true'] { background: color-mix(in srgb, var(--link) 28%, transparent); }
+.source-row[aria-selected='true'] { background: var(--pick); }
 .source-plain .textER { flex: none; }
 .source-add { flex: none; align-self: flex-start; min-height: 30px; }
 /* Its suggestions are over what is below it, and not cut off by the list. */

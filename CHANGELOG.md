@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.2
+
+- The usage statistics count PerfER as the other editors: how often it is opened and for how long, and nothing of the profiles.
+
 ## 2.3.1
 
 - PerfER: **Advanced** shows the code of a function in nearly all of the window, with the time each line takes in a tick, and a narrow list of the functions beside it. A click on a function in the code opens it, and Alt+Left goes back.

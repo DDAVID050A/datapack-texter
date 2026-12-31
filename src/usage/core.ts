@@ -2,7 +2,7 @@
  * How much each editor is used: kept on the computer for half an hour, and sent then. Nothing of VS Code
  * here. The server (telemetry/worker.ts) reads reports with the same code, so what is written here is all there is.
  */
-export const EDITORS = ['text', 'calculator', 'items', 'recipes', 'advancements', 'enchantments', 'predicates', 'modifiers', 'filters', 'dialogs', 'loots', 'tags', 'dimensionTypes', 'noises', 'densities', 'noiseSettings', 'dimensions', 'biomes', 'features', 'carvers', 'structures', 'presets', 'timelines', 'seeds', 'worldPredicates'] as const;
+export const EDITORS = ['text', 'calculator', 'items', 'recipes', 'advancements', 'enchantments', 'predicates', 'modifiers', 'filters', 'dialogs', 'loots', 'tags', 'dimensionTypes', 'noises', 'densities', 'noiseSettings', 'dimensions', 'biomes', 'features', 'carvers', 'structures', 'presets', 'timelines', 'seeds', 'worldPredicates', 'perf'] as const;
 export type Editor = (typeof EDITORS)[number];
 
 /** All that is sent. The server adds the country the request came from, and the day. */

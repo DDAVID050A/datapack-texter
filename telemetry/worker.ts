@@ -60,7 +60,7 @@ async function take(request: Request, env: Env): Promise<Response> {
 
 // ---- the statistics --------------------------------------------------------------------------------------
 
-const NAMES: Record<Editor, string> = { text: 'TextER', calculator: 'ComputER', items: 'Item ComponentER', recipes: 'RecipER', advancements: 'AdvancementER', enchantments: 'EnchantER', predicates: 'PredicatER', modifiers: 'ModifiER', filters: 'FiltER', dialogs: 'DialogER', loots: 'LootER', tags: 'TagER', dimensionTypes: 'Dimension TypER', noises: 'NoisER', densities: 'DensitER', noiseSettings: 'Noise SettER', dimensions: 'DimensionER', biomes: 'BiomER', features: 'FeaturER', carvers: 'CarvER', structures: 'StructurER', presets: 'PresetER', timelines: 'TimelinER', seeds: 'World AnalyzER', worldPredicates: 'WorldER PredicatER' };
+const NAMES: Record<Editor, string> = { text: 'TextER', calculator: 'ComputER', items: 'Item ComponentER', recipes: 'RecipER', advancements: 'AdvancementER', enchantments: 'EnchantER', predicates: 'PredicatER', modifiers: 'ModifiER', filters: 'FiltER', dialogs: 'DialogER', loots: 'LootER', tags: 'TagER', dimensionTypes: 'Dimension TypER', noises: 'NoisER', densities: 'DensitER', noiseSettings: 'Noise SettER', dimensions: 'DimensionER', biomes: 'BiomER', features: 'FeaturER', carvers: 'CarvER', structures: 'StructurER', presets: 'PresetER', timelines: 'TimelinER', seeds: 'World AnalyzER', worldPredicates: 'WorldER PredicatER', perf: 'PerfER' };
 /** Days the sums are kept. */
 const KEPT = 365;
 const PERIODS = [7, 30, 90, KEPT];

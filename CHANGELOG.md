@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2
+
+- DialogER: Delete takes away the button, text or input that was clicked in the preview, and the number of columns is set above the preview.
+
 ## 2.2.1
 
 - Seed ReversER: with several biomes in one condition all of them have to be in the chunk, not only one; all of the chunk is looked at, not only its middle. For a tag one of its biomes is enough.

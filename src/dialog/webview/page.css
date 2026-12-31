@@ -35,7 +35,11 @@
 .modes button { border-radius: 2px; color: var(--muted); }
 .modes button[aria-checked='true'] { color: var(--link); background: var(--pick); }
 .screen { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 3px; max-width: 1280px; }
-.screen-canvas { display: block; width: 100%; }
+.screen-canvas { display: block; width: 100%; outline: none; }
+.column-box { display: flex; align-items: center; gap: 6px; }
+.column-box[hidden] { display: none; }
+.column-box .row-inline { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; }
+.column-box .row-inline input.number { flex: none; width: 48px; min-width: 0; padding: 3px 8px; }
 .typed, .typed:focus { position: absolute; color: #e0e0e0; background: #000; border: 1px solid #fff; border-radius: 0; outline: 0; resize: none; font-family: sans-serif; }
 .said { min-height: 1.45em; padding: 8px 0; overflow-wrap: anywhere; }
 .said code { padding: 1px 6px; border-radius: 3px; background: var(--btn2); color: var(--btn2-fg); }

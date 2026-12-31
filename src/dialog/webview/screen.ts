@@ -65,6 +65,8 @@ export class GameScreen {
     this.dom.className = 'screen';
     this.el.className = 'screen-canvas';
     this.el.setAttribute('role', 'img');
+    // A click leaves what was typed in, so that keys are for what is chosen here.
+    this.el.tabIndex = 0;
     this.dom.append(this.el);
     new ResizeObserver(() => this.draw()).observe(this.dom);
     this.el.addEventListener('mousemove', (e) => { this.mouse = this.at(e); if (this.held) this.press(false); this.draw(); });

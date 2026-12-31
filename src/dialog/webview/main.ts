@@ -87,7 +87,7 @@ function apply(next: Val | null, inPlace = false) {
   step();
   draft = next;
   report();
-  if (inPlace) { renderTop(); renderSide(); renderSamples(); check(); redraw(); } else render();
+  if (inPlace) { renderTop(); renderSide(); renderSamples(); if (columnBox.contains(document.activeElement)) renderProps(); else { renderColumns(); check(); } redraw(); } else render();
 }
 function report() {
   const d = dirty();
@@ -158,6 +158,8 @@ const parts = h('div', { class: 'parts' });
 const addBox = h('div', { class: 'adder' });
 const side = h('nav', { id: 'side' }, h('div', { class: 'pane-title', 'data-text': 'structure' }), parts, addBox);
 const stageTools = h('div', { class: 'stage-tools' });
+/** In how many columns the buttons are, beside the picture of them. */
+const columnBox = h('div', { class: 'column-box' });
 const screen = new GameScreen({ playing: () => playing, chosen: () => id(chosen), click: clicked, scrolled: () => closeField() });
 const under = h('div', { class: 'under' });
 const said = h('div', { class: 'said', role: 'status', 'aria-live': 'polite' });
@@ -365,9 +367,15 @@ function renderStage() {
   const mode = (on: boolean, text: string, title: string) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(playing === on), title, onclick: () => { playing = on; screen.values = []; said.replaceChildren(); closeField(); renderStage(); screen.draw(); } }, text);
   const size = h('select', { title: tr('dialog.screenSize'), 'aria-label': tr('dialog.screenSize'), onchange: () => { const [w, hi] = SIZES[Number(size.value)]; screen.size = [w, hi]; closeField(); screen.draw(); keep(); } },
     ...SIZES.map(([w, hi, about], i) => h('option', { value: String(i), selected: screen.size[0] === w && screen.size[1] === hi }, about)));
-  stageTools.replaceChildren(h('span', { class: 'pane-title' }, tr('dialog.preview')), h('span', { class: 'grow' }),
+  stageTools.replaceChildren(h('span', { class: 'pane-title' }, tr('dialog.preview')), h('span', { class: 'grow' }), columnBox,
     h('div', { class: 'modes', role: 'radiogroup' }, mode(false, tr('dialog.modeEdit'), tr('dialog.modeEditTip')), mode(true, tr('dialog.modeTry'), tr('dialog.modeTryTip'))), size);
+  renderColumns();
   renderSamples();
+}
+function renderColumns() {
+  const kind = D.kindOf(draft ?? undefined), is = kind === 'multi_action' || kind === 'dialog_list' || kind === 'server_links';
+  columnBox.hidden = !is;
+  columnBox.replaceChildren(...(is ? [h('span', { class: 'hint' }, label('columns')), numberControl(['columns'], { optional: true, whole: true, or: 2, least: 1 })] : []));
 }
 function renderSamples() {
   const all = macroLine() ? [...new Set(D.macros(draft ?? undefined).map((m) => m.name))].filter(Boolean) : [];
@@ -496,7 +504,7 @@ function stringControl(path: Path, more: { optional?: boolean; multi?: boolean; 
   return f;
 }
 const WHOLE_MACRO = /^\$\([\p{L}\p{N}_]+\)$/u;
-function numberControl(path: Path, more: { optional: boolean; whole: boolean; or?: Val; range?: string }): HTMLElement {
+function numberControl(path: Path, more: { optional: boolean; whole: boolean; or?: Val; range?: string; least?: number }): HTMLElement {
   const v = value(path), n = num(v);
   const f = h('input', { type: 'text', inputMode: file.inCommand ? 'text' : 'decimal', class: 'number', 'data-path': id(path), placeholder: more.or === undefined ? more.range ?? '' : String(more.or), title: more.range });
   f.value = n !== undefined ? String(n) : v === undefined ? '' : words(v);
@@ -505,13 +513,13 @@ function numberControl(path: Path, more: { optional: boolean; whole: boolean; or
     const s = f.value.trim();
     // In a function, a macro may stand for the number.
     const next: Val | undefined = s === '' ? undefined : file.inCommand && WHOLE_MACRO.test(s) ? { [RAW]: s } : Number(s);
-    const bad = (s === '' && !more.optional) || (typeof next === 'number' && (Number.isNaN(next) || (more.whole && !Number.isInteger(next))));
+    const bad = (s === '' && !more.optional) || (typeof next === 'number' && (Number.isNaN(next) || (more.whole && !Number.isInteger(next)) || next < (more.least ?? -Infinity)));
     f.classList.toggle('invalid', bad);
     // It is not in the dialog, so the check does not know it.
     note.hidden = !bad;
     if (!bad) put(path, next, true);
   };
-  const by = (d: number) => { const now = Number(f.value || (typeof more.or === 'number' ? more.or : 0)); if (!Number.isNaN(now)) { f.value = String(Number((now + d).toFixed(6))); commit(); } };
+  const by = (d: number) => { const now = Number(f.value || (typeof more.or === 'number' ? more.or : 0)); if (!Number.isNaN(now)) { f.value = String(Math.max(more.least ?? -Infinity, Number((now + d).toFixed(6)))); commit(); } };
   f.addEventListener('input', commit);
   f.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); by((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)); } });
   return h('div', {}, h('div', { class: 'row-inline' }, f, smallButton('−', tr('component.decrease'), () => by(-1)), smallButton('+', tr('component.increase'), () => by(1))), note);
@@ -886,6 +894,9 @@ undoKeys({ undo: () => { if (file) undo(); }, redo: () => { if (file) redo(); },
 document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
+  // What is chosen in the picture, unless something is being typed.
+  const at = e.target as HTMLElement;
+  if (isDelete(e) && !e.defaultPrevented && !playing && !adding && draft !== null && !file.error && (at === document.body || screen.dom.contains(at))) { const p = D.partsOf(shown()).find((x) => id(x.path) === id(chosen)); if (p && !p.needed) { e.preventDefault(); apply(D.remove(changing(p.path[0]), p.path)); } return; }
   if (e.key === 'Escape' && playing && !field && !adding) { const s = screen.scene; if (s) { if (!s.escape) say(tr('dialog.escapeOff')); else ran(s.cancel); } }
 });
 

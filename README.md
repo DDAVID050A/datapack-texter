@@ -395,7 +395,7 @@ PerfER reads the performance profiles of the game. Press **F3+L** in the game, o
 
 - **Functions** shows how long each function of your data pack takes, and each command in it with its line. The game itself names only the first function, such as that of `#minecraft:tick`; PerfER finds the others by their commands, in the open folder or in the `datapacks` of the world. `</>` opens the file at the line. **≈** marks a command that several functions have.
 - `@e`, `nbt=` and `data` beside a command tell what makes it slow; hold the mouse over one to see why.
-- **Overview** has the time of the ticks against the 50 ms there are, and what a tick is spent on. **Flame Graph**, **Call Tree** and **Hotspots** show all of the tick, **World** how long each kind of entity takes, and **Compare** what changed since another profile. For F3+L there is the side of the client too.
+- **Overview** has the time of the ticks against the 50 ms there are, and what a tick is spent on. **Flame Graph**, **Call Tree** and **Hotspots** show all of the tick, **World** how long each kind of entity takes, and **Compare** what changed since another profile. **Advanced** shows the functions, and beside them only the code of the chosen one, with the time each line takes in a tick, together with what it calls; a click on a function it calls opens that one, and Alt+Left goes back. For F3+L there is the side of the client too.
 
 ## pack.mcmeta
 
@@ -900,7 +900,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 
 - **Functions**는 데이터 팩의 함수마다 든 시간과, 함수 안 명령어마다 든 시간을 줄 번호와 함께 보여 줍니다. 게임은 `#minecraft:tick`의 함수처럼 처음 부른 함수만 기록하므로, 나머지는 PerfER가 열린 폴더나 월드의 `datapacks`에서 명령어로 찾아냅니다. `</>`를 누르면 그 줄이 열립니다. **≈**는 같은 명령어가 여러 함수에 있어 나눈 값입니다.
 - 명령어 옆의 `@e`, `nbt=`, `data`는 느린 이유입니다. 마우스를 올리면 설명이 나옵니다.
-- **Overview**는 틱마다 든 시간과 틱이 무엇에 쓰였는지, **Flame Graph**, **Call Tree**, **Hotspots**는 틱 전체, **World**는 엔티티 종류마다 든 시간, **Compare**는 다른 프로파일과 달라진 점을 보여 줍니다. F3+L로 만든 것은 클라이언트 쪽도 볼 수 있습니다.
+- **Overview**는 틱마다 든 시간과 틱이 무엇에 쓰였는지, **Flame Graph**, **Call Tree**, **Hotspots**는 틱 전체, **World**는 엔티티 종류마다 든 시간, **Compare**는 다른 프로파일과 달라진 점을 보여 줍니다. **Advanced**는 왼쪽에 함수 목록, 오른쪽에 고른 함수의 코드와 줄마다 한 틱에 드는 시간(부르는 함수 포함)만 보여 줍니다. 코드 안의 함수를 누르면 그 함수로 가고, Alt+←로 돌아옵니다. F3+L로 만든 것은 클라이언트 쪽도 볼 수 있습니다.
 
 ### pack.mcmeta
 

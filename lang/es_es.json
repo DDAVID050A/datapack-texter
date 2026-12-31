@@ -1242,6 +1242,7 @@
   "perf.tipType": "Mira todas las entidades, porque no indica un tipo. Con type= es más rápido",
   "perf.tipNbt": "Crea todo el NBT de cada entidad para compararlo. Una etiqueta, una puntuación o un predicate es más rápido, y type= y tag= dejan menos por mirar",
   "perf.tipData": "Crea todo el NBT de la entidad para leerlo. Si se ejecuta en cada tick, usa una puntuación o un predicate, o hazlo con menos frecuencia",
+  "perf.noCode": "No se encontró el archivo de {0}",
   "perf.noWorld": "Este perfil no dice nada del mundo",
   "perf.manyTip": "Cuántas había al terminar",
   "perf.eachTip": "Cuánto tarda de media una cada vez",

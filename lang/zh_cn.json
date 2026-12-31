@@ -1242,6 +1242,7 @@
   "perf.tipType": "没有指定类型，会检查所有实体。加上 type= 会更快",
   "perf.tipNbt": "会生成实体的全部 NBT 来比较。改用标签、分数或 predicate，并先用 type= 和 tag= 缩小范围会更快",
   "perf.tipData": "会生成实体的全部 NBT 来读取。若每刻都执行，请改用分数或 predicate，或降低频率",
+  "perf.noCode": "没有找到 {0} 的文件",
   "perf.noWorld": "此报告没有世界信息",
   "perf.manyTip": "测量结束时的数量",
   "perf.eachTip": "处理一个一次所用的平均时间",

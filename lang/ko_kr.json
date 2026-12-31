@@ -1242,6 +1242,7 @@
   "perf.tipType": "종류를 정하지 않아 모든 엔티티를 살펴봅니다. type=을 넣으면 빨라집니다",
   "perf.tipNbt": "엔티티의 NBT 전체를 만들어 비교합니다. 태그나 점수, predicate로 바꾸고, type=과 tag=로 대상을 먼저 줄이면 빨라집니다",
   "perf.tipData": "엔티티의 NBT 전체를 만들어 읽습니다. 매 틱 실행한다면 점수나 predicate로 바꾸거나 덜 자주 실행하세요",
+  "perf.noCode": "{0} 파일을 찾지 못했습니다",
   "perf.noWorld": "이 프로파일에는 월드 정보가 없습니다",
   "perf.manyTip": "측정이 끝났을 때 있던 수",
   "perf.eachTip": "하나를 한 번 처리하는 데 든 평균 시간",

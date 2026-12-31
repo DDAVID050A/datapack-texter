@@ -28,21 +28,22 @@ async function packsHere(): Promise<Pack> {
 const roots = () => [...new Set([gameFolder(), ...(vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === 'file').flatMap((f) => above(f.uri.fsPath))])];
 
 export function registerPerf(ctx: vscode.ExtensionContext, { maximizer }: { maximizer: Maximizer }) {
-  let panel: vscode.WebviewPanel | undefined, ready = false, asked: string | undefined, eyes: FSWatcher[] = [], late: ReturnType<typeof setTimeout> | undefined;
+  let panel: vscode.WebviewPanel | undefined, ready = false, asked: string | undefined, eyes: FSWatcher[] = [], late: ReturnType<typeof setTimeout> | undefined, codes = new Map<string, string>();
   const post = (m: ToPage) => { if (ready) void panel?.webview.postMessage(m); };
-  const look = async (file: string): Promise<Opened> => {
+  const look = async (as: 'main' | 'other', file: string): Promise<Opened> => {
     const report = await readReport(file), time = (await fs.stat(file)).mtimeMs;
     if (!report) throw new Error(t('perf.notOne', path.basename(file)));
     const each = (p: Pack) => report.parts.map((x) => attribute(x.profile.roots, p.files, p.tags)), found = (all: Attribution[]) => Math.max(0, ...all.map((a) => a.found));
     let pack = await packsHere(), functions = each(pack);
     // Those that are open may be of another world: then those of the world itself are read.
     if (found(functions) < 0.8) { const own = await packsBeside(file), other = own.files.length ? each(own) : []; if (found(other) > found(functions)) { pack = own; functions = other; } }
+    if (as === 'main') codes = new Map(pack.files.map((f) => [f.id, f.text]));
     const schema = schemaOf(ctx.extensionUri, report.version), tips: Record<string, Tip[]> = {};
     const walk = (n: Node) => { for (const c of n.costs) if (!(c.text in tips)) { const is = tipsOf(c.text, schema); if (is.length) tips[c.text] = is; } n.kids.forEach(walk); };
     for (const a of functions) a.roots.forEach(walk);
     return { file, name: report.name, time, report, functions, tips, files: pack.files.length };
   };
-  const load = async (as: 'main' | 'other', file: string) => { post({ type: 'loading', as }); try { post({ type: 'opened', as, is: await look(file) }); } catch (e) { post({ type: 'failed', as, why: e instanceof Error ? e.message : String(e) }); } };
+  const load = async (as: 'main' | 'other', file: string) => { post({ type: 'loading', as }); try { post({ type: 'opened', as, is: await look(as, file) }); } catch (e) { post({ type: 'failed', as, why: e instanceof Error ? e.message : String(e) }); } };
   const refresh = async () => post({ type: 'recent', recent: await recentIn(roots()) });
   /** A profile that the game writes now is in the list at once. */
   const eye = () => {
@@ -69,6 +70,7 @@ export function registerPerf(ctx: vscode.ExtensionContext, { maximizer }: { maxi
         if (file && m.other && file === m.file) await load('other', m.other);
       }
       if (m.type === 'open') { const file = m.file ?? await pick(); if (file) await load(m.as, file); }
+      if (m.type === 'code') post({ type: 'code', id: m.id, text: codes.get(m.id) });
       if (m.type === 'reveal') await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(m.file));
       if (m.type === 'copy') { await vscode.env.clipboard.writeText(m.text); post({ type: 'copied' }); }
       if (m.type === 'goto') try {
@@ -83,7 +85,7 @@ export function registerPerf(ctx: vscode.ExtensionContext, { maximizer }: { maxi
     asked = file;
     // Beside the other editors, in their window; else in a new maximized one.
     const shared = editorColumn();
-    show(vscode.window.createWebviewPanel(VIEW_TYPE, TITLE, { viewColumn: shared ?? vscode.ViewColumn.Active, preserveFocus: false }, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, 'dist')] }));
+    show(vscode.window.createWebviewPanel(VIEW_TYPE, TITLE, { viewColumn: shared ?? vscode.ViewColumn.Active, preserveFocus: false }, { enableScripts: true, enableFindWidget: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, 'dist')] }));
     if (shared === undefined) {
       maximizer.windowOpening(maximizeDelay());
       await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow').then(undefined, () => undefined);

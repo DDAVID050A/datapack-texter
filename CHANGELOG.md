@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1
+
+- PerfER: **Advanced** shows the code of a function in nearly all of the window, with the time each line takes in a tick, and a narrow list of the functions beside it. A click on a function in the code opens it, and Alt+Left goes back.
+
 ## 2.3.0
 
 - **PerfER** reads the performance profiles of the game (F3+L or `/perf start`): how long each tick took and what it was spent on, a flame graph, the call tree, the hotspots, each kind of entity, and what changed since another profile. **Open PerfER** is in the command palette.

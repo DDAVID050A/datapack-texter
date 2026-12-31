@@ -10,7 +10,7 @@ import type { Opened, Recent, ToExtension, ToPage } from '../protocol.ts';
 
 declare function acquireVsCodeApi(): { postMessage(m: ToExtension): void; getState(): unknown; setState(s: unknown): void };
 const vscode = acquireVsCodeApi(), send = (m: ToExtension) => vscode.postMessage(m);
-const TABS = ['Overview', 'Functions', 'Flame Graph', 'Call Tree', 'Hotspots', 'World', 'Compare'] as const;
+const TABS = ['Overview', 'Functions', 'Flame Graph', 'Call Tree', 'Hotspots', 'World', 'Advanced', 'Compare'] as const;
 type Tab = (typeof TABS)[number];
 interface State { file?: string; other?: string; tab: Tab; part: string; sort: 'total' | 'self' | 'runs'; percent?: boolean }
 let state: State = { tab: 'Overview', part: '', sort: 'total', ...(vscode.getState() as Partial<State> | undefined) };
@@ -93,6 +93,7 @@ function drawHead() {
 }
 function drawTabs() {
   tabs.hidden = !main;
+  head.hidden = !!main && state.tab === 'Advanced';
   tabs.replaceChildren(...TABS.map((t) => h('button', { type: 'button', role: 'tab', class: 'tab', 'aria-selected': String(state.tab === t), 'data-tab': t, onclick: () => { state.tab = t; save(); draw(); } }, t)));
 }
 /** The profiles that there are, for when none is open or another one is chosen to compare. */
@@ -185,33 +186,94 @@ let chosen = '';
 const at = (n: Node) => n.id;
 /** A few levels are open at first: those that lead to where the time goes. */
 function isOpen(n: Node, deep: number) { return opened_.has(at(n)) || (!folded.has(at(n)) && (deep < 1 || n.total / work() > 0.05)); }
-function functionsTab(): HTMLElement[] {
-  const is = functionsOf(main!), roots = [...is.roots];
-  if (!roots.length) return [h('p', { class: 'hint' }, tr('perf.noFunctions'))];
-  const every = new Map<string, Node>(), gather = (n: Node) => { if (!every.has(n.id)) every.set(n.id, n); n.kids.forEach(gather); }, key = (n: Node) => (state.sort === 'runs' ? n.runs : n[state.sort]);
-  roots.forEach(gather);
-  if (!every.has(chosen)) chosen = [...every.values()].sort((a, b) => b.self - a.self)[0].id;
+function everyOf(): Map<string, Node> { const every = new Map<string, Node>(), gather = (n: Node) => { if (!every.has(n.id)) every.set(n.id, n); n.kids.forEach(gather); }; functionsOf(main!).roots.forEach(gather); return every; }
+/** All functions, below those that call them. */
+function explorer(): HTMLElement {
+  const is = functionsOf(main!), roots = is.roots, key = (n: Node) => (state.sort === 'runs' ? n.runs : n[state.sort]);
   const top = Math.max(...roots.map((r) => r.total)), words = find.toLowerCase().split(/\s+/).filter(Boolean), fits = (n: Node): boolean => words.every((w) => n.id.toLowerCase().includes(w)), below = (n: Node): boolean => fits(n) || n.kids.some(below);
   const row = (n: Node, deep: number): HTMLElement[] => {
     if (words.length && !below(n)) return [];
     const open = words.length ? true : isOpen(n, deep), kids = [...n.kids].sort((a, b) => key(b) - key(a)), value = state.sort === 'runs' ? `${often(n.runs / (partOf(main!).profile.ticks || 1))} ×` : `${ms(n[state.sort] * scale())} ms`;
-    const el = h('div', { class: `perf-fn${words.length && !fits(n) ? ' dim' : ''}`, role: 'treeitem', tabIndex: 0, 'aria-level': String(deep + 1), 'aria-selected': String(n.id === chosen), 'data-fn': n.id, style: `--deep: ${deep}`, onclick: () => { chosen = n.id; drawBody(); } },
-      h('div', { class: 'perf-line' }, kids.length ? h('button', { type: 'button', class: 'icon fold-row', 'aria-expanded': String(open), 'aria-label': n.id, onclick: (e: Event) => { e.stopPropagation(); if (open) { folded.add(at(n)); opened_.delete(at(n)); } else { opened_.add(at(n)); folded.delete(at(n)); } drawBody(); } }, icon('chevron')) : h('span', { class: 'fold-row' }), h('span', { class: 'mono grow' }, n.id), n.callers > 1 ? h('small', { class: 'hint', title: tr('perf.callers', n.callers) }, `×${n.callers}`) : undefined, h('span', { class: 'num' }, value), goTo(n.file)),
+    const el = h('div', { class: `perf-fn${words.length && !fits(n) ? ' dim' : ''}`, role: 'treeitem', tabIndex: 0, 'aria-level': String(deep + 1), 'aria-selected': String(n.id === chosen), 'data-fn': n.id, style: `--deep: ${deep}`, onclick: () => { if (chosen !== n.id) trail.push(chosen); chosen = n.id; drawBody(); } },
+      h('div', { class: 'perf-line' }, kids.length ? h('button', { type: 'button', class: 'icon fold-row', 'aria-expanded': String(open), 'aria-label': n.id, onclick: (e: Event) => { e.stopPropagation(); if (open) { folded.add(at(n)); opened_.delete(at(n)); } else { opened_.add(at(n)); folded.delete(at(n)); } drawBody(); } }, icon('chevron')) : h('span', { class: 'fold-row' }), h('span', { class: 'mono grow', title: n.id }, h('bdi', {}, n.id)), n.callers > 1 ? h('small', { class: 'hint', title: tr('perf.callers', n.callers) }, `×${n.callers}`) : undefined, h('span', { class: 'num' }, value), goTo(n.file)),
       bar((state.sort === 'self' ? n.self : n.total) / top));
     el.onkeydown = (e) => { if (e.target !== el) return; const all = [...body.querySelectorAll<HTMLElement>('.perf-fn')], i = all.indexOf(el); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const to = all[i + (e.key === 'ArrowDown' ? 1 : -1)]; if (to) { chosen = to.dataset.fn!; drawBody(); body.querySelector<HTMLElement>(`[data-fn="${CSS.escape(chosen)}"]`)?.focus(); } } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (!kids.length) return; e.preventDefault(); if (e.key === 'ArrowRight') { opened_.add(at(n)); folded.delete(at(n)); } else { folded.add(at(n)); opened_.delete(at(n)); } drawBody(); body.querySelector<HTMLElement>(`[data-fn="${CSS.escape(n.id)}"]`)?.focus(); } else if (e.key === 'Enter' && n.file) send({ type: 'goto', file: n.file, line: 0 }); };
     return [el, ...(open ? kids.flatMap((k) => row(k, deep + 1)) : [])];
   };
-  const n = every.get(chosen)!, ticks = partOf(main!).profile.ticks || 1, most = Math.max(...n.costs.map((c) => c.time), 1e-12), advice = n.costs.slice(0, 40).flatMap((c) => main!.tips[c.text] ?? []);
   const search = h('input', { type: 'search', placeholder: tr('perf.search'), 'aria-label': tr('perf.search'), value: find, 'data-find': '', oninput: () => { find = search.value; drawBody(); } });
-  return [h('div', { class: 'perf-split' },
-    h('section', { class: 'perf-tree' }, h('div', { class: 'perf-tools' }, h('h2', { class: 'grow' }, 'Function Explorer'), search, h('div', { class: 'segments', role: 'radiogroup' }, ...([['total', 'Total time'], ['self', 'Self time'], ['runs', 'Runs']] as const).map(([k, text]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(state.sort === k), 'data-sort': k, onclick: () => { state.sort = k; save(); drawBody(); } }, text)))),
+  return h('section', { class: 'perf-tree' }, h('div', { class: 'perf-tools' }, state.tab === 'Advanced' ? undefined : h('h2', { class: 'grow' }, 'Function Explorer'), search, h('div', { class: 'segments', role: 'radiogroup' }, ...([['total', 'Total time'], ['self', 'Self time'], ['runs', 'Runs']] as const).map(([k, text]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(state.sort === k), 'data-sort': k, onclick: () => { state.sort = k; save(); drawBody(); } }, text)))),
       is.found < 0.995 ? h('p', { class: 'hint' }, is.found < 0.02 ? tr('perf.notFound') : tr('perf.found', Math.floor(is.found * 100))) : undefined,
-      h('div', { role: 'tree' }, ...[...roots].sort((a, b) => key(b) - key(a)).flatMap((r) => row(r, 0)))),
-    h('section', { class: 'perf-detail' }, h('div', { class: 'perf-tools' }, h('h2', { class: 'mono grow' }, n.id), copyButton((m) => send(m), n.id, tr('perf.copy')), n.file ? h('button', { type: 'button', class: 'secondary', onclick: () => send({ type: 'goto', file: n.file!, line: 0 }) }, tr('perf.goto')) : undefined),
+      h('div', { role: 'tree' }, ...[...roots].sort((a, b) => key(b) - key(a)).flatMap((r) => row(r, 0))));
+}
+function functionsTab(): HTMLElement[] {
+  const every = everyOf();
+  if (!every.size) return [h('p', { class: 'hint' }, tr('perf.noFunctions'))];
+  if (!every.has(chosen)) { chosen = [...every.values()].sort((a, b) => b.self - a.self)[0].id; trail = []; }
+  const n = every.get(chosen)!, ticks = partOf(main!).profile.ticks || 1, most = Math.max(...n.costs.map((c) => c.time), 1e-12), advice = n.costs.slice(0, 40).flatMap((c) => main!.tips[c.text] ?? []);
+  return [h('div', { class: 'perf-split' }, explorer(),
+    h('section', { class: 'perf-detail', 'data-of': chosen }, h('div', { class: 'perf-tools' }, h('h2', { class: 'mono grow' }, n.id), copyButton((m) => send(m), n.id, tr('perf.copy')), n.file ? h('button', { type: 'button', class: 'secondary', onclick: () => send({ type: 'goto', file: n.file!, line: 0 }) }, tr('perf.goto')) : undefined),
       h('div', { class: 'perf-facts' }, ...([['Total', `${ms(n.total * scale())} ms`], ['Self', `${ms(n.self * scale())} ms`], ['Of the tick', share(n.total / work())], ['Runs per tick', n.runs ? often(n.runs / ticks) : '—'], ['Per run', n.runs ? `${ms((n.total * scale() * ticks) / n.runs)} ms` : '—']] as const).map(([k, v]) => h('div', {}, h('small', {}, k), h('span', {}, v)))),
       n.callers > 1 ? h('p', { class: 'hint' }, tr('perf.callers', n.callers)) : undefined,
       advice.length ? h('ul', { class: 'perf-advices' }, ...adviceFor(advice)) : undefined,
       n.costs.length ? h('div', { class: 'perf-costs' }, ...n.costs.slice(0, 200).map((c) => h('div', { class: 'perf-cost' }, h('div', { class: 'perf-line' }, c.line === undefined ? h('small', { class: 'hint line-no' }, '?') : n.file ? h('button', { type: 'button', class: 'link line-no', title: tr('perf.goto'), onclick: () => send({ type: 'goto', file: n.file!, line: c.line! }) }, String(c.line + 1)) : h('small', { class: 'hint line-no' }, String(c.line + 1)), h('code', { class: 'grow', title: c.text }, c.text), ...tipsOf(c.text), h('span', { class: 'num', title: c.shared ? tr('perf.shared') : '' }, `${c.shared ? '≈ ' : ''}${ms(c.time * scale())} ms`), h('small', { class: 'num hint', title: tr('perf.countTip') }, `${often(c.count / ticks)} ×`)), bar(c.time / most)))) : h('p', { class: 'hint' }, tr('perf.onlyCalls'))))];
+}
+
+// ---- the code alone ----------------------------------------------------------------------------------------
+
+const codes = new Map<string, string | undefined>();
+let trail: string[] = [];
+/** Another function takes the place of this one; Alt+Left goes back. */
+function readCode(id: string) { trail.push(chosen); showCode(id); }
+/** It is seen on the left as well, with those above it open. */
+function showCode(id: string) {
+  const open = (n: Node): boolean => { if (n.id === id) return true; if (!n.kids.some(open)) return false; opened_.add(at(n)); folded.delete(at(n)); return true; };
+  functionsOf(main!).roots.some(open);
+  chosen = id;
+  drawBody();
+  body.querySelector(`[data-fn="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+const TOKEN = /(\bfunction\s+)([a-z0-9_.-]+:[a-z0-9_./-]+)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(@[a-z]\b|#?[a-z0-9_.-]+:[a-z0-9_./-]+)|(\$\([^)]*\))|((?<![\w.])[-~^]?\d+(?:\.\d+)?[a-zA-Z]?\b)/g;
+function codeLine(text: string): (Node_ | string)[] {
+  if (/^\s*#/.test(text)) return [h('span', { class: 'c-comment' }, text)];
+  const out: (Node_ | string)[] = [], first = /^\s*[$/]?[a-z_]+/.exec(text)?.[0].length ?? 0;
+  if (first) out.push(h('span', { class: 'c-command' }, text.slice(0, first)));
+  let at = first;
+  for (const m of text.matchAll(TOKEN)) {
+    // `function a:b` at the start of a line has its command in color already.
+    const from = Math.max(at, m.index), whole = m[0].slice(from - m.index);
+    if (m.index + m[0].length <= at) continue;
+    out.push(text.slice(at, from));
+    if (m[2]) { const id = m[2]; out.push(whole.slice(0, whole.length - id.length), h('span', { class: 'c-call', role: 'link', tabIndex: 0, onclick: () => readCode(id), onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') readCode(id); } }, id)); } else out.push(h('span', { class: m[3] ? 'c-string' : m[4] ? 'c-name' : m[5] ? 'c-macro' : 'c-number' }, whole));
+    at = m.index + m[0].length;
+  }
+  out.push(text.slice(at));
+  return out;
+}
+/** What each line takes in a tick, with the functions that it calls and that are called from nowhere else. */
+function lineTimes(n: Node | undefined, lines: string[]): Map<number, { time: number; about: boolean }> {
+  const out = new Map<number, { time: number; about: boolean }>(), add = (i: number, time: number, about: boolean) => { const was = out.get(i); out.set(i, { time: (was?.time ?? 0) + time, about: !!was?.about || about }); };
+  for (const c of n?.costs ?? []) if (c.line !== undefined) add(c.line, c.time, !!c.shared);
+  const calls = lines.map((l) => (/^\s*#/.test(l) ? [] : [...l.matchAll(/\bfunction\s+(\S+)/g)].map((m) => m[1])));
+  for (const k of n?.kids ?? []) {
+    // By its name; else by a tag, or by a macro that makes the name. Of several lines, each has a part.
+    const named = calls.flatMap((c, i) => (c.includes(k.id) ? [i] : [])), at = named.length ? named : calls.flatMap((c, i) => (c.some((x) => x.startsWith('#') || x.includes('$(')) ? [i] : []));
+    for (const i of at) add(i, k.total / at.length, at.length > 1 || !named.length);
+  }
+  return out;
+}
+/** The functions, and the one that is chosen, or that takes the most, as it is written, with what each line takes. */
+function advanced(): HTMLElement[] {
+  const every = everyOf();
+  if (!chosen) chosen = [...every.values()].filter((n) => n.file !== undefined).sort((a, b) => b.self - a.self)[0]?.id ?? '';
+  if (!chosen) return [h('p', { class: 'hint' }, tr('perf.noFunctions'))];
+  return [h('div', { class: 'perf-split' }, explorer(), h('section', { class: 'perf-detail', 'data-of': chosen }, ...codeOf(every)))];
+}
+function codeOf(every: Map<string, Node>): HTMLElement[] {
+  if (!codes.has(chosen)) { send({ type: 'code', id: chosen }); return []; }
+  const text = codes.get(chosen);
+  if (text === undefined) return [h('p', { class: 'hint' }, tr('perf.noCode', chosen))];
+  const lines = text.replace(/\r?\n$/, '').split(/\r?\n/), times = lineTimes(every.get(chosen), lines);
+  return [h('pre', { class: 'perf-code' }, ...lines.map((line, i) => { const c = times.get(i), v = (c?.time ?? 0) * scale(); return h('div', {}, h('span', { class: `c-time ${v >= 1 ? BAD : v >= 0.2 ? FAIR : ''}` }, c ? `${c.about ? '≈ ' : ''}${ms(v)} ms` : ''), h('span', {}, ...codeLine(line), line ? '' : '\u200b')); }))];
 }
 
 // ---- flame graph -------------------------------------------------------------------------------------------
@@ -306,15 +368,15 @@ function compare(): HTMLElement[] {
 
 function drawBody() {
   // What is typed in, and where one has scrolled to, stay.
-  const typed = document.activeElement instanceof HTMLInputElement && document.activeElement.dataset.find !== undefined ? document.activeElement.selectionStart : undefined, was = body.dataset.tab === state.tab ? [body.scrollTop, ...[...body.querySelectorAll('.perf-tree, .perf-detail')].map((e) => e.scrollTop)] : [];
+  const typed = document.activeElement instanceof HTMLInputElement && document.activeElement.dataset.find !== undefined ? document.activeElement.selectionStart : undefined, was = body.dataset.tab === state.tab ? [body.scrollTop, ...[...body.querySelectorAll('.perf-tree, .perf-detail')].map((e) => e.scrollTop)] : [], of = body.querySelector<HTMLElement>('.perf-detail')?.dataset.of;
   hush();
   body.dataset.tab = main ? state.tab : '';
-  body.className = main && state.tab === 'Functions' ? 'still' : '';
+  body.className = main && state.tab === 'Functions' ? 'still' : main && state.tab === 'Advanced' ? 'still bare' : '';
   const notes = [...(trouble ? [h('p', { class: 'perf-trouble', role: 'alert' }, trouble)] : []), ...(busy.main || busy.other ? [h('div', { class: 'perf-busy' }, h('progress', {}), tr('perf.reading'))] : [])];
   if (!main) body.replaceChildren(...notes, ...(busy.main ? [] : start()));
-  else body.replaceChildren(...notes, ...(state.tab === 'Compare' ? [] : [cards()]), ...{ Overview: overview, Functions: functionsTab, 'Flame Graph': flame, 'Call Tree': callTree, Hotspots: hotspots, World: world, Compare: compare }[state.tab]());
+  else body.replaceChildren(...notes, ...(state.tab === 'Compare' || state.tab === 'Advanced' ? [] : [cards()]), ...{ Overview: overview, Functions: functionsTab, 'Flame Graph': flame, 'Call Tree': callTree, Hotspots: hotspots, World: world, Advanced: advanced, Compare: compare }[state.tab]());
   if (typed !== undefined) { const f = body.querySelector<HTMLInputElement>('[data-find]'); f?.focus(); if (typed !== null) f?.setSelectionRange(typed, typed); }
-  if (was.length) { body.scrollTop = was[0]; [...body.querySelectorAll('.perf-tree, .perf-detail')].forEach((e, i) => { e.scrollTop = was[i + 1] ?? 0; }); }
+  if (was.length) { body.scrollTop = was[0]; [...body.querySelectorAll('.perf-tree, .perf-detail')].forEach((e, i) => { e.scrollTop = e instanceof HTMLElement && e.dataset.of !== undefined && e.dataset.of !== of ? 0 : was[i + 1] ?? 0; }); }
 }
 function draw() { zoom = []; drawHead(); drawTabs(); drawBody(); }
 
@@ -325,11 +387,16 @@ addEventListener('message', ({ data: m }: MessageEvent<ToPage>) => {
   if (m.type === 'failed') { busy[m.as] = false; trouble = m.why; if (m.as === 'main') { state.file = undefined; save(); } draw(); }
   if (m.type === 'opened') {
     busy[m.as] = false; trouble = '';
-    if (m.as === 'main') { if (state.file !== m.is.file) { other = undefined; state.other = undefined; chosen = ''; find = ''; branches.clear(); folded.clear(); opened_.clear(); } main = m.is; made = undefined; state.file = m.is.file; if (!m.is.report.parts.some((p) => p.name === state.part)) state.part = m.is.report.parts[0].name; } else { other = m.is; state.other = m.is.file; state.tab = 'Compare'; }
+    if (m.as === 'main') { if (state.file !== m.is.file) { other = undefined; state.other = undefined; chosen = ''; trail = []; find = ''; branches.clear(); folded.clear(); opened_.clear(); } main = m.is; made = undefined; codes.clear(); state.file = m.is.file; if (!m.is.report.parts.some((p) => p.name === state.part)) state.part = m.is.report.parts[0].name; } else { other = m.is; state.other = m.is.file; state.tab = 'Compare'; }
     save();
     draw();
   }
   if (m.type === 'copied') copied();
+  if (m.type === 'code') { codes.set(m.id, m.text); if (main && state.tab === 'Advanced' && chosen === m.id) drawBody(); }
 });
+/** Back to the function before, by Alt+Left or the button of the mouse for it. */
+const back = () => { const was = trail.pop(); if (was) showCode(was); };
+addEventListener('mouseup', (e) => { if (e.button === 3 && state.tab === 'Advanced') { e.preventDefault(); back(); } });
+addEventListener('keydown', (e) => { if (state.tab === 'Advanced' && e.key === 'ArrowLeft' && e.altKey) { e.preventDefault(); back(); } });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && zoom.length && state.tab === 'Flame Graph') { zoom = zoom.slice(0, -1); drawBody(); } });
 send({ type: 'ready', file: state.file, other: state.other });

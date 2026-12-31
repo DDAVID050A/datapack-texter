@@ -1242,6 +1242,7 @@
   "perf.tipType": "Looks through all entities, as it names no type. With type= it is faster",
   "perf.tipNbt": "Makes the whole NBT of each entity to compare it. A tag, a score or a predicate is faster, and type= and tag= leave fewer to look at",
   "perf.tipData": "Makes the whole NBT of the entity to read it. When it runs every tick, use a score or a predicate, or run it less often",
+  "perf.noCode": "The file of {0} was not found",
   "perf.noWorld": "This profile tells nothing of the world",
   "perf.manyTip": "How many there were at the end",
   "perf.eachTip": "How long one of them takes each time, on average",

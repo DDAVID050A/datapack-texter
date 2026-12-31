@@ -91,6 +91,20 @@ i.s0 { background: var(--s0); } i.s1 { background: var(--s1); } i.s2 { backgroun
 .perf-cost { padding: 5px 4px 7px; border-bottom: 1px solid var(--perf-line); } .perf-cost code { font-size: 0.92em; } .perf-cost .perf-bar { margin: 4px 0 0 46px; height: 3px; }
 .line-no { flex: none; width: 38px; text-align: right !important; font-family: var(--mono); font-size: 0.92em; padding: 0 !important; } .perf-cost small.num { min-width: 54px; text-align: right; }
 
+/* the code alone */
+#top[hidden] { display: none; }
+#body.bare { padding: 0; } #body.bare .perf-split { grid-template-columns: clamp(220px, 22%, 340px) minmax(0, 1fr); gap: 0; } #body.bare .perf-tree { padding: 0 6px 20px; border-right: 1px solid var(--border); }
+/* The code has the most room: the list is narrow, and of a long name its end is seen. */
+#body.bare .perf-tools { margin: 8px 0; gap: 6px; } #body.bare .perf-tree input[type='search'] { flex: 1 1 100%; } #body.bare .perf-tools .segments { flex: 1; } #body.bare .perf-tools .segments button { flex: 1; padding: 4px 6px; white-space: nowrap; }
+#body.bare .perf-fn { padding: 3px 6px 5px calc(var(--deep) * 10px); } #body.bare .perf-fn .perf-bar { margin: 3px 0 0 20px; height: 3px; } #body.bare .perf-fn .perf-line { gap: 5px; } #body.bare .perf-fn .fold-row { width: 15px; min-width: 15px !important; } #body.bare .perf-fn .perf-line > .grow { direction: rtl; text-align: left; }
+#body.bare .perf-fn .perf-goto { display: none; } #body.bare .perf-fn:hover .perf-goto, #body.bare .perf-fn:focus-within .perf-goto { display: revert; }
+ #body.bare .perf-detail { padding: 0; } #body .perf-tree h2 { white-space: nowrap; } .perf-tree input[type='search'] { flex: 0 1 170px; min-width: 90px; }
+.perf-code { min-height: 100%; margin: 0; padding: 10px 10px 10px 4px; font-family: var(--mono); font-size: var(--vscode-editor-font-size, 13px); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; user-select: text; }
+.perf-code > div { display: grid; grid-template-columns: 10ch minmax(0, 1fr); gap: 1.5ch; } .c-time { text-align: right; white-space: nowrap; user-select: none; } .c-time:not(.bad, .fair) { color: var(--muted); }
+.c-comment { color: var(--vscode-descriptionForeground, #6a9955); font-style: italic; } .c-command { color: var(--vscode-symbolIcon-functionForeground, #b180d7); }
+.c-string { color: var(--vscode-debugTokenExpression-string, #ce9178); } .c-number { color: var(--vscode-debugTokenExpression-number, #b5cea8); } .c-name { color: var(--vscode-symbolIcon-variableForeground, #75beff); } .c-macro { color: var(--perf-fair); }
+.c-call { color: var(--link); cursor: pointer; } .c-call:hover { text-decoration: underline; }
+
 /* flame graph */
 .perf-flame { position: relative; overflow: hidden; } .perf-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; } .perf-path button { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flame { position: absolute; height: 22px; padding: 0 6px; border: 0; border-radius: 2px; color: #1c1408; font-size: 12px; line-height: 22px; text-align: left; overflow: hidden; text-overflow: clip; white-space: nowrap; }

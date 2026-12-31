@@ -70,7 +70,7 @@ function moduleOf(): Uint8Array {
     ...section(7, list([[...text('memory'), 2, 0], [...text('value'), 0, 7]])),
     ...section(10, list([body([], mix), body([[2, I64]], next), body([], dot), body([], smooth), body([], lerp), body([[6, I32], [2, I64], [3, F64], [4, I32]], perlin), body([], named), body([[4, I64], [1, I32], [1, F64]], value)]))]);
 }
-export interface Climate { /** Where it begins in the memory. */ at: number; scale: number; /** How far the value may be from that of the game when places are not moved. */ off: number; /** The noise by which they are moved. */ moved?: number }
+export interface Climate { /** Where it begins in the memory. */ at: number; scale: number; /** How far the value may be from that of the game when places are not moved. */ off: number; /** The same for all of the chunk around the middle of which it is. */ wide: number; /** The noise by which they are moved. */ moved?: number }
 export class Gates {
   private readonly value?: (seed: bigint, record: number, x: number, z: number, y: number) => number;
   private readonly climates = new Map<string, Climate | undefined>();
@@ -110,11 +110,13 @@ export class Gates {
     if (!isObj(v) || !/(^|:)(shifted_)?noise$/.test(String(v.type)) || num(v.y_scale) !== 0 || typeof v.noise !== 'string' || (v.shift_y ?? 0) !== 0) return undefined;
     const by = [v.shift_x, v.shift_z].map((x) => (x === undefined || x === 0 ? undefined : this.bare(x))), kinds = by.map((x) => (isObj(x) ? String(x.type).replace(/^minecraft:/, '') : '')), from = isObj(by[0]) ? by[0].noise ?? by[0].argument : undefined, is = this.noise(full(v.noise));
     if (!is) return undefined;
-    if (!by[0] && !by[1]) return { at: is.at, scale: num(v.xz_scale) ?? 1, off: 1e-6 };
+    // It changes by less than twice as much as the place does.
+    const far = (by: number) => is.octaves.reduce((n, o) => n + Math.min(2, o.frequency * by * 2) * Math.abs(o.amplitude * is.factor) * 1.5, 0);
+    if (!by[0] && !by[1]) return { at: is.at, scale: num(v.xz_scale) ?? 1, off: 1e-6, wide: far(4) };
     if (kinds[0] !== 'shift_a' || kinds[1] !== 'shift_b' || typeof from !== 'string' || (isObj(by[1]) && (by[1].noise ?? by[1].argument) !== from)) return undefined;
-    // It is moved by up to 4 times that noise, which is seldom more than 1, and changes by less than twice as much as the place does.
+    // It is moved by up to 4 times that noise, which is seldom more than 1; a chunk is 3 wide from its middle.
     const moved = this.noise(full(from));
-    return moved && { at: is.at, scale: num(v.xz_scale) ?? 1, moved: moved.at, off: is.octaves.reduce((n, o) => n + Math.min(2, o.frequency * 6 * 2) * Math.abs(o.amplitude * is.factor) * 1.5, 0) };
+    return moved && { at: is.at, scale: num(v.xz_scale) ?? 1, moved: moved.at, off: far(6), wide: far(9) };
   }
   /** Of a block, but not quite. */
   at(c: Climate, seed: bigint, x: number, z: number): number { return this.value!(seed, c.at, Math.floor(x / 4) * 4 * c.scale, Math.floor(z / 4) * 4 * c.scale, 0); }
@@ -132,7 +134,7 @@ export class Boxes {
   private readonly steps: { climate: Climate; exact: boolean; all: Float64Array[] }[] = [];
   /** Whether it tells anything. */
   readonly some: boolean;
-  constructor(private readonly gates: Gates, entries: readonly Entry[], ids: ReadonlySet<string>) {
+  constructor(private readonly gates: Gates, entries: readonly Entry[], ids: ReadonlySet<string>, /** Whether it is asked for all of a chunk, by its middle. */ private readonly chunk = false) {
     const all = entries.filter((e) => ids.has(e.biome) && e.ranges[DEPTH][0] <= 0 && e.ranges[DEPTH][1] >= 0), own: number[] = [];
     // Only for a list like that of the game, which has a biome for every climate.
     if (entries.length >= 1000 && all.length) for (const p of ORDER) {
@@ -141,7 +143,7 @@ export class Boxes {
       own.push(i);
       const seen = new Map<string, Float64Array>();
       for (const e of all) { const r = own.flatMap((k) => { const [a, b] = e.ranges[k]; return [a <= -1 ? -Infinity : a - 0.0002, b >= 1 ? Infinity : b + 0.0002]; }); seen.set(r.join(), Float64Array.from(r)); }
-      this.steps.push({ climate, exact: climate.off > 0.12, all: [...seen.values()] });
+      this.steps.push({ climate, exact: !chunk && climate.off > 0.12, all: [...seen.values()] });
     }
     this.some = this.steps.length > 0;
   }
@@ -150,7 +152,7 @@ export class Boxes {
     let moved: [number, number] | undefined;
     next: for (const { climate: c, exact, all } of this.steps) {
       if (exact) moved ??= this.gates.move(c, seed, x, z);
-      const v = exact ? this.gates.exact(c, seed, x, z, moved!) : this.gates.at(c, seed, x, z), off = exact ? 1e-6 : c.off, n = low.length;
+      const v = exact ? this.gates.exact(c, seed, x, z, moved!) : this.gates.at(c, seed, x, z), off = exact ? 1e-6 : this.chunk ? c.wide : c.off, n = low.length;
       low.push(v - off); high.push(v + off);
       box: for (const r of all) { for (let k = n; k >= 0; k--) if (high[k] < r[2 * k] || low[k] > r[2 * k + 1]) continue box; continue next; }
       return false;

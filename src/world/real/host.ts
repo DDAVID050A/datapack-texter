@@ -29,7 +29,7 @@ async function packsHere(): Promise<Here[]> {
     const from = path.dirname(uri.fsPath);
     if (!await fs.stat(path.join(from, 'data')).then((s) => s.isDirectory(), () => false)) continue;
     // Only what makes a world counts: with a change in a function it stays the same.
-    const all = await vscode.workspace.findFiles(new vscode.RelativePattern(from, '**/data/*/{worldgen,dimension,dimension_type,structure,structures,tags}/**/*.{json,nbt}'), '**/{node_modules,.git,function,functions}/**', 20000), files: [string, string][] = [];
+    const all = await vscode.workspace.findFiles(new vscode.RelativePattern(from, '**/data/*/{worldgen,dimension,dimension_type,structure,structures,tags,timeline,world_clock}/**/*.{json,nbt}'), '**/{node_modules,.git,function,functions}/**', 20000), files: [string, string][] = [];
     if (!all.length) continue;
     for (const f of [uri.fsPath, ...all.map((u) => u.fsPath).sort()]) try { const n = path.relative(from, f).split(path.sep).join('/'), b = await fs.readFile(f); if (!isBlank(n, b)) files.push([n, createHash('sha1').update(b).digest('hex')]); } catch { /* it is gone */ }
     out.push({ name: `${out.length}-${path.basename(from).replace(/[^\w.-]+/g, '_')}`, from, files });
@@ -182,6 +182,8 @@ export class RealHost {
     // What was made before is shown meanwhile, wherever one goes.
     if (world.starting) { this.tell({ is: 'starting' }); await Promise.race([world.starting, new Promise<void>((r) => { this.bell = r; })]); return true; }
     this.tell({ is: 'making' });
+    // One may have emptied the cache meanwhile: the server begins anew, and what is missing is downloaded.
+    if (!await fs.stat(path.join(world.folder, 'server.properties')).then(() => true, () => false)) { const s = world.server; world.server = undefined; world.done = {}; await s?.stop(); return true; }
     // Few at first, so that something is there soon, and then more at once.
     const some = left.slice(0, have.size < 1 ? 1 : have.size < 4 ? 2 : 4);
     await world.server!.make(w.dimension, some);

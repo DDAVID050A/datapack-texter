@@ -1490,6 +1490,8 @@
   "seed.save.none": "이 폴더에는 Minecraft 월드가 없습니다",
   "seed.noSet": "이 차원에는 {0}을(를) 배치하는 구조물 세트가 없습니다",
   "seed.where": "생기는 생물 군계",
+  "seed.biomesTip": "모두 그 청크 안에 있어야 합니다",
+  "seed.biomesNot": "하나도 그 청크 안에 없어야 합니다",
   "seed.noBiome": "생물 군계를 고르세요",
   "seed.notHere": "이 차원에는 {0}이(가) 없습니다",
   "seed.rings": "게임이 어울리는 생물 군계를 찾아 최대 7청크까지 옮깁니다",

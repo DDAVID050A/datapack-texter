@@ -1490,6 +1490,8 @@
   "seed.save.none": "En esta carpeta no hay ningún mundo de Minecraft",
   "seed.noSet": "Ningún conjunto coloca {0} en esta dimensión",
   "seed.where": "Biomas",
+  "seed.biomesTip": "Todos tienen que estar en el chunk",
+  "seed.biomesNot": "Ninguno puede estar en el chunk",
   "seed.noBiome": "Elige un bioma",
   "seed.notHere": "{0} no está en esta dimensión",
   "seed.rings": "El juego los mueve hasta 7 chunks a un bioma adecuado",

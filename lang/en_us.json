@@ -1490,6 +1490,8 @@
   "seed.save.none": "There is no Minecraft world in this folder",
   "seed.noSet": "No structure set places {0} in this dimension",
   "seed.where": "Biomes",
+  "seed.biomesTip": "All of them have to be in the chunk",
+  "seed.biomesNot": "None of them may be in the chunk",
   "seed.noBiome": "Choose a biome",
   "seed.notHere": "{0} is not in this dimension",
   "seed.rings": "The game moves these up to 7 chunks to a biome they like",

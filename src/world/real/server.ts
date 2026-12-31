@@ -3,7 +3,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { copyPack } from './save.ts';
+import { copyPack, makesWorld } from './save.ts';
 
 /** So many chunks at a time to each side: they are made and kept together. */
 export const GROUP = 8;
@@ -33,7 +33,7 @@ export class Server {
     await put(path.join(setup.folder, 'eula.txt'), 'eula=true\n');
     await put(path.join(own, 'pack.mcmeta'), JSON.stringify({ pack: { description: 'Datapack EditER', pack_format: 48, supported_formats: [4, 9999], min_format: 4, max_format: 9999 } }));
     for (const f of ['function', 'functions']) await put(path.join(own, 'data', 'editer', f, 'end.mcfunction'), 'stop\n');
-    for (const p of setup.packs) { const to = path.join(this.level, 'datapacks', p.name); if (!await fs.stat(to).then(() => true, () => false)) await copyPack(p.from, to); }
+    for (const p of setup.packs) { const to = path.join(this.level, 'datapacks', p.name); /* One that was there may be only a part of it. */ await fs.rm(to, { recursive: true, force: true }); await copyPack(p.from, to, makesWorld); }
     for (const [id, v] of Object.entries(setup.dimensions ?? {})) { const m = /^([a-z0-9_.-]+):([a-z0-9_./-]+)$/.exec(id); if (m && !id.includes('..')) await put(path.join(own, 'data', m[1], 'dimension', ...`${m[2]}.json`.split('/')), JSON.stringify(v)); }
     for (const [name, text] of Object.entries(setup.extra ?? {})) if (OWN.test(name) && !name.includes('..')) await put(path.join(own, ...name.split('/')), text);
     const env = { ...process.env };
@@ -55,7 +55,7 @@ export class Server {
     const plain = this.last.map((l) => l.replace(/^\[[^\]]*\] \[[^\]]*\]: ?/, '')).filter((l) => l && !/^\s*at |^\s*\.\.\. |authlib|Discovery/i.test(l)), i = plain.findIndex((l) => /Failed to load|Exception|ERROR\]|Error/.test(l));
     if (i < 0) return '';
     // First what is wrong with which file; the headings above it come after that.
-    const all = plain.slice(i, i + 40).map((l) => l.replace(/^[\w.$]+(?:Exception|Error): /, '').replace(/ResourceKey\[[^/\]]*\/ ([^\]]*)\]/g, '$1')), first = all.filter((l) => /Unbound|Failed to (?:parse|load registries)|No key|Unknown|Not a |missing|Missing|not present/.test(l));
+    const all = plain.slice(i, i + 40).map((l) => l.replace(/^(?:Caused by: )?[\w.$]+(?:Exception|Error): /, '').replace(/ResourceKey\[[^/\]]*\/ ([^\]]*)\]/g, '$1')), first = all.filter((l) => /Unbound|Failed to (?:parse|load registries)|No key|Unknown|Not a |missing|Missing|not present/.test(l));
     return [...new Set([...first, ...all])].slice(0, 8).map((l) => l.trim().slice(0, 400)).join('\n');
   }
   private alive() { this.send(`schedule function editer:end ${ALONE}s replace`); }

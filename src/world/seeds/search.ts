@@ -7,7 +7,7 @@ import { full } from '../../item/core/data.ts';
 import type { Obj, Val } from '../../item/core/value.ts';
 import { compile, type At } from '../density/evaluate.ts';
 import type { Form } from '../density/core.ts';
-import { Climates, FROM, PARAMETERS, placesOf, type Entry, type Places } from '../realm/climate.ts';
+import { Climates, placesOf, type Entry, type Places } from '../realm/climate.ts';
 import { Rng, startOf } from '../structure/random.ts';
 import { read, rings, spots, type Spread } from '../structure/spread.ts';
 import { Boxes, Gates } from './gate.ts';
@@ -16,7 +16,7 @@ import { placeOf, type Middle } from './middle.ts';
 import { Growth, reachOf, shareOf, type Rare, type Try } from './features.ts';
 
 /** Places are chunks, but blocks for features. `radius`: how many of them around it there may be one; `not`: there is none. */
-export type Filter = { not?: boolean; x: number; z: number; radius: number } & ({ kind: 'structure'; id: string } | { kind: 'biome'; ids: string[]; /** A height, for those that are in caves; else the surface. */ y?: number } | { kind: 'slime' } | { kind: 'pillars'; /** Of the ten of the End, in the order of their places; null for those that are not known. */ heights: (number | null)[] } | { kind: 'feature'; id: string });
+export type Filter = { not?: boolean; x: number; z: number; radius: number } & ({ kind: 'structure'; id: string } | { kind: 'biome'; ids: string[]; /** Of each of these there has to be one in the chunk; without it one of `ids` is enough. */ all?: string[][]; /** A height, for those that are in caves; else the surface. */ y?: number } | { kind: 'slime' } | { kind: 'pillars'; /** Of the ten of the End, in the order of their places; null for those that are not known. */ heights: (number | null)[] } | { kind: 'feature'; id: string });
 export interface SetFile { id: string; placement: Val; entries: { id: string; weight: number }[] }
 /** What a dimension is computed from. `structures`: in which biomes each may be, and at which height that is looked at if it is not the surface. */
 export interface SeedWorld {
@@ -56,10 +56,12 @@ export const anySeed = (n: number) => { let x = BigInt(n + 1) * 0x9e3779b97f4a7c
 /** What part of the seeds has a biome as it is asked for, by some of them; at least one of so many. */
 export function biomeShare(w: SeedWorld, f: Filter, times = 400): number { const s = new Search(w, [f]); let n = 0; for (let i = 0; i < times; i++) if (s.check(anySeed(i))) n++; return Math.max(1, n) / times; }
 type Biome = Extract<Filter, { kind: 'biome' }>;
-/** Between what the values of a climate have to be for one of these biomes, those that are asked for least often first. */
+/** The blocks of a chunk whose biomes are looked at, as there is one for each four; those near the middle first. */
+const COLUMNS = [8, 4, 12, 0].flatMap((x) => [8, 4, 12, 0].map((z): [number, number] => [x, z])).sort((a, b) => Math.hypot(a[0] - 8, a[1] - 8) - Math.hypot(b[0] - 8, b[1] - 8));
+/** Some biomes of which one has to be in a chunk: what tells by the climate that none may be in all of it, or at one place. */
+interface Group { ids: ReadonlySet<string>; chunk?: Boxes; place?: Boxes }
 /** A block at which one of some biomes has to be. */
 interface Gate { boxes: Boxes; x: number; z: number }
-interface Hull { name: string; low: number; high: number; order: number }
 interface Placed { filter: Filter & { kind: 'structure' }; n: number; sets: { set: SetFile; spread: Spread; zone?: Spread; weights: number[]; whiches: Set<number> }[]; boxes?: Boxes }
 /** What is asked for, made ready to look through many seeds. */
 export class Search {
@@ -72,7 +74,7 @@ export class Search {
   private readonly fixed: Gate[] = [];
   private readonly slimes: { f: Filter; n: number; at: [number, number][] }[] = [];
   private readonly placed: Placed[] = [];
-  private readonly biomes: { f: Biome; n: number; ids: Set<string>; at: [number, number][]; hull: Hull[] }[] = [];
+  private readonly biomes: { f: Biome; n: number; at: [number, number][]; groups: Group[] }[] = [];
   private readonly grown: { f: Filter & { kind: 'feature' }; n: number; is?: Rare & { biomes: string[] } }[] = [];
   /** Whether other upper bits may make a seed right. */
   private readonly deep: boolean;
@@ -86,14 +88,14 @@ export class Search {
       if (f.kind === 'pillars') return;
       if (f.kind === 'slime') this.slimes.push({ f, n, at: grid(f.radius) });
       else if (f.kind === 'feature') this.grown.push({ f, n, is: w.rare[full(f.id)] });
-      else if (f.kind === 'biome') { const ids = new Set(f.ids.map(full)); this.biomes.push({ f, n, ids, at: grid(f.radius), hull: this.hullOf(ids, f) }); } else {
+      else if (f.kind === 'biome') this.biomes.push({ f, n, at: grid(f.radius), groups: this.groupsOf(f) }); else {
         const sets = w.sets.filter((s) => s.entries.some((e) => e.id === full(f.id))).map((set) => { const spread = spreads.get(set.id)!; return { set, spread, zone: spread.zone && spreads.get(spread.zone.set), weights: set.entries.map((e) => e.weight), whiches: new Set(set.entries.flatMap((e, i) => (e.id === full(f.id) ? [i] : []))) }; });
         // Of one set alone, whose biome is looked at on the surface.
         const only = sets.length === 1 && sets[0].spread.kind !== 'concentric_rings' ? [...sets[0].whiches].map((i) => w.structures[sets[0].set.entries[i].id]) : [];
         this.placed.push({ filter: f, n, sets, ...(only.length && only.every((s) => s && s.y === undefined) && !f.not ? { boxes: this.boxesOf(new Set(only.flatMap((s) => s.biomes))) } : {}) });
       }
     });
-    for (const b of this.biomes) if (b.at.length === 1 && b.f.y === undefined && !b.f.not) this.fixed.push(...this.gateAt(this.boxesOf(b.ids), b.f.x * 16 + 8, b.f.z * 16 + 8));
+    for (const b of this.biomes) if (b.at.length === 1 && b.f.y === undefined && !b.f.not) this.fixed.push(...b.groups.flatMap((g) => this.gateAt(g.chunk, b.f.x * 16 + 8, b.f.z * 16 + 8)));
     // Those that few seeds have come first.
     this.placed.sort((a, b) => a.filter.radius - b.filter.radius);
     this.biomes.sort((a, b) => a.at.length - b.at.length);
@@ -103,17 +105,17 @@ export class Search {
     this.deep = (this.placed.length > 0 || this.slimes.length > 0 || !!this.orders) && (this.biomes.length > 0 || this.grown.length > 0 || this.placed.some((p) => this.asksBiome(p)));
   }
   private asksBiome(p: Placed) { return p.sets.some((s) => s.spread.kind !== 'concentric_rings' && s.set.entries.some((e) => this.w.structures[e.id])); }
-  /** For the lists of the game, which have a biome for every climate, one value alone may tell that it is none of these. */
-  private hullOf(ids: Set<string>, f: Biome): Hull[] {
-    const all = this.w.entries?.filter((e) => ids.has(e.biome)) ?? [];
-    if (f.not || !all.length || (this.w.entries?.length ?? 0) < 1000) return [];
-    return PARAMETERS.flatMap((p, i): Hull[] => {
-      if (p === 'depth') return [];
-      const low = Math.min(...all.map((e) => e.ranges[i][0])), high = Math.max(...all.map((e) => e.ranges[i][1])), wide = (Math.min(1, high) - Math.max(-1, low)) / 2;
-      return wide > 0.97 ? [] : [{ name: FROM[p], low: low <= -1 ? -Infinity : low - 0.0002, high: high >= 1 ? Infinity : high + 0.0002, order: wide * [1, 1.1, 1.6, 1.2, 1.3][i] }];
-    }).sort((a, b) => a.order - b.order);
+  /** There is none of all of them where it is asked for that there are none. */
+  private groupsOf(f: Biome): Group[] {
+    return (f.not || !f.all ? [f.ids] : f.all).map((g) => { const ids = new Set(g.map(full)); return { ids, ...(f.y === undefined ? { chunk: this.boxesOf(ids, true), place: this.boxesOf(ids) } : {}) }; });
   }
-  private boxesOf(ids: Set<string>): Boxes | undefined { const b = this.w.entries && new Boxes(this.gates, this.w.entries, ids); return b?.some ? b : undefined; }
+  /** Whether a chunk has a biome of each group. */
+  private hasAll(b: Search['biomes'][number], x: number, z: number, seed: bigint, biomes: Biomes): boolean {
+    if (!b.groups.every((g) => !g.chunk || g.chunk.may(seed, x * 16 + 8, z * 16 + 8))) return false;
+    const seen: (string | undefined)[] = [];
+    return b.groups.every((g) => COLUMNS.some(([i, k], n) => { const at = seen[n]; if (at !== undefined) return g.ids.has(at); if (g.place && !g.place.may(seed, x * 16 + i, z * 16 + k)) return false; return g.ids.has((seen[n] = biomes.of(x * 16 + i, z * 16 + k, b.f.y))); }));
+  }
+  private boxesOf(ids: Set<string>, chunk = false): Boxes | undefined { const b = this.w.entries && new Boxes(this.gates, this.w.entries, ids, chunk); return b?.some ? b : undefined; }
   private gateAt(boxes: Boxes | undefined, x: number, z: number): Gate[] { return boxes ? [{ boxes, x: Math.floor(x / 4) * 4, z: Math.floor(z / 4) * 4 }] : []; }
   /** Whether the climate may be right at all of these places. */
   private open(gates: readonly Gate[], seed: bigint): boolean { return gates.every((g) => g.boxes.may(seed, g.x, g.z)); }
@@ -167,9 +169,7 @@ export class Search {
       if (rare.some(({ g, at }) => !g.f.not && !at.length) || (this.rare && !this.open(gates, own))) return false;
       for (const { g, at: all } of rare) { const q = all.find((p) => fits(g.is!.biomes, p.try, biomes)); if (!!q === !!g.f.not) return false; at[g.n] = q ? q.block : null; }
     }
-    // One place tells most of all, so its values are looked at first.
-    for (const b of this.biomes) if (b.at.length === 1 && b.hull.length) { const x = b.f.x * 16 + 8, z = b.f.z * 16 + 8; for (const h of b.hull) { const v = biomes.value(h.name)(Math.floor(x / 4) * 4, 0, Math.floor(z / 4) * 4); if (v < h.low || v > h.high) return false; } }
-    for (const b of this.biomes) { const q = b.at.find(([i, k]) => b.ids.has(biomes.at(b.f.x + i, b.f.z + k, b.f.y))); if (!!q === !!b.f.not) return false; at[b.n] = q ? [(b.f.x + q[0]) * 16, (b.f.z + q[1]) * 16] : null; }
+    for (const b of this.biomes) { const q = b.at.find(([i, k]) => this.hasAll(b, b.f.x + i, b.f.z + k, own, biomes)); if (!!q === !!b.f.not) return false; at[b.n] = q ? [(b.f.x + q[0]) * 16, (b.f.z + q[1]) * 16] : null; }
     for (const p of this.placed) { const q = this.tried(p, own).find((t) => t.set.whiches.has(this.which(t.set, own, t.x, t.z, biomes))); if (!!q === !!p.filter.not) return false; at[p.n] = q ? [q.x * 16, q.z * 16] : null; }
     return true;
   }
@@ -180,7 +180,7 @@ export class Search {
   *odds(times: number): Generator<undefined, number | undefined> {
     const parts: { part: number; not?: boolean; is(seed: bigint, biomes: Biomes): boolean }[] = [];
     for (const g of this.grown) if (g.is) { const r = g.is, h = r.height; parts.push({ part: shareOf(r, g.f).part, not: g.f.not, is: (seed, b) => r.biomes.includes(b.of(g.f.x, g.f.z, h && Math.round(h.low + (h.high - h.low) * (Number(BigInt.asUintN(20, seed)) / 2 ** 20)))) }); }
-    for (const b of this.biomes) parts.push({ part: 1, not: b.f.not, is: (_, of) => b.at.some(([i, k]) => b.ids.has(of.at(b.f.x + i, b.f.z + k, b.f.y))) });
+    for (const b of this.biomes) parts.push({ part: 1, not: b.f.not, is: (seed, of) => b.at.some(([i, k]) => this.hasAll(b, b.f.x + i, b.f.z + k, seed, of)) });
     for (const p of this.placed) if (p.sets.length === 1 && !p.filter.not) parts.push({ part: 1, is: (seed, b) => p.sets[0].whiches.has(this.which(p.sets[0], seed, p.filter.x, p.filter.z, b)) });
     const hits = parts.map(() => 0);
     for (let n = 0; n < times; n++) { const seed = anySeed(n), b = new Biomes(this.w, this.climates, String(seed), this.gates); parts.forEach((p, i) => { if (p.is(seed, b)) hits[i]++; }); yield; }
@@ -212,7 +212,7 @@ export class Search {
         const all = this.tried(p, signed(own)), one = all.length === 1 && p.sets[0].whiches.size === 1 ? this.w.structures[p.sets[0].set.entries[[...p.sets[0].whiches][0]].id] : undefined, gates = one ? this.gateAt(p.boxes, ...placeOf(one.middle, signed(own), all[0].x, all[0].z)) : [];
         return { n: p.n, not: p.filter.not, is: (o: Of): [number, number] | undefined => { if (!this.open(gates, o.seed)) return undefined; const q = all.find((t) => t.set.whiches.has(this.which(t.set, o.seed, t.x, t.z, o.biomes))); return q && [q.x * 16, q.z * 16]; } };
       }),
-      ...this.biomes.map((b) => { const gates = b.at.length === 1 && b.f.y === undefined ? this.gateAt(this.boxesOf(b.ids), b.f.x * 16 + 8, b.f.z * 16 + 8) : []; return { n: b.n, not: b.f.not, is: (o: Of): [number, number] | undefined => { if (!this.open(gates, o.seed)) return undefined; const q = b.at.find(([i, k]) => b.ids.has(o.biomes.at(b.f.x + i, b.f.z + k, b.f.y))); return q && [(b.f.x + q[0]) * 16, (b.f.z + q[1]) * 16]; } }; }),
+      ...this.biomes.map((b) => ({ n: b.n, not: b.f.not, is: (o: Of): [number, number] | undefined => { const q = b.at.find(([i, k]) => this.hasAll(b, b.f.x + i, b.f.z + k, o.seed, o.biomes)); return q && [(b.f.x + q[0]) * 16, (b.f.z + q[1]) * 16]; } })),
     ], rest = this.filters.reduce((m, _, n) => (parts.some((p) => p.n === n) ? m : m | (1 << n)), 0) >>> 0;
     let first: typeof parts | undefined;
     return (high, at) => {

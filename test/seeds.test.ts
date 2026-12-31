@@ -383,3 +383,13 @@ test('only the numbers with the right x and z are gone through, and none is left
     break;
   }
 });
+
+test('all biomes of a condition have to be in the chunk, wherever they are in it', () => {
+  const climates = new Climates(over.entries!), at = { x: 20, z: -31, radius: 0, not: false }, of = (ids: string[], not = false): Filter => ({ ...at, not, kind: 'biome', ids, all: ids.map((i) => [i]) });
+  let two: { seed: bigint; there: string[] } | undefined;
+  for (let i = 0; i < 400 && !two; i++) { const seed = anySeed(i), b = new Biomes(over, climates, String(seed)), there = new Set<string>(); for (let x = 0; x < 16; x += 4) for (let z = 0; z < 16; z += 4) there.add(b.of(at.x * 16 + x, at.z * 16 + z)); if (there.size > 1) two = { seed, there: [...there] }; }
+  const { seed, there: [a, b] } = two!, other = a === 'minecraft:desert' || b === 'minecraft:desert' ? 'minecraft:ocean' : 'minecraft:desert', is = (f: Filter) => !!new Search(over, [f]).check(seed);
+  assert.deepEqual([is(of([a])), is(of([b])), is(of([a, b])), is(of([a, b, other])), is(of([other]))], [true, true, true, false, false]);
+  // One of a tag is enough, and of what must not be there nothing may be.
+  assert.ok(is({ ...at, kind: 'biome', ids: [a, other], all: [[a, other]] }) && !is(of([a, other], true)) && is(of([other], true)));
+});

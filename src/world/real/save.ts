@@ -26,9 +26,11 @@ export async function packFiles(from: string): Promise<{ names: string[]; read(n
 }
 /** A JSON file with nothing in it, as one that was just made: the game would make no world because of it. */
 export const isBlank = (name: string, b: Uint8Array) => name.endsWith('.json') && b.length < 64 && !Buffer.from(b).toString('utf8').trim();
-export async function copyPack(from: string, to: string): Promise<void> {
+/** What a world is made of, and what that names: a mistake in a recipe or an enchantment would keep the game from beginning, though no block depends on it. */
+export const makesWorld = (name: string) => { const m = /(?:^|\/)data\/[^/]+\/(tags\/)?([^/]+)\//.exec(name); return !m || (m[1] ? /^(worldgen|blocks?|fluids?|timeline|world_clock|dimension_type|trial_spawner)$/ : /^(worldgen|dimension|dimension_type|structures?|timeline|world_clock|trial_spawner)$/).test(m[2]); };
+export async function copyPack(from: string, to: string, only: (name: string) => boolean = () => true): Promise<void> {
   const p = await packFiles(from);
-  try { for (const n of p.names) { const b = await p.read(n); if (!b || isBlank(n, b)) continue; const f = path.join(to, ...n.split('/')); await fs.mkdir(path.dirname(f), { recursive: true }); await fs.writeFile(f, b); } } finally { p.close(); }
+  try { for (const n of p.names) { if (!only(n)) continue; const b = await p.read(n); if (!b || isBlank(n, b)) continue; const f = path.join(to, ...n.split('/')); await fs.mkdir(path.dirname(f), { recursive: true }); await fs.writeFile(f, b); } } finally { p.close(); }
 }
 /** What tells whether a pack is the same as before. */
 export async function markOf(from: string): Promise<string> { const s = await fs.stat(from); if (s.isFile()) return `${s.size} ${s.mtimeMs}`; const p = await packFiles(from), sum = createHash('sha1'); for (const n of p.names.sort()) { sum.update(n + '\0'); const b = await p.read(n); if (b) sum.update(b); } return sum.digest('hex'); }

@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { deflateSync, gzipSync } from 'node:zlib';
-import { copyPack, packFiles, readSave, savedGroup, savesIn } from '../src/world/real/save.ts';
+import { copyPack, makesWorld, packFiles, readSave, savedGroup, savesIn } from '../src/world/real/save.ts';
 import { decode, inflate, States, unpack } from '../src/world/real/chunk.ts';
 import { Mesher, SIZE, TWIN, type RealSpec } from '../src/world/real/mesh.ts';
 import { cornerOf, isMoved, shiftOf } from '../src/world/real/place.ts';
@@ -186,4 +186,8 @@ test('what one can see through is drawn from the farthest to the nearest', () =>
   const o = new Order(data), faces = (y: number) => { const all = o.from(0.5, y, 0.5); return Array.from({ length: all.length / 6 }, (_, i) => all[i * 6] / 4); };
   assert.deepEqual([faces(20), faces(6.2), faces(0)], [[1, 0], [0, 1, 2], [0, 2]]);
   assert.deepEqual([stepAt(0), stepAt(160), stepAt(999)], [1, 10, 16]);
+});
+
+test('the server gets only what makes a world of a pack', () => {
+  assert.deepEqual(['pack.mcmeta', 'data/a/worldgen/biome/b.json', 'over/data/a/tags/worldgen/biome/b.json', 'data/a/timeline/day.json', 'data/a/structure/house.nbt', 'data/a/enchantment/b.json', 'data/a/recipe/b.json', 'data/a/tags/enchantment/b.json', 'data/a/loot_table/chests/b.json'].map(makesWorld), [true, true, true, true, true, false, false, false, false]);
 });

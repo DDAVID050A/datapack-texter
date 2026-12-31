@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.1
+
+- Seed ReversER: with several biomes in one condition all of them have to be in the chunk, not only one; all of the chunk is looked at, not only its middle. For a tag one of its biomes is enough.
+- **Exact** begins although an enchantment, a recipe or another file that makes no world is wrong in a data pack; it goes on when the cache is emptied meanwhile, and tells why the game cannot read a file.
+
 ## 2.2.0
 
 - Seed ReversER is much faster: only the places where both the X and the Z of the first structure are right are gone through, structures are computed on the graphics card too (WebGPU, where there is one), all processors are used, and biomes are computed in WebAssembly.

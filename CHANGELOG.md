@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0
+
+- **PerfER** reads the performance profiles of the game (F3+L or `/perf start`): how long each tick took and what it was spent on, a flame graph, the call tree, the hotspots, each kind of entity, and what changed since another profile. **Open PerfER** is in the command palette.
+- Its Function Explorer tells how long each function of a data pack takes, and each command in it, though the game itself names only the first function. What makes a command slow is told beside it, and a click opens its line.
+- Where the files are can be hidden, as for a screenshot.
+
 ## 2.2.2
 
 - DialogER: Delete takes away the button, text or input that was clicked in the preview, and the number of columns is set above the preview.

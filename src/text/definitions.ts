@@ -4,7 +4,7 @@ import path from 'node:path';
 import * as jsonc from 'jsonc-parser';
 import { t } from '../lang.ts';
 import { Schema } from './schema.ts';
-import { AUTO, LATEST, packVersion } from './versions.ts';
+import { AUTO, LATEST, packVersion, VERSIONS } from './versions.ts';
 
 /** Definitions are one file per Minecraft version; see tools/update-definitions.mjs. */
 
@@ -40,6 +40,9 @@ export async function setVersion(uri: vscode.Uri, version: string) {
 export function definitionsFor(extensionUri: vscode.Uri, uri: vscode.Uri): Schema {
   return load(extensionUri, versionFor(uri).version) ?? load(extensionUri, LATEST)!;
 }
+
+/** Of a version by its name, such as that of a file of the game; the newest when it is not known. */
+export const schemaOf = (extensionUri: vscode.Uri, version: string): Schema => load(extensionUri, VERSIONS.includes(version) ? version : VERSIONS.find((v) => version.startsWith(v + '.') || version.startsWith(v + '-')) ?? LATEST) ?? load(extensionUri, LATEST)!;
 
 function load(extensionUri: vscode.Uri, version: string): Schema | undefined {
   const known = loaded.get(version);

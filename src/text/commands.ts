@@ -21,7 +21,7 @@ export interface CommandSpot {
   page?: PageRange;
 }
 
-interface Arg { name: string; parser?: string; start: number; end: number }
+export interface Arg { name: string; parser?: string; start: number; end: number }
 
 /** Resource folder that each parser accepts written out in place. */
 const INLINE_RESOURCE: Record<string, string> = {
@@ -42,7 +42,7 @@ export function findInCommand(text: string, schema: Schema): CommandSpot[] {
 
 // ---------- matching the tree ----------
 
-function matchCommand(text: string, schema: Schema): (Arg & { last: boolean })[] {
+export function matchCommand(text: string, schema: Schema): (Arg & { last: boolean })[] {
   const { nodes, root } = schema.definitions.commands;
   const endOfText = text.trimEnd().length;
   let best: { reached: number; args: (Arg & { last: boolean })[] } = { reached: -1, args: [] };

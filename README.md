@@ -389,6 +389,14 @@ DialogER shows a dialog (Minecraft 1.21.6 and later) as the game does, and edits
 
 The preview is drawn with the installed game and the resource packs of the workspace. In a line that starts with `$`, the function fills every `$(name)` first, those of a command template too, so inputs of the player need a dialog in a JSON file.
 
+## Performance (PerfER)
+
+PerfER reads the performance profiles of the game. Press **F3+L** in the game, or run `/perf start`, and open **Open PerfER** in the command palette: some 10 seconds later the profile is in the list. The `.zip` can also be opened from the Explorer.
+
+- **Functions** shows how long each function of your data pack takes, and each command in it with its line. The game itself names only the first function, such as that of `#minecraft:tick`; PerfER finds the others by their commands, in the open folder or in the `datapacks` of the world. `</>` opens the file at the line. **≈** marks a command that several functions have.
+- `@e`, `nbt=` and `data` beside a command tell what makes it slow; hold the mouse over one to see why.
+- **Overview** has the time of the ticks against the 50 ms there are, and what a tick is spent on. **Flame Graph**, **Call Tree** and **Hotspots** show all of the tick, **World** how long each kind of entity takes, and **Compare** what changed since another profile. For F3+L there is the side of the client too.
+
 ## pack.mcmeta
 
 **Auto Fill** at the top of a `pack.mcmeta` writes the formats of a version: choose **Data pack** or **Resource pack**, enter the version (`26.4`, or a snapshot such as `26.4-snapshot-3` or `25w31a`) and press Enter. An empty file gets this:
@@ -885,6 +893,14 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | 매크로 쓰기 (함수만) | 글이나 숫자에 `$(이름)` 입력. 저장할 때 줄 앞에 `$`가 붙음 |
 
 미리보기는 설치된 게임과 작업 영역의 리소스팩으로 그립니다. `$`로 시작하는 줄에서는 명령어 틀의 것까지 모든 `$(이름)`을 함수가 먼저 채우므로, 플레이어의 입력값을 쓰려면 대화창을 JSON 파일로 만드세요.
+
+### 성능 분석 (PerfER)
+
+**PerfER**는 게임의 성능 프로파일을 분석합니다. 게임에서 **F3+L**을 누르거나 `/perf start`를 실행하고 명령 팔레트에서 **PerfER 열기**를 누르세요. 약 10초 뒤 목록에 나타납니다. 탐색기에서 `.zip`을 우클릭해 열 수도 있습니다.
+
+- **Functions**는 데이터 팩의 함수마다 든 시간과, 함수 안 명령어마다 든 시간을 줄 번호와 함께 보여 줍니다. 게임은 `#minecraft:tick`의 함수처럼 처음 부른 함수만 기록하므로, 나머지는 PerfER가 열린 폴더나 월드의 `datapacks`에서 명령어로 찾아냅니다. `</>`를 누르면 그 줄이 열립니다. **≈**는 같은 명령어가 여러 함수에 있어 나눈 값입니다.
+- 명령어 옆의 `@e`, `nbt=`, `data`는 느린 이유입니다. 마우스를 올리면 설명이 나옵니다.
+- **Overview**는 틱마다 든 시간과 틱이 무엇에 쓰였는지, **Flame Graph**, **Call Tree**, **Hotspots**는 틱 전체, **World**는 엔티티 종류마다 든 시간, **Compare**는 다른 프로파일과 달라진 점을 보여 줍니다. F3+L로 만든 것은 클라이언트 쪽도 볼 수 있습니다.
 
 ### pack.mcmeta
 

@@ -17,6 +17,7 @@ import { registerSeeds } from './world/seeds/panel.ts';
 import { registerTextComponents } from './text/feature.ts';
 import { registerUsage } from './usage/feature.ts';
 import { registerPack } from './pack/feature.ts';
+import { registerPerf } from './perf/panel.ts';
 import { Maximizer } from './text/maximize.ts';
 import { ProjectIndex } from './text/projectIndex.ts';
 
@@ -42,6 +43,7 @@ export function activate(context: vscode.ExtensionContext) {
   registerSeeds(context, shared.maximizer);
   registerUsage(context);
   registerPack(context, shared);
+  registerPerf(context, shared);
 }
 
 export function deactivate() {}

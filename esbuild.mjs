@@ -67,6 +67,9 @@ const builds = [
   { ...common, entryPoints: ['src/world/feature/page.css'], outfile: 'dist/feature.css' },
   { ...common, entryPoints: ['src/world/structure/page.css'], outfile: 'dist/structure.css' },
   { ...common, entryPoints: ['src/world/seeds/page.css'], outfile: 'dist/seeds.css' },
+  // PerfER, which reads what the profiler of the game writes.
+  { ...common, entryPoints: ['src/perf/webview/main.ts'], outfile: 'dist/perf.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/perf/webview/page.css'], outfile: 'dist/perf.css' },
   // FiltER, the editor of the filter of a pack.mcmeta.
   { ...common, entryPoints: ['src/pack/webview/main.ts'], outfile: 'dist/filter.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/pack/webview/page.css'], outfile: 'dist/filter.css' },

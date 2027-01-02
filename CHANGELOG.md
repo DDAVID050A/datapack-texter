@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.1
+
+- DialogER: <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> copy the chosen button, message, item or input, also into another dialog.
+
 ## 2.6.0
 
 - **DamagER** edits damage types and the tags they are in, all of them as check boxes that tell what each does; those of the game are there as presets, with their tags. Its simulation tells how much of a damage gets through armor, Resistance and enchantments, as the game reckons it, with the armor and the health that is left. **Edit Damage Type (DamagER)** is above files in `damage_type`.

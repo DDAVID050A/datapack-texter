@@ -390,6 +390,7 @@ DialogER shows a dialog (Minecraft 1.21.6 and later) as the game does, and edits
 | Add a message, item, input or button | **+ Add element** at the lower left |
 | Choose what to edit | Click it in the list or in the preview |
 | Change the order | Drag it in the list |
+| Copy a message, item, input or button | <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd>, also into another dialog |
 | Style a text, change an item | **Edit in TextER**, **Edit in Item ComponentER** |
 | Try the dialog | **Try** above the preview; a click on a button says what it runs |
 | Use a macro (functions only) | Write `$(name)` in a text or number; the line gets its `$` when it is saved |
@@ -905,6 +906,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | 메시지, 아이템, 입력, 버튼 추가 | 왼쪽 아래의 **+ 요소 추가** |
 | 고칠 부분 고르기 | 목록이나 미리보기에서 클릭 |
 | 순서 바꾸기 | 목록에서 끌기 |
+| 메시지, 아이템, 입력, 버튼 복사 | <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd>. 다른 대화창에도 붙여넣을 수 있음 |
 | 글 꾸미기, 아이템 바꾸기 | **TextER에서 수정**, **Item ComponentER에서 수정** |
 | 대화창 시험 | 미리보기 위의 **사용해 보기**. 버튼을 누르면 실행될 내용이 나옴 |
 | 매크로 쓰기 (함수만) | 글이나 숫자에 `$(이름)` 입력. 저장할 때 줄 앞에 `$`가 붙음 |

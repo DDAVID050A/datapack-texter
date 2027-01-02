@@ -2,7 +2,7 @@
  * The page of DialogER: the parts of the dialog in a list at the left, the screen of the game in the middle, and the
  * properties of the chosen part at the right.
  */
-import { isDelete } from '../../item/webview/keys.ts';
+import { isDelete, writes } from '../../item/webview/keys.ts';
 import { GameData, setNamespacedIds, short, written, type RawData } from '../../item/core/data.ts';
 import { Engine, rangeText, type Field, type Issue, type Ref } from '../../item/core/engine.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
@@ -890,6 +890,33 @@ document.addEventListener('keydown', (e) => {
   const at = e.target as HTMLElement;
   if (isDelete(e) && !e.defaultPrevented && !playing && !adding && draft !== null && !file.error && (at === document.body || screen.dom.contains(at))) { const p = D.partsOf(shown()).find((x) => id(x.path) === id(chosen)); if (p && !p.needed) { e.preventDefault(); apply(D.remove(changing(p.path[0]), p.path)); } return; }
   if (e.key === 'Escape' && playing && !field && !adding) { const s = screen.scene; if (s) { if (!s.escape) say(tr('dialog.escapeOff')); else ran(s.cancel); } }
+});
+
+/** The last part copied here, for when the clipboard of the system is not given to the page. */
+let copiedPart: string | undefined;
+/** Whether copy and paste are about the chosen part: not while text is written or marked. */
+const partKeys = (e: Event) => !e.defaultPrevented && draft !== null && !file.error && !playing && !adding && !field && !writes(e) && (getSelection()?.isCollapsed ?? true);
+document.addEventListener('copy', (e) => {
+  const v = partKeys(e) ? value(chosen) : undefined;
+  if (!D.listFor(v)) return;
+  e.preventDefault();
+  copiedPart = file.inCommand ? toSnbt(v) : JSON.stringify(v, null, 2);
+  e.clipboardData?.setData('text/plain', copiedPart);
+});
+document.addEventListener('paste', (e) => {
+  const text = partKeys(e) ? (e.clipboardData?.getData('text/plain') || copiedPart || '').trim() : '';
+  if (!text) return;
+  // A dialog in a command may be pasted into one in a file, and the other way.
+  const { node, errors } = parse(text, true), key = D.listFor(node.val);
+  const r = key && !errors.length ? D.paste(changing(key), node.val, chosen) : undefined;
+  if (!r) return;
+  e.preventDefault();
+  const inList = parts.contains(document.activeElement);
+  chosen = r.path;
+  apply(r.json);
+  // So that Delete is about the new one too.
+  if (inList) parts.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+  screen.reveal(id(chosen));
 });
 
 send({ type: 'ready' });

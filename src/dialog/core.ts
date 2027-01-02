@@ -104,19 +104,39 @@ export function move(d: Val, key: string, from: number, to: number): Val {
   list.splice(to, 0, x);
   return set(d, [key], list);
 }
-export function duplicate(d: Val, key: string, i: number): Val {
-  const list = [...(items(get(d, [key])) ?? [])];
-  let copy = clone(list[i]);
+export const duplicate = (d: Val, key: string, i: number): Val => insert(d, key, (items(get(d, [key])) ?? [])[i], i);
+/** Puts a copy of a part behind another of its list. */
+function insert(d: Val, key: string, v: Val, after: number): Val {
+  const old = get(d, [key]), list = [...(items(old) ?? (old === undefined ? [] : [old]))];
+  let copy = clone(v);
+  const keys = new Set(list.map((x) => (isObj(x) ? x.key : undefined)));
   // Two inputs of one key would be one.
-  if (key === 'inputs' && isObj(copy) && typeof copy.key === 'string') {
-    const keys = new Set(list.map((x) => (isObj(x) ? x.key : undefined)));
+  if (key === 'inputs' && isObj(copy) && typeof copy.key === 'string' && keys.has(copy.key)) {
     const base = copy.key.replace(/_\d+$/, '');
     let n = 2;
     while (keys.has(`${base}_${n}`)) n++;
     copy = { ...copy, key: `${base}_${n}` };
   }
-  list.splice(i + 1, 0, copy);
+  list.splice(after + 1, 0, copy);
   return set(d, [key], list);
+}
+/** The list that a copied part belongs in. */
+export function listFor(v: Val | undefined): 'body' | 'inputs' | 'actions' | undefined {
+  if (!isObj(v) || isRaw(v)) return undefined;
+  const type = typeOf(v), among = (types: readonly string[]) => type !== undefined && types.includes(type);
+  return among(BODIES) ? 'body' : among(INPUTS) ? 'inputs' : v.type === undefined && v.label !== undefined ? 'actions' : undefined;
+}
+/** Puts a copied part behind the chosen one, or at the end of its list. A dialog with no list of buttons takes one in the place of the chosen button, or where it has none yet. */
+export function paste(d: Val, v: Val, chosen: Path): { json: Val; path: Path } | undefined {
+  const key = listFor(v), kind = kindOf(d), at = chosen[0];
+  if (!key) return undefined;
+  if (key === 'actions' && kind !== 'multi_action') {
+    const free = kind === 'notice' ? 'action' : kind === 'dialog_list' ? 'exit_action' : undefined;
+    const place = ['action', 'yes', 'no', 'exit_action'].find((x) => x === at) ?? (free && get(d, [free]) === undefined ? free : undefined);
+    return place ? { json: set(d, [place], clone(v)), path: [place] } : undefined;
+  }
+  const old = get(d, [key]), count = items(old)?.length ?? (old === undefined ? 0 : 1), after = at !== key ? count - 1 : typeof chosen[1] === 'number' ? chosen[1] : 0;
+  return { json: insert(d, key, v, after), path: [key, after + 1] };
 }
 
 // ---- macros -----------------------------------------------------------------------------------------------

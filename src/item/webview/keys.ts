@@ -1,7 +1,8 @@
 /** What keys and wheels are on this computer: a Mac has other ones. */
 export const MAC = /Mac/.test(globalThis.navigator?.platform ?? '');
 const WRITTEN = "input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='button']), textarea, select, [contenteditable='true']";
-const writes = (e: Event) => !!(e.target as Partial<Element> | null)?.closest?.(WRITTEN);
+/** Whether something is written where the event is. */
+export const writes = (e: Event) => !!(e.target as Partial<Element> | null)?.closest?.(WRITTEN);
 /** The key that removes what is chosen. The delete key of a Mac is a backspace, which in a field is for its text. */
 export const isDelete = (e: KeyboardEvent, mac = MAC) => e.key === 'Delete' || (mac && e.key === 'Backspace' && !writes(e));
 

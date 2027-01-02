@@ -51,6 +51,19 @@ test('parts are put in, copied and taken out', () => {
   assert.ok(!('inputs' in (d as any)));
 });
 
+test('a copied part is put behind the chosen one', () => {
+  const d: Val = { type: 'multi_action', title: 't', body: { type: 'plain_message', contents: 'm' }, inputs: [{ type: 'text', key: 'n', label: '' }], actions: [{ label: 'a' }, { label: 'b' }], exit_action: { label: 'x' } }, notice: Val = { type: 'notice', title: 't' };
+  const p = (to: Val, v: Val, chosen: (string | number)[]) => { const r = D.paste(to, v, chosen) as any; return r && [r.path, r.json[r.path[0]]]; };
+  assert.deepEqual(p(d, { label: 'a' }, ['actions', 0]), [['actions', 1], [{ label: 'a' }, { label: 'a' }, { label: 'b' }]]);
+  assert.deepEqual(p(d, { label: 'c' }, ['title'])[0], ['actions', 2]);
+  assert.deepEqual(p(d, { label: 'c' }, ['exit_action'])[0], ['actions', 2]);
+  assert.deepEqual(p(d, { type: 'minecraft:item', item: 'stone' }, ['body']), [['body', 1], [{ type: 'plain_message', contents: 'm' }, { type: 'minecraft:item', item: 'stone' }]]);
+  // A key changes only when there is one like it.
+  assert.deepEqual([p(d, { type: 'text', key: 'n', label: '' }, [])[1][1].key, p(d, { type: 'text', key: 'o', label: '' }, [])[1][1].key], ['n_2', 'o']);
+  assert.deepEqual([p(notice, { label: 'a' }, []), p({ ...(notice as any), action: { label: 'b' } }, { label: 'a' }, []), p({ ...(notice as any), action: { label: 'b' } }, { label: 'a' }, ['action'])], [['action'], undefined, ['action']].map((x) => x && [x, { label: 'a' }]));
+  assert.deepEqual([D.paste(d, 'text', []), D.paste(d, { a: 1 }, []), D.paste(d, d, [])], [undefined, undefined, undefined]);
+});
+
 test('macros: of the function, of a template, and where they do not work', () => {
   const template = (t: string) => ({ type: 'notice', title: 't', inputs: [{ type: 'text', key: 'n', label: '' }], action: { label: 'b', action: { type: 'dynamic/run_command', template: t } } }) as Val;
   assert.equal(D.needsMacro(undefined, template('say $(n)')), false);

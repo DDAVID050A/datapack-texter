@@ -1,0 +1,28 @@
+/* What an editor writes, below it: folded, only its name and the button that copies it are there. */
+.outfold { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 26px; padding: 0; border: 0; background: none; color: var(--vscode-descriptionForeground); font: inherit; cursor: pointer; }
+.outfold:hover { color: var(--vscode-foreground); }
+.outfold::before { content: ''; width: 9px; height: 9px; background: currentColor; clip-path: polygon(5% 0, 100% 50%, 5% 100%); }
+.outfold[aria-expanded='true']::before { clip-path: polygon(0 5%, 100% 5%, 50% 100%); }
+footer.folded { padding: 2px 14px; border-top: 1px solid var(--vscode-panel-border, #3c3c3c); }
+footer.folded :is(.resizer, .about, .end, .hint, .output, output) { display: none; }
+footer.folded :is(.outhead, .label) { margin: 0; }
+
+.outbox { flex: none; padding: 0 14px 12px; }
+.outbox .resizer { display: grid; place-items: center; height: 14px; cursor: ns-resize; touch-action: none; }
+.outbox .resizer::before { content: ''; width: 44px; height: 3px; border-radius: 2px; background: var(--vscode-descriptionForeground); opacity: .45; }
+.outbox .resizer:hover::before, .outbox .resizer:focus-visible::before, .outbox .resizer.dragging::before { width: 100%; background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)); opacity: 1; }
+.outhead { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--vscode-descriptionForeground); }
+.outhead .about { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.outhead .copied { flex: none; margin: 0; padding: 0; }
+.outhead .end { display: flex; gap: 6px; margin-left: auto; }
+.outhead .copy { flex: none; width: 28px; height: 28px; margin: 0; padding: 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--vscode-foreground); }
+.outhead .copy svg { display: block; width: 18px; height: 18px; }
+.outhead .copy:hover { background: var(--vscode-toolbar-hoverBackground); }
+.outbox .output {
+  display: block; margin: 0; max-height: calc(var(--max, 1) * 1lh + 16px); overflow: auto; padding: 0 10px;
+  /* A border instead of padding: scrolled text would show in the padding. */
+  border: 0 solid transparent; border-block-width: 8px; border-radius: 3px; user-select: text;
+  background: var(--vscode-textCodeBlock-background); font: var(--vscode-editor-font-size) / 1.5 var(--vscode-editor-font-family);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.outbox .output.sized { height: calc(var(--lines) * 1lh + 16px); }

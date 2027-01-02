@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { lockActiveGroup } from '../groupLock.ts';
 import { randomBytes } from 'node:crypto';
 import { editorColumn } from '../editorTabs.ts';
+import { jsonHosts, showText } from '../replaceJson.ts';
 import { htmlLang, language, t, textsFor } from '../lang.ts';
 import { editJson } from '../computer/jsonEdit.ts';
 import { complete, listCompletions, NO_DATA } from '../text/complete.ts';
@@ -59,6 +60,7 @@ export class RecipeEditorProvider {
   private questions: Promise<void> = Promise.resolve();
 
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly maximizer: Maximizer, private readonly project: ProjectIndex) {
+    jsonHosts.set('datapackTexter.recipes.edit', { open: (uri, restored, kept) => this.open(uri, { restored, ...kept }), pending: (m) => m.recipe });
     const watcher = vscode.workspace.createFileSystemWatcher('**/*.json');
     ctx.subscriptions.push(
       watcher,
@@ -210,7 +212,7 @@ export class RecipeEditorProvider {
       }
       case 'showSource': {
         const visible = vscode.window.visibleTextEditors.find((e) => e.document.uri.toString() === doc.uri.toString());
-        await vscode.window.showTextDocument(doc.uri, { preview: false, viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One });
+        await showText(doc.uri, { preview: false, viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One });
         break;
       }
       case 'outputLines':

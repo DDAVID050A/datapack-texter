@@ -12,6 +12,14 @@ export const LINKS: Record<string, Link> = {
   'worldgen/noise': link('noises', 'NoisER'), 'worldgen/density_function': link('densities', 'DensitER'), 'worldgen/noise_settings': link('noiseSettings', 'Noise SettER'), 'worldgen/material_rule': link('noiseSettings', 'Noise SettER'), 'worldgen/material_condition': link('noiseSettings', 'Noise SettER'),
   'worldgen/configured_carver': link('carvers', 'CarvER'), 'worldgen/carver': link('carvers', 'CarvER'), 'worldgen/world_preset': link('presets', 'PresetER'), 'worldgen/flat_level_generator_preset': link('presets', 'PresetER'),
 };
+/** The command of the editor for a file of a data pack, by its folder. */
+export function editorOf(file: string): { command: string; blank: boolean } | undefined {
+  const rest = /\/data\/[^/]+\/(.+)\.json$/i.exec(file)?.[1], within = (folder: string) => !!rest?.startsWith(folder + '/');
+  if (within('tags')) return { command: 'datapackTexter.tags.edit', blank: true };
+  if (within('context_float_provider') || within('context_int_provider')) return { command: 'datapackTexter.openCalculator', blank: true };
+  const found = Object.entries(LINKS).find(([registry]) => foldersOf(registry, false).some(within))?.[1];
+  return found && { command: `datapackTexter.${found.section}.edit`, blank: found.blank };
+}
 /** Before a registry where the file of an ID is meant, and not a tag: both go the same way through the pages. */
 export const FILE = 'file:';
 /** An ID that can have a file; a tag has a # and is none. */

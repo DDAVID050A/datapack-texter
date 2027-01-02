@@ -117,7 +117,7 @@ function exactOf() {
   return (exactBy = { by, is: { extra: { ...p.files, [fileOf('worldgen/biome', full(shell.id))]: JSON.stringify(own) }, files: withFiles(worldFiles, p) } }).is;
 }
 const exact = exactly({
-  shelf, post: (m) => shell.send(m as never), version: () => shell.version, seed: () => String(worldSeed(seed)), dimension: () => PREVIEW, structures: () => false, saved: () => false, extra: () => exactOf()!.extra, patience: 1200, times: { dim: () => time !== 'day' || falling() },
+  light: true, shelf, post: (m) => shell.send(m as never), version: () => shell.version, seed: () => String(worldSeed(seed)), dimension: () => PREVIEW, structures: () => false, saved: () => false, extra: () => exactOf()!.extra, patience: 1200, times: { dim: () => time !== 'day' || falling() },
   look: () => { const e = exactOf()!, by = JSON.stringify([exactBy!.by, shell.draft.effects, shell.draft.attributes]); if (looked?.by !== by) looked = { by, is: lookOf(withFiles(e.files, { biomes: { [full(shell.id)]: shell.draft } }), shell.version, PREVIEW) }; return looked.is; },
   id: () => { exactOf(); return `${exactBy!.by} ${worldSeed(seed)}`; }, keep: (n, v) => keep('real.' + n, v), told: () => stage.draw(),
 });

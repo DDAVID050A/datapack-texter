@@ -10,8 +10,8 @@ body.vscode-light, body.vscode-high-contrast-light { --s0: #257de0; --s1: #f4723
 .perf-eye { flex: none; display: inline-grid; place-items: center; vertical-align: middle; } .perf-eye svg { width: 15px; height: 15px; }
 .tabs { padding-top: 7px; }
 .tabs[hidden] { display: none; }
-.copy { flex: none; width: 28px; height: 28px; padding: 3px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--fg); }
-.copy svg { display: block; width: 20px; height: 20px; }
+.copy { flex: none; width: 28px; height: 28px; padding: 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--fg); }
+.copy svg { display: block; width: 18px; height: 18px; }
 .copy:hover { background: var(--hover); }
 #body.still { display: flex; flex-direction: column; overflow: hidden; }
 #body h2 { margin: 18px 0 8px; font-size: 1.12em; font-weight: 600; }

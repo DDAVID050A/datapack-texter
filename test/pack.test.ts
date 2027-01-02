@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fill, formatOf, formatText, isVersions, type Kind, matching, readSummary, type Version } from '../src/pack/core.ts';
 import { bundledIds, FILES, filesOf, foldersOf, hasFilter, hidden, rangeOf, readRule, rule, rulesOf, versionFor, withRules } from '../src/pack/filter.ts';
+import { FOLDERS, type Group, isNamespace, presetsFor, textOf } from '../src/pack/presetter/core.ts';
+import { editorOf } from '../src/erLinks.ts';
 import { FORMATS, packVersion } from '../src/text/versions.ts';
 
 const versions: Version[] = JSON.parse(fs.readFileSync('data/pack/versions.json', 'utf8'));
@@ -14,6 +16,30 @@ test('the versions have releases and snapshots, with the formats the extension k
   for (const [id, format] of Object.entries(FORMATS)) assert.equal(of(id)[0], format, id);
   assert.ok(versions.filter((v) => v[3]).length > 300);
   assert.equal(formatText(of('26.3', 'resource')), '97.1');
+});
+
+test('the folders of a data pack are those of its versions', () => {
+  const paths = (min: string, max = min) => presetsFor([of(min)[0], of(max)[0]]).flatMap((p) => p.paths), has = (v: string, ...f: string[]) => f.map((x) => paths(v).includes(x));
+  assert.equal(new Set(Object.values(FOLDERS).flat().map((f) => f.folder)).size, paths('26.4').length);
+  assert.deepEqual(presetsFor([129, 129]).slice(0, 3).map((p) => p.name), ['Function', 'Item Modifier', 'Advancement']);
+  // Each has its name in the language files, and no name is without its folder.
+  const texts = Object.keys(JSON.parse(fs.readFileSync('lang/en_us.json', 'utf8'))), keys = Object.entries(FOLDERS).flatMap(([group, all]) => all.map((f) => textOf({ id: f.folder, group: group as Group })));
+  assert.deepEqual(keys.filter((k) => !texts.includes(k)), []);
+  assert.deepEqual(texts.filter((k) => k.startsWith('pack.folder.') && !keys.includes(k)), []);
+  assert.deepEqual(has('1.20.4', 'functions', 'function', 'tags/entity_types', 'enchantment', 'worldgen/configured_feature'), [true, false, true, false, true]);
+  assert.deepEqual(has('1.21', 'functions', 'function', 'enchantment', 'dialog'), [false, true, true, false]);
+  assert.deepEqual(has('26.4', 'worldgen/feature', 'worldgen/configured_feature', 'dispense_behavior', 'tags/entity_type', 'tags/entity_types'), [true, false, true, true, false]);
+  // A pack for versions of both names has both folders.
+  assert.deepEqual(presetsFor([of('1.20.4')[0], of('1.21')[0]])[0].paths, ['functions', 'function']);
+  assert.deepEqual(['a', 'my_pack-1.0', 'A', 'a b', '..', '', '한글', 'a/b'].map(isNamespace), [true, true, false, false, false, false, false, false]);
+});
+
+test('a file of a data pack has the editor of its folder', () => {
+  const of = (path: string) => editorOf('/w/data/a/' + path)?.command.replace('datapackTexter.', '');
+  assert.deepEqual(['tags/block/x.json', 'tags/worldgen/biome/x.json', 'loot_tables/a/b.json', 'dimension/x.json', 'dimension_type/x.json', 'worldgen/structure_set/x.json', 'context_int_provider/x.json', 'recipe/x.json'].map(of),
+    ['tags.edit', 'tags.edit', 'loots.edit', 'dimensions.edit', 'dimensionTypes.edit', 'structures.edit', 'openCalculator', 'recipes.edit']);
+  assert.deepEqual(['function/x.mcfunction', 'chat_type/x.json', 'x.json', 'dialog.json'].map(of), [undefined, undefined, undefined, undefined]);
+  assert.equal(editorOf('/w/package.json'), undefined);
 });
 
 test('an empty file gets the formats and an empty description', () => {

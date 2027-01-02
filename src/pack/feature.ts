@@ -1,6 +1,6 @@
 /**
- * Auto Fill and Edit Filter above a pack.mcmeta: the one asks for the kind of the pack and a version of the game and
- * writes its formats, the other opens FiltER.
+ * Auto Fill, Add Folders and Edit Filter above a pack.mcmeta: the first asks for the kind of the pack and a version of
+ * the game and writes its formats, the others open PresettER and FiltER.
  */
 import * as vscode from 'vscode';
 import * as jsonc from 'jsonc-parser';
@@ -11,6 +11,7 @@ import { FormEditor } from '../forms/editor.ts';
 import type { Maximizer } from '../text/maximize.ts';
 import type { ProjectIndex } from '../text/projectIndex.ts';
 import { filters, VIEW_TYPE } from './editor.ts';
+import { registerPresetter } from './presetter/panel.ts';
 
 const MCMETA = 'https://raw.githubusercontent.com/misode/mcmeta/';
 const SUMMARY = MCMETA + 'summary/versions/data.json';
@@ -152,14 +153,21 @@ export function registerPack(ctx: vscode.ExtensionContext, shared: { maximizer: 
     },
   }));
 
+  const presetter = registerPresetter(ctx, shared.maximizer, known);
   const lenses = new vscode.EventEmitter<void>();
   ctx.subscriptions.push(
     lenses,
     vscode.commands.registerCommand('datapackTexter.pack.autoFill', autoFill),
+    vscode.commands.registerCommand('datapackTexter.pack.presets', async (arg?: unknown) => {
+      const uri = packFile(arg);
+      if (!uri) return;
+      if (await kindOf(uri) === 'resource') void vscode.window.showInformationMessage(t('pack.presetNotData'));
+      else await presetter(uri);
+    }),
     vscode.commands.registerCommand('datapackTexter.filters.edit', async (arg?: unknown) => { const uri = packFile(arg); if (uri) await editor.open(uri); }),
     vscode.languages.registerCodeLensProvider({ pattern: '**/pack.mcmeta' }, {
       onDidChangeCodeLenses: lenses.event,
-      provideCodeLenses: (doc) => [[t('pack.autoFill'), 'pack.autoFill'], [t('filter.lens'), 'filters.edit']].map(([title, name]) =>
+      provideCodeLenses: async (doc) => [[t('pack.autoFill'), 'pack.autoFill'], ...(await kindOf(doc.uri) === 'resource' ? [] : [[t('pack.presetLens'), 'pack.presets']]), [t('filter.lens'), 'filters.edit']].map(([title, name]) =>
         new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), { title, command: 'datapackTexter.' + name, arguments: [doc.uri] })),
     }),
     onDidChangeLanguage(() => { editor.reloadAll(); lenses.fire(); }),

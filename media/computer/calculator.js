@@ -845,7 +845,8 @@
   }
 
   // ───────────────────────── shell ─────────────────────────
-  const COPY_SVG = '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M10 1H5.5L4 2.5V3H3.5L2 4.5v9L3.5 15h7l1.5-1.5V13h.5l1.5-1.5v-7L10 1zm1 12.5l-.5.5h-7l-.5-.5v-9l.5-.5H4v7.5L5.5 13H11v.5zm2-2l-.5.5h-7l-.5-.5v-9l.5-.5H9v3.5l.5.5H13v6zm0-7h-3V2h.3L13 4.2v.3z"/></svg>';
+  const COPY_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"><path d="M2.5 2.5H10V10H2.5ZM6 6H13.5V13.5H6Z"/></svg>';
+  const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5L6.5 12L13 4.5"/></svg>';
 
   function shell() {
     $('#app').innerHTML = `
@@ -870,7 +871,7 @@
       <main><div class="page"><div id="ed" contenteditable="true" spellcheck="false" autocorrect="off" autocapitalize="off" data-placeholder="${tr('w.typeExpr')}"></div></div></main>
       <div class="resizer" id="resizer" tabindex="0" title="${tr('w.resize')}"></div>
       <footer>
-        <div class="label">Output<span class="result" id="result"></span><span class="problem" id="problem" hidden></span><button class="copy" id="copy" title="${tr('w.copy')}">${COPY_SVG}</button></div>
+        <div class="label"><button type="button" class="outfold" id="fold" aria-expanded="false">JSON</button><button class="copy" id="copy" title="${tr('w.copy')}">${COPY_SVG}</button><span class="result" id="result"></span><span id="copied" role="status"></span><span class="problem" id="problem" hidden></span></div>
         <output id="out"></output>
       </footer>
       <dialog id="dlg"></dialog>`;
@@ -993,14 +994,24 @@
     updateFunctionButtons();
 
     $('#detail').onclick = () => vscode.postMessage({ type: 'openText' });
-    $('#copy').onclick = () => vscode.postMessage({ type: 'copy', text: $('#out').textContent });
+    let copyTimer;
+    $('#copy').onclick = () => {
+      vscode.postMessage({ type: 'copy', text: $('#out').textContent });
+      $('#copy').innerHTML = CHECK_SVG;
+      $('#copied').textContent = tr('w.copied');
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { $('#copy').innerHTML = COPY_SVG; $('#copied').textContent = ''; }, 1500);
+    };
 
     // resizer between the page and the output
     const rz = $('#resizer');
-    // One line, with the borders above and below it, while no height is chosen.
+    // At least one line, with the borders above and below it; six while no height is chosen.
     const oneLine = Math.ceil(parseFloat(getComputedStyle($('#out')).lineHeight) || 20) + 16;
+    const fold = (shut) => { $('footer').classList.toggle('folded', shut); rz.hidden = shut; $('#fold').setAttribute('aria-expanded', String(!shut)); };
+    $('#fold').onclick = () => fold($('#fold').getAttribute('aria-expanded') === 'true');
+    fold(true);
     const setH = (h) => { S.outH = Math.max(oneLine, Math.min(window.innerHeight - 220, h)); $('#out').style.height = S.outH + 'px'; };
-    setH(S.outH);
+    setH(S.outH || oneLine + 5 * (oneLine - 16));
     rz.addEventListener('pointerdown', (e) => {
       rz.setPointerCapture(e.pointerId);
       rz.classList.add('dragging');

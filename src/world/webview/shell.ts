@@ -3,6 +3,7 @@
  * A page draws only its own part between them.
  */
 import { setTexts, tr } from '../../item/core/i18n.ts';
+import { outputBox } from '../../../webview/outputBox.ts';
 import { compareVersions, GameData, setNamespacedIds, type RawData } from '../../item/core/data.ts';
 import { Engine, type Issue, type Ref } from '../../item/core/engine.ts';
 import { clone, get, isObj, set, type Obj, type Path, type Val } from '../../item/core/value.ts';
@@ -217,10 +218,8 @@ export function worldPage(spec: PageSpec) {
   const problemBar = h('div', { class: 'banner error', role: 'alert', hidden: true });
   const banner = h('div', { class: 'banner', hidden: true });
   const body = h('main', { id: 'body' });
-  const output = h('pre', { class: 'output' }), outputBox = h('details', { class: 'output-box', ontoggle: () => showJson() }, h('summary', {}, 'JSON'), output);
-  /** Only while it is open: a large one takes longer than all else. */
-  const showJson = () => { output.textContent = outputBox.open ? JSON.stringify(inner(draft), null, 2) : ''; };
-  document.getElementById('app')!.append(top, issuesBox, lostBar, problemBar, banner, body, outputBox);
+  const output = outputBox(() => ({ copy: tr('enchant.copy'), copied: tr('enchant.copied'), resize: tr('enchant.resize') }));
+  document.getElementById('app')!.append(top, issuesBox, lostBar, problemBar, banner, body, output.dom);
 
   function check() {
     shell.issues = file.error ? [] : [...getEngine().validate(whole(draft), draft).filter((i) => i.severity !== 'info' && i.path[0] !== '$'), ...(spec.problems?.(shell) ?? [])]
@@ -259,7 +258,7 @@ export function worldPage(spec: PageSpec) {
       h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length || lost, onclick: undo }, '↶'),
       h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length || lost, onclick: redo }, '↷'),
       h('button', { type: 'button', class: 'save-button', disabled: !savable(), title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
-    showJson();
+    output.set(() => JSON.stringify(inner(draft), null, 2), file.file);
     issuesBox.hidden = !showIssues || !issues.length;
     issuesBox.replaceChildren(h('ul', { class: 'issue-list' }, ...issues.slice(0, 30).map((i) => h('li', { class: 'sev-' + i.severity },
       h('button', { type: 'button', class: 'link', onclick: () => show(i.path) }, i.path.join('.') || '/'), ' ', i.message))));

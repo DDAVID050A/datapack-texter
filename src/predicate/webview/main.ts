@@ -4,6 +4,7 @@
  */
 import { isDelete } from '../../item/webview/keys.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
+import { outputBox } from '../../../webview/outputBox.ts';
 import { GameData, setNamespacedIds, short, writtenKey, type RawData } from '../../item/core/data.ts';
 import { Engine, type Issue, type Ref } from '../../item/core/engine.ts';
 import { clone, get, isObj, set, type Obj, type Path, type Val } from '../../item/core/value.ts';
@@ -229,8 +230,8 @@ const tree = h('div', { class: 'tree', role: 'tree', tabIndex: 0 });
 const left = h('section', { class: 'pane conditions' });
 const props = h('section', { class: 'pane properties' });
 const body = h('main', { id: 'body' }, left, props);
-const output = h('pre', { class: 'output' });
-app.append(top, issuesBox, lostBar, problemBar, banner, body, h('details', { class: 'output-box' }, h('summary', {}, 'JSON'), output));
+const output = outputBox(() => ({ copy: tr('enchant.copy'), copied: tr('enchant.copied'), resize: tr('enchant.resize') }));
+app.append(top, issuesBox, lostBar, problemBar, banner, body, output.dom);
 
 const button = (cls: string, title: string, onclick: (e: Event) => void, ...content: (Node | string)[]) =>
   h('button', { type: 'button', class: cls, title, 'aria-label': title, onclick }, ...content);
@@ -273,7 +274,7 @@ function renderTop() {
     h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length || !!file.error, onclick: undo }, '↶'),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length || !!file.error, onclick: redo }, '↷'),
     h('button', { type: 'button', class: 'save-button', disabled: !d || saving || !!file.error, title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
-  output.textContent = draft === null ? '' : JSON.stringify(draft, null, 2);
+  output.set(draft === null ? '' : JSON.stringify(draft, null, 2), file.file);
   issuesBox.hidden = !showIssues || !issues.length;
   issuesBox.replaceChildren(h('ul', { class: 'issue-list' }, ...issues.slice(0, 30).map((i) => h('li', { class: 'sev-' + i.severity },
     h('button', { type: 'button', class: 'link', onclick: () => select(P.ownerOf(root(), i.path)) }, i.path.join('.') || '/'), ' ', i.message))));

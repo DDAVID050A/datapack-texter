@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0
+
+- **PresettER**, above a pack.mcmeta, makes the namespaces and folders of a data pack, tags of each kind included: those of the version in the pack.mcmeta, with the names of that version. It only adds.
+- **Open JSON In ER** (`datapackTexter.openJsonInER`, off by default): opening a JSON file of a data pack shows the editor for it in place of its text, in a tab that is a preview as that of a text. Datapack EditER is in **Open With** too.
+- The output of all editors is one line with its name and a button that copies it, until it is opened. The button does not move any more when it is clicked.
+- BiomER: Exact or Light is marked from the beginning; it is Light until the other is chosen.
+- PerfER keeps the function and the search when VS Code loads its page anew.
+
 ## 2.4.0
 
 - TextER: 43 gradient presets, from Rainbow and Diamond to Legendary and Galaxy, above the colors used last. The mouse over one tells what it is like, and the kind that was chosen stays for the next time.

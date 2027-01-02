@@ -1,3 +1,4 @@
+@import '../../../webview/outputBox.css';
 :root {
 	--fg: var(--vscode-foreground, #cccccc);
 	--muted: var(--vscode-descriptionForeground, #9d9d9d);
@@ -175,11 +176,8 @@ select.union { font-size: 0.88em; padding: 0 4px; color: var(--muted); justify-s
 .add-key input { border-style: dashed; }
 
 /* output */
-#output { flex: none; border-top: 1px solid var(--border); background: var(--panel); }
-.out-head { display: flex; gap: 4px; align-items: center; padding: 4px 10px; flex-wrap: wrap; }
 .tab { color: var(--muted); padding: 2px 9px; border-radius: 6px; }
 .tab.on { color: var(--link); background: var(--pick); }
-#output pre { margin: 0; padding: 4px 12px 10px; max-height: 24vh; overflow: auto; font-family: var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; tab-size: 2; }
 
 #toasts { position: fixed; right: 12px; bottom: 48px; display: grid; gap: 6px; z-index: 30; max-width: min(420px, 90vw); }
 .toast { background: var(--vscode-notifications-background, #1f1f1f); color: var(--vscode-notifications-foreground, #cccccc); border: 1px solid var(--focus); border-radius: 4px; padding: 8px 12px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.35); }

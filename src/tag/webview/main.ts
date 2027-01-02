@@ -5,6 +5,7 @@
 import { isDelete } from '../../item/webview/keys.ts';
 import { FILE, isId, LINKS } from '../../erLinks.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
+import { outputBox } from '../../../webview/outputBox.ts';
 import { compareVersions, setNamespacedIds, written, type RawData } from '../../item/core/data.ts';
 import { clone, isObj, type Val } from '../../item/core/value.ts';
 import { combo, h } from '../../item/webview/dom.ts';
@@ -288,8 +289,8 @@ function pickedKey(e: KeyboardEvent): boolean {
 /** Whether the values are shown in one line each. It stays for the next tag. */
 let compact = false;
 try { compact = localStorage.getItem('compact') === '1'; } catch { /* Without it, every tag starts in full. */ }
-const output = h('pre', { class: 'output' });
-app.append(top, issuesBox, lostBar, problemBar, banner, body, h('details', { class: 'output-box' }, h('summary', {}, 'JSON'), output));
+const output = outputBox(() => ({ copy: tr('enchant.copy'), copied: tr('enchant.copied'), resize: tr('enchant.resize') }));
+app.append(top, issuesBox, lostBar, problemBar, banner, body, output.dom);
 
 function render() {
   problems = file.error || draft === null ? [] : T.problemsOf(draft, self(), graph(), known, there?.complete ?? { ids: false, tags: false });
@@ -329,7 +330,7 @@ function renderTop() {
     h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length || lost, onclick: undo }, '↶'),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length || lost, onclick: redo }, '↷'),
     h('button', { type: 'button', class: 'save-button', disabled: !d || saving || lost, title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
-  output.textContent = draft === null ? '' : JSON.stringify(draft, null, 2);
+  output.set(draft === null ? '' : JSON.stringify(draft, null, 2), file.file);
   issuesBox.hidden = !showIssues || !problems.length;
   issuesBox.replaceChildren(h('ul', { class: 'issue-list' }, ...problems.slice(0, 50).map((p) => h('li', { class: 'sev-' + p.severity },
     h('button', { type: 'button', class: 'link', onclick: () => valuesBox.querySelector(`[data-value="${p.index}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, T.idOf(T.valuesOf(value())[p.index]) || String(p.index)), ' ', say(p)))));

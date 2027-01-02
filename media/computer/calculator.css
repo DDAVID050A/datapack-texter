@@ -110,10 +110,18 @@ main > .findbar { top: 16px; right: 34px; }
 .resizer::before { content: ""; width: 44px; height: 3px; border-radius: 2px; background: var(--vscode-descriptionForeground); opacity: .45; }
 .resizer:hover::before, .resizer:focus-visible::before, .resizer.dragging::before { width: 100%; background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)); opacity: 1; }
 footer { flex: none; padding: 0 16px 14px; }
-.label { display: flex; align-items: center; gap: 12px; min-height: 28px; margin-bottom: 4px; color: var(--vscode-descriptionForeground); }
+.label { display: flex; align-items: center; gap: 6px; min-height: 28px; margin-bottom: 4px; color: var(--vscode-descriptionForeground); }
+.outfold { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 26px; padding: 0; border: 0; background: none; color: var(--vscode-descriptionForeground); font: inherit; cursor: pointer; }
+#resizer[hidden] { display: none; }
+.outfold:hover { color: var(--vscode-foreground); }
+.outfold::before { content: ''; width: 9px; height: 9px; background: currentColor; clip-path: polygon(5% 0, 100% 50%, 5% 100%); }
+.outfold[aria-expanded='true']::before { clip-path: polygon(0 5%, 100% 5%, 50% 100%); }
+footer.folded { padding: 2px 14px; border-top: 1px solid var(--vscode-panel-border, #3c3c3c); }
+footer.folded :is(.resizer, .about, .end, .hint, .output, output) { display: none; }
+footer.folded :is(.outhead, .label) { margin: 0; }
 .result { color: var(--vscode-foreground); font-family: var(--vscode-editor-font-family); }
 .label .problem { color: var(--vscode-errorForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.copy { margin-left: auto; width: 28px; height: 28px; padding: 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--vscode-foreground); }
+.copy { flex: none; width: 28px; height: 28px; padding: 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--vscode-foreground); }
 .copy svg { display: block; width: 18px; height: 18px; }
 .copy:hover { background: var(--vscode-toolbar-hoverBackground); }
 output {

@@ -1,4 +1,5 @@
 import { language, setTexts, tr } from '../core/i18n.ts';
+import { type OutputBox, outputBox } from '../../../webview/outputBox.ts';
 import { htmlLang } from '../../langCodes.ts';
 import { GameData, short, type RawData, type WorkspaceIds, setNamespacedIds, written } from '../core/data.ts';
 import { Engine, TRANSIENT, type Fix, type FixOp, type Issue } from '../core/engine.ts';
@@ -23,7 +24,7 @@ let raw: RawData;
 let workspace: WorkspaceIds = {};
 let engine: Engine;
 let state: ItemState;
-const ui = { search: '', onlySuitable: true, output: 'give', showOutput: false, collapsed: new Set<string>(), /** Cards of text components opened; they start folded, as TextER edits them. */ expanded: new Set<string>(), rawCards: new Set<string>(), treeCards: new Set<string>() };
+const ui = { search: '', onlySuitable: true, output: 'give', collapsed: new Set<string>(), /** Cards of text components opened; they start folded, as TextER edits them. */ expanded: new Set<string>(), rawCards: new Set<string>(), treeCards: new Set<string>() };
 
 /** Answers of the extension about how items look, by the number of the question. */
 const asked = new Map<number, (a: { looks: (Look | null)[]; textures: Record<string, TextureData> }) => void>();
@@ -151,7 +152,7 @@ function renderAll() {
 					h('label', { class: 'small-check' }, h('input', { type: 'checkbox', checked: ui.onlySuitable, onchange: (e: Event) => { ui.onlySuitable = (e.target as HTMLInputElement).checked; renderSide(); } }), tr('component.onlyThoseSuitedToThis'))),
 				h('div', { id: 'side-list' })),
 			h('main', { id: 'main' }, h('section', { id: 'cards' }))),
-		h('footer', { id: 'output' }),
+		(output = outputBox(() => ({ copy: tr('component.copyOutput'), copied: tr('component.copied'), resize: tr('component.resize') }), (text) => post({ type: 'copy', text }))).dom,
 		h('div', { id: 'toasts' }),
 	);
 	renderTop();
@@ -363,21 +364,14 @@ function paintIssues() {
 
 // ---- output ---------------------------------------------------------------------------------------
 
+let output: OutputBox;
 function renderOutput() {
-	const el = $('#output');
 	const out = outputs(state.itemId ?? 'minecraft:stick', state.components, state.count, !engine.data.atLeast('1.21.2'));
 	const cur = out.find((o) => o.id === ui.output) ?? out[0];
-	el.replaceChildren(
-		h('div', { class: 'out-head' },
-			h('button', { type: 'button', class: 'link', 'aria-expanded': String(ui.showOutput), onclick: () => { ui.showOutput = !ui.showOutput; renderOutput(); } }, tr('component.export', ui.showOutput ? '▾' : '▸')),
-			...(ui.showOutput ? out.map((o) => h('button', { type: 'button', class: `tab${o === cur ? ' on' : ''}`, onclick: () => { ui.output = o.id; renderOutput(); } }, o.label)) : []),
-			h('span', { class: 'grow' }),
-			h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'copy', text: cur.text }) }, tr('component.copy', cur.label)),
-			...(ui.showOutput ? [
-				h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'insert', text: cur.text }) }, tr('component.insertAtCursor')),
-				h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'newFile', text: cur.text, lang: cur.lang }) }, tr('component.newFile')),
-			] : [])),
-		ui.showOutput ? h('pre', {}, cur.text) : '');
+	output.set(cur.text, out.map((o) => h('button', { type: 'button', class: `tab${o === cur ? ' on' : ''}`, onclick: () => { ui.output = o.id; renderOutput(); } }, o.label)), tr('component.output'), [
+		h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'insert', text: cur.text }) }, tr('component.insertAtCursor')),
+		h('button', { type: 'button', class: 'secondary small', onclick: () => post({ type: 'newFile', text: cur.text, lang: cur.lang }) }, tr('component.newFile')),
+	]);
 }
 
 // ---- saving ---------------------------------------------------------------------------------------
@@ -410,7 +404,6 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 		workspace = m.workspace;
 		state = m.state;
 		undoStack = []; redoStack = []; known = stepNow();
-		ui.showOutput = !state.bound;
 		applyLanguage();
 		makeEngine();
 		renderAll();

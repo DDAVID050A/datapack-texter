@@ -18,6 +18,8 @@ import { AUTO, VERSIONS } from '../../text/versions.ts';
 // The completion of the text component editor, which asks the extension through the same connection.
 import { vscode as host } from '../../../webview/host.ts';
 import { receiveCompletions, suggest } from '../../../webview/suggest.ts';
+import { copyIcon } from '../../../webview/icons.ts';
+import { AUTO_LINES, foldButton } from '../../../webview/outputBox.ts';
 import { resizer } from '../../../webview/resizer.ts';
 import { goesOn, undoKeys } from '../../item/webview/undo.ts';
 
@@ -72,10 +74,6 @@ function icon(...paths: Record<string, string>[]) {
   return root;
 }
 const line = { fill: 'none', stroke: 'currentColor' };
-const clipboardIcon = () => icon(
-  { ...line, 'stroke-width': '47', d: 'M372 260H300a26 26 0 0 0-26 26V804a26 26 0 0 0 26 26H724a26 26 0 0 0 26-26V286a26 26 0 0 0-26-26H652' },
-  { fill: 'currentColor', 'fill-rule': 'evenodd', d: 'M409 217H465a47 47 0 0 1 94 0H616a14 14 0 0 1 14 14V296a14 14 0 0 1-14 14H409a14 14 0 0 1-14-14V231a14 14 0 0 1 14-14ZM512 197a20 20 0 1 0 0 40a20 20 0 1 0 0-40Z' },
-  { ...line, 'stroke-width': '24', 'stroke-linecap': 'round', d: 'M446 416H662M362 490H662M362 565H662M362 641H662M362 716H540' });
 const checkIcon = () => icon({ ...line, 'stroke-width': '70', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', d: 'M270 530L440 700L760 340' });
 
 /** Builds the page once the texts are known. */
@@ -105,8 +103,9 @@ function build() {
     back: canvas(176, 166),
     windowTitle: el('span', { class: 'mc-window-title' }),
     fields: el('div', { class: 'fields', hidden: '' }),
-    copy: el('button', { class: 'copy', type: 'button', title: tr('recipe.copy'), 'aria-label': tr('recipe.copy') }, clipboardIcon()),
+    copy: el('button', { class: 'copy', type: 'button', title: tr('recipe.copy'), 'aria-label': tr('recipe.copy') }, copyIcon()),
     copied: el('span', { class: 'copied', role: 'status' }),
+    path: el('span', { class: 'about' }),
     output: el('output', { tabindex: '0', 'aria-label': 'JSON' }),
     dialog: el('dialog', { 'aria-labelledby': 'slot-title' }),
     form: el('form', {}),
@@ -134,8 +133,11 @@ function build() {
     // As high as the window has room for, beside 240 pixels for the page.
     const line = parseFloat(getComputedStyle(ui.output).lineHeight);
     const room = ui.output.offsetHeight + ui.pagebox.offsetHeight - (app.scrollHeight - app.clientHeight) - 240;
-    sizer.set(Math.max(3, Math.floor((room - 16) / line)), 1, outputLines);
+    const most = Math.max(3, Math.floor((room - 16) / line));
+    sizer.set(most, Math.min(most, AUTO_LINES), outputLines);
   };
+  const footer = el('footer', {});
+  footer.append(sizer.dom, el('div', { class: 'label' }, foldButton(footer, 'JSON', () => sizeOutput()), ui.copy, ui.path, ui.copied), ui.output);
   app.replaceChildren(
     // The Minecraft version, chosen as in the text component editor.
     el('header', {}, ui.title, ui.dot, ui.detail, ui.type, ui.format, el('label', { class: 'versionpick' }, el('span', {}, 'Minecraft'), ui.version)),
@@ -143,14 +145,13 @@ function build() {
       el('div', { class: 'group' }, ui.save), el('div', { class: 'group' }, ui.undo, ui.redo), el('div', { class: 'group' }, ui.components, ui.tag), el('div', { class: 'group' }, ui.hint), ui.status),
     ui.banner, ui.formatAsk, ui.note,
     ui.pagebox,
-    sizer.dom,
-    el('footer', {}, el('div', { class: 'label' }, 'JSON', ui.copied, ui.copy), ui.output),
+    footer,
     ui.dialog,
   );
   return ui;
 }
 let ui: ReturnType<typeof build>;
-/** The height of the JSON in lines, as far as the window has room; one while none is chosen. */
+/** The height of the JSON in lines once it is open, as far as the window has room. */
 let outputLines: number | undefined;
 let sizeOutput = () => {};
 
@@ -385,7 +386,7 @@ function render() {
   ui.save.disabled = saving || !d;
   ui.undo.disabled = !undoStack.length;
   ui.redo.disabled = !redoStack.length;
-  ui.detail.textContent = file.file;
+  ui.detail.textContent = ui.path.textContent = file.file;
   renderVersion();
   ui.output.textContent = draft === undefined ? file.text : JSON.stringify(draft, null, 2);
   const shown = typeof v === 'object' ? v : undefined;
@@ -1060,7 +1061,7 @@ window.addEventListener('message', ({ data }: MessageEvent<ToPage>) => {
       ui.copy.replaceChildren(checkIcon());
       ui.copied.textContent = tr('recipe.copied');
       clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => { ui.copy.replaceChildren(clipboardIcon()); ui.copied.textContent = ''; }, 1500);
+      copyTimer = setTimeout(() => { ui.copy.replaceChildren(copyIcon()); ui.copied.textContent = ''; }, 1500);
       break;
   }
 });

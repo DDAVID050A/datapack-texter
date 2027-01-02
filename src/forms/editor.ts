@@ -9,6 +9,7 @@ import * as path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import * as jsonc from 'jsonc-parser';
 import { editorColumn } from '../editorTabs.ts';
+import { jsonHosts, showText } from '../replaceJson.ts';
 import { lockActiveGroup } from '../groupLock.ts';
 import { joinNames, projectNames } from '../projectLists.ts';
 import type { ProjectIndex } from '../text/projectIndex.ts';
@@ -129,6 +130,7 @@ export class FormEditor<M = never> {
 
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly maximizer: Maximizer, private readonly project: ProjectIndex, private readonly spec: FormEditorSpec<M>) {
     everyEditor.set(spec.section, this);
+    jsonHosts.set(`${spec.section}.edit`, { open: (uri, restored, kept) => this.open(uri, { restored, ...kept }), pending: (m) => m.json });
     const watcher = vscode.workspace.createFileSystemWatcher(spec.files);
     ctx.subscriptions.push(
       drafts.onDidChange((key) => { for (const d of this.docs.values()) if (d.place && keyOf(d.place) === key) void this.refresh(d); else this.sendParts(d, key); }),
@@ -379,7 +381,7 @@ export class FormEditor<M = never> {
 
   /** The file as text; of a condition in it, that is selected. */
   private async showSource(doc: FormDocument) {
-    const ed = await vscode.window.showTextDocument(doc.uri, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+    const ed = await showText(doc.uri, { viewColumn: vscode.ViewColumn.Beside, preview: false });
     if (!doc.place) return;
     const { line, path: at } = doc.place;
     const tree = line === undefined ? jsonc.parseTree(ed.document.getText(), [], { allowTrailingComma: true }) : undefined;

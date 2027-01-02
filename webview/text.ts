@@ -18,7 +18,8 @@ import { lineRuns, toDoc, writeText } from './document.ts';
 import { el } from './dom.ts';
 import { formatting, keepFocus } from './formatting.ts';
 import { vscode } from './host.ts';
-import { arrowIcon, checkIcon, clipboardIcon, closeIcon } from './icons.ts';
+import { arrowIcon, checkIcon, copyIcon, closeIcon } from './icons.ts';
+import { foldButton } from './outputBox.ts';
 import { resizer } from './resizer.ts';
 import { isPressed, setShortcuts, withShortcut } from './shortcuts.ts';
 import { receiveSprites } from './sprites.ts';
@@ -89,7 +90,7 @@ const banner = el('div', { className: 'banner', role: 'status', hidden: true });
 const macroBanner = el('div', { className: 'banner', role: 'status', hidden: true });
 const page = el('div', { className: 'page' });
 const linesHint = el('span', { className: 'hint', hidden: true }, S.linesHint);
-const copyButton = el('button', { type: 'button', className: 'copy', title: S.copy, 'aria-label': S.copy, onclick: () => vscode.postMessage({ type: 'copy', text: output.textContent ?? '' }) }, clipboardIcon());
+const copyButton = el('button', { type: 'button', className: 'copy', title: S.copy, 'aria-label': S.copy, onclick: () => vscode.postMessage({ type: 'copy', text: output.textContent ?? '' }) }, copyIcon());
 const copyStatus = el('span', { className: 'copied', role: 'status' });
 let copyTimer: number | undefined;
 const output = el('output', { tabIndex: 0, 'aria-label': S.output });
@@ -146,10 +147,11 @@ function sizeOutput(lines = outputLines) {
   outputResizer.set(MAX_OUTPUT_LINES, AUTO_OUTPUT_LINES[outputKind()], lines[outputKind()]);
 }
 
+const footer = el('footer');
+footer.append(outputResizer.dom, el('div', { className: 'label' }, foldButton(footer, 'JSON', () => sizeOutput()), copyButton, linesHint, copyStatus), output);
 document.getElementById('app')!.append(
   el('header', {}, title, dot, detail, el('label', { className: 'versionlabel' }, el('span', {}, 'Minecraft'), versionSelect)), toolbar, banner, macroBanner, el('div', { className: 'pagebox' }, page, tools.find.dom),
-  pageBar, outputResizer.dom,
-  el('footer', {}, el('div', { className: 'label' }, S.output, linesHint, copyStatus, copyButton), output));
+  pageBar, footer);
 
 function content(): string {
   return write(view.state.doc);
@@ -272,7 +274,7 @@ function show(message: ToTextWebview) {
     copyStatus.textContent = S.copied;
     clearTimeout(copyTimer);
     copyTimer = window.setTimeout(() => {
-      copyButton.replaceChildren(clipboardIcon());
+      copyButton.replaceChildren(copyIcon());
       copyStatus.textContent = '';
     }, 1500);
     return;

@@ -12,7 +12,7 @@ declare function acquireVsCodeApi(): { postMessage(m: ToExtension): void; getSta
 const vscode = acquireVsCodeApi(), send = (m: ToExtension) => vscode.postMessage(m);
 const TABS = ['Overview', 'Functions', 'Flame Graph', 'Call Tree', 'Hotspots', 'World', 'Advanced', 'Compare'] as const;
 type Tab = (typeof TABS)[number];
-interface State { file?: string; other?: string; tab: Tab; part: string; sort: 'total' | 'self' | 'runs'; percent?: boolean }
+interface State { file?: string; other?: string; tab: Tab; part: string; sort: 'total' | 'self' | 'runs'; /** The function that is looked at, and what was searched for: VS Code may load the page anew when it was out of sight. */ chosen?: string; find?: string }
 let state: State = { tab: 'Overview', part: '', sort: 'total', ...(vscode.getState() as Partial<State> | undefined) };
 const save = () => vscode.setState(state);
 let recent: Recent[] = [], how = '', main: Opened | undefined, other: Opened | undefined, busy: { main?: boolean; other?: boolean } = {}, trouble = '';
@@ -159,7 +159,7 @@ function spots(): Item[] {
   for (const r of itemsOf(main!)) for (const k of r.kids) walk(k, new Set());
   return [...all.values()];
 }
-let shownSpots = 60, find = '', kindOnly: Item['kind'] | '' = '', by: 'total' | 'self' | 'count' = 'self';
+let shownSpots = 60, find = state.find ?? '', kindOnly: Item['kind'] | '' = '', by: 'total' | 'self' | 'count' = 'self';
 function spotTable(all: Item[], most: number, sortable: boolean): HTMLElement {
   const w = work(), top = Math.max(...all.slice(0, most).map((i) => i[by === 'count' ? 'self' : by]), 1e-9), ticks = partOf(main!).profile.ticks || 1;
   const th = (name: string, key: typeof by, why: string) => (sortable ? h('th', { 'aria-sort': by === key ? 'descending' : 'none' }, h('button', { type: 'button', title: why, class: by === key ? 'sorted' : '', onclick: () => { by = key; drawBody(); } }, name)) : h('th', { title: why }, name));
@@ -182,7 +182,7 @@ function overview(): HTMLElement[] {
 // ---- functions ---------------------------------------------------------------------------------------------
 
 const folded = new Set<string>(), opened_ = new Set<string>();
-let chosen = '';
+let chosen = state.chosen ?? '';
 const at = (n: Node) => n.id;
 /** A few levels are open at first: those that lead to where the time goes. */
 function isOpen(n: Node, deep: number) { return opened_.has(at(n)) || (!folded.has(at(n)) && (deep < 1 || n.total / work() > 0.05)); }
@@ -375,6 +375,7 @@ function drawBody() {
   const notes = [...(trouble ? [h('p', { class: 'perf-trouble', role: 'alert' }, trouble)] : []), ...(busy.main || busy.other ? [h('div', { class: 'perf-busy' }, h('progress', {}), tr('perf.reading'))] : [])];
   if (!main) body.replaceChildren(...notes, ...(busy.main ? [] : start()));
   else body.replaceChildren(...notes, ...(state.tab === 'Compare' || state.tab === 'Advanced' ? [] : [cards()]), ...{ Overview: overview, Functions: functionsTab, 'Flame Graph': flame, 'Call Tree': callTree, Hotspots: hotspots, World: world, Advanced: advanced, Compare: compare }[state.tab]());
+  if (main && (state.chosen !== chosen || state.find !== find)) { state.chosen = chosen; state.find = find; save(); }
   if (typed !== undefined) { const f = body.querySelector<HTMLInputElement>('[data-find]'); f?.focus(); if (typed !== null) f?.setSelectionRange(typed, typed); }
   if (was.length) { body.scrollTop = was[0]; [...body.querySelectorAll('.perf-tree, .perf-detail')].forEach((e, i) => { e.scrollTop = e instanceof HTMLElement && e.dataset.of !== undefined && e.dataset.of !== of ? 0 : was[i + 1] ?? 0; }); }
 }

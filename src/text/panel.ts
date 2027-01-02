@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { FILE } from '../erLinks.ts';
+import { showText } from '../replaceJson.ts';
 import { webviewHtml } from '../webviewHtml.ts';
 import { attachTabIcon } from '../tabIcons.ts';
 import { fromLines, fromRuns, linesToRuns, splitLines, toRuns, type Run } from './component.ts';
@@ -534,7 +535,7 @@ export class TextPanel {
         const [start, end] = this.book?.current.found && this.found ? [this.found.start, this.found.end] : [this.start, this.start + this.source.length];
         const range = new vscode.Range(doc.positionAt(start), doc.positionAt(end));
         const visible = vscode.window.visibleTextEditors.find(e => e.document === doc);
-        await vscode.window.showTextDocument(doc, { viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One, selection: range });
+        await showText(doc.uri, { viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One, selection: range });
       }
     }
   }

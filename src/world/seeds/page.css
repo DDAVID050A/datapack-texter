@@ -48,8 +48,8 @@
 .er-tabs .picking { margin-left: 14px; color: var(--link); }
 .seed-head { display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
 .seed-result { display: flex; align-items: center; gap: 8px; padding: 2px 6px 2px 2px; border-radius: 4px; }
-.copy { flex: none; width: 28px; height: 28px; padding: 3px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--fg); }
-.copy svg { display: block; width: 20px; height: 20px; }
+.copy { flex: none; width: 28px; height: 28px; padding: 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--fg); }
+.copy svg { display: block; width: 18px; height: 18px; }
 .copy:hover { background: var(--hover); }
 .seed-keep { display: inline-flex; align-items: center; gap: 8px; }
 .seed-convert { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }

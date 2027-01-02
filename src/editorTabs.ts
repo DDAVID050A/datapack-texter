@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
+import { editorOf } from './erLinks.ts';
 import { type Editor, EDITORS } from './usage/core.ts';
+
+/** The custom editor that shows a JSON file with the editor for it. */
+export const JSON_VIEW = 'datapackTexter.json';
 
 /**
  * The editors (text components, the calculator, items and recipes) share one window: whichever opens first makes it,
@@ -10,11 +14,13 @@ import { type Editor, EDITORS } from './usage/core.ts';
 export function editorKind(tab: vscode.Tab): Editor | undefined {
   // VS Code puts a prefix of its own before the type.
   const input = tab.input;
+  if (input instanceof vscode.TabInputCustom && input.viewType === JSON_VIEW) { const command = editorOf(input.uri.path)?.command; return command === 'datapackTexter.openCalculator' ? 'calculator' : EDITORS.find((e) => command === `datapackTexter.${e}.edit`); }
   // Biome SourcER is a part of DimensionER.
   if (input instanceof vscode.TabInputWebview && input.viewType.endsWith('datapackTexter.biomeSources')) return 'dimensions';
   return input instanceof vscode.TabInputWebview ? EDITORS.find(e => input.viewType.endsWith('datapackTexter.' + e)) : undefined;
 }
-export const isEditorTab = (tab: vscode.Tab) => editorKind(tab) !== undefined;
+/** PresettER is among them, but is not counted: the server of the statistics does not know it. */
+export const isEditorTab = (tab: vscode.Tab) => editorKind(tab) !== undefined || (tab.input instanceof vscode.TabInputWebview && tab.input.viewType.endsWith('datapackTexter.packPresets'));
 
 /** Where the tabs of the editors are, if there are any. */
 export function editorColumn(): vscode.ViewColumn | undefined {

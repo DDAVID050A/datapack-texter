@@ -15,6 +15,7 @@ import { pickTrigger } from './picker.ts';
 import { arrangeTree, buildTree, fitTree, forgetTreeIcons, receiveTreeIcons, redoTree, renderTree, selectInTree, setTreePlaces, undoTree, zoomTree } from './tree.ts';
 import { h, setTexts, t, toast, tr, typing, vscode, warn } from './ui.ts';
 import { undoKeys } from '../../item/webview/undo.ts';
+import { type OutputBox, outputBox } from '../../../webview/outputBox.ts';
 
 declare const PACK_ROOT: string;
 declare const FOCUS_ID: string | null;
@@ -35,7 +36,7 @@ let saveButton: HTMLButtonElement, undoButton: HTMLButtonElement, redoButton: HT
 let versionSelect: HTMLSelectElement;
 let parentButton: HTMLButtonElement, displayButton: HTMLButtonElement, criterionButton: HTMLButtonElement, rewardsButton: HTMLButtonElement, dupButton: HTMLButtonElement, delButton: HTMLButtonElement;
 let frameButtons: Record<Frame, HTMLButtonElement>;
-let output: HTMLOutputElement, outputLabel: HTMLElement, copiedLabel: HTMLElement;
+let output: OutputBox;
 let mainArea: HTMLElement;
 
 function tool(label: string | Node, tip: string, run: () => void, cls = ''): HTMLButtonElement {
@@ -89,24 +90,12 @@ function build() {
   treeArea = buildTree(id => { if (id === store.current) showTree(false); else vscode.postMessage({ type: 'openAdvancement', id }); });
   mainArea = h('div', { class: 'workspace' }, graphArea, treeArea);
 
-  output = h('output', {});
-  outputLabel = h('span', {}, t('advancement.outputNote'));
-  copiedLabel = h('span', { class: 'copied', hidden: true }, t('advancement.copied'));
-  const copy = h('button', { class: 'copy', title: t('advancement.copy'), 'aria-label': t('advancement.copy'), onclick: () => {
-    vscode.postMessage({ type: 'copy', text: output.textContent ?? '' });
-    copiedLabel.hidden = false;
-    setTimeout(() => { copiedLabel.hidden = true; }, 1500);
-  } }, '⧉');
-  const footerResizer = h('div', { class: 'resizer', tabindex: 0 });
-  const footer = h('footer', {}, h('div', { class: 'label' }, h('b', {}, t('advancement.output')), '  ', outputLabel, copiedLabel, copy), output);
-  dragSize(footerResizer, 'y', v => { output.style.height = v + 'px'; output.style.maxHeight = 'none'; }, () => output.getBoundingClientRect().height, -1, 'outputHeight');
+  output = outputBox(() => ({ copy: t('advancement.copy'), copied: t('advancement.copied'), resize: t('advancement.resize') }), text => vscode.postMessage({ type: 'copy', text }));
+  output.set('', t('advancement.outputNote'));
 
-  app.replaceChildren(header, toolbar, mainArea, footerResizer, footer);
-  partTools.push(footerResizer, footer);
+  app.replaceChildren(header, toolbar, mainArea, output.dom);
+  partTools.push(output.dom);
   setView();
-
-  const state = vscode.getState() as { outputHeight?: number } | undefined;
-  if (state?.outputHeight) { output.style.height = state.outputHeight + 'px'; output.style.maxHeight = 'none'; }
 }
 
 /** The tree in place of the parts, or back. */
@@ -126,28 +115,6 @@ function showTree(on: boolean) {
 }
 /** The graph was drawn in its place once: it can be fitted only then. */
 let graphShown = !tree;
-
-/** Drags a resizer: `sign` -1 grows as the pointer moves left or up. */
-function dragSize(handle: HTMLElement, axis: 'x' | 'y', set: (v: number) => void, get: () => number, sign: number, key: string) {
-  handle.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    const start = axis === 'x' ? e.clientX : e.clientY, from = get();
-    handle.setPointerCapture(e.pointerId);
-    handle.classList.add('dragging');
-    let v = from;
-    const move = (m: PointerEvent) => {
-      v = Math.max(axis === 'x' ? 240 : 40, Math.min(axis === 'x' ? innerWidth - 260 : innerHeight - 260, from + sign * ((axis === 'x' ? m.clientX : m.clientY) - start)));
-      set(v);
-    };
-    const up = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.classList.remove('dragging');
-      vscode.setState({ ...(vscode.getState() as object), [key]: v });
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', up, { once: true });
-  });
-}
 
 // ---------- updating ----------
 
@@ -184,8 +151,7 @@ const pathOf = (id: string) => `${store.dataPath}/${id.split(':')[0]}/${store.fo
 
 function renderOutput() {
   const n = current();
-  outputLabel.textContent = n ? pathOf(n.id) : '';
-  output.textContent = n ? textOf(n) : '';
+  output.set(n ? textOf(n) : '', n ? pathOf(n.id) : '');
 }
 
 function renderVersion() {

@@ -12,7 +12,7 @@ import { combo, h, refocus, rich } from '../../item/webview/dom.ts';
 import { goesOn, undoKeys } from '../../item/webview/undo.ts';
 import { nameTag, idButton, tagButton, form, isTextComponent, rawInput, type FormHost } from '../../item/webview/form.ts';
 import { compareVersions } from '../../text/versions.ts';
-import { resizer } from '../../../webview/resizer.ts';
+import { outputBox } from '../../../webview/outputBox.ts';
 import * as D from '../core.ts';
 import { type Box, sliderStart, sliderText, sliderValue, type Value } from '../layout.ts';
 import type { FileState, ToExtension, ToPage } from '../protocol.ts';
@@ -40,7 +40,6 @@ let undoStack: (Val | null)[] = [];
 let redoStack: (Val | null)[] = [];
 let chosen: Path = [];
 let playing = false;
-let outputLines: number | undefined = 1;
 /** What stands for the $(name) of a function while the dialog is shown. */
 let samples: Record<string, string> = {};
 let names: Record<string, string[]> = {};
@@ -94,7 +93,7 @@ function report() {
   send({ type: 'dirty', dirty: d, json: d ? draft : undefined });
   keep();
 }
-const keep = () => vscode.setState({ uri, pending: dirty() ? draft : undefined, base: file?.text, chosen, size: screen.size, lines: outputLines, samples });
+const keep = () => vscode.setState({ uri, pending: dirty() ? draft : undefined, base: file?.text, chosen, size: screen.size, samples });
 function travel(from: (Val | null)[], to: (Val | null)[]) {
   if (file.error || !from.length) return;
   to.push(clone(draft));
@@ -166,10 +165,8 @@ const said = h('div', { class: 'said', role: 'status', 'aria-live': 'polite' });
 const stage = h('section', { id: 'stage' }, stageTools, screen.dom, said, under);
 const props = h('aside', { id: 'props' });
 const body = h('main', { id: 'body' }, side, stage, props);
-const output = h('pre', { class: 'dialog-output', tabIndex: 0 });
-const sizer = resizer(output, '', (lines) => { outputLines = lines; keep(); });
-const outputBox = h('footer', {}, sizer.dom, output);
-app.append(top, issuesBox, lostBar, problemBar, banner, body, outputBox);
+const output = outputBox(() => ({ copy: tr('enchant.copy'), copied: tr('enchant.copied'), resize: tr('enchant.resize') }));
+app.append(top, issuesBox, lostBar, problemBar, banner, body, output.dom);
 
 function render() {
   // What was chosen may be gone: the one before it, or the whole.
@@ -216,9 +213,7 @@ function renderTop() {
     h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length || lost, onclick: undo }, '↶'),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length || lost, onclick: redo }, '↷'),
     h('button', { type: 'button', class: 'save-button', disabled: !d || saving || lost, title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
-  output.textContent = draft === null ? '' : file.inCommand ? toSnbt(draft) : JSON.stringify(draft, null, 2);
-  const lines = Math.min(30, file.inCommand ? 8 : (output.textContent.match(/\n/g)?.length ?? 0) + 1);
-  sizer.set(Math.max(1, lines), 1, outputLines);
+  output.set(draft === null ? '' : file.inCommand ? toSnbt(draft) : JSON.stringify(draft, null, 2), file.file, file.inCommand ? 'SNBT' : 'JSON');
   issuesBox.hidden = !showIssues || !issues.length;
   issuesBox.replaceChildren(h('ul', { class: 'issue-list' }, ...issues.slice(0, 30).map((i) => h('li', { class: 'sev-' + i.severity },
     h('button', { type: 'button', class: 'link', onclick: () => choose(partAt(i.path)) }, i.path.join('.') || '/'), ' ', i.message, i.code === NEEDLESS ? plainButton() : ''))));
@@ -844,10 +839,7 @@ function receive(data: ToPage) {
       const kept = vscode.getState();
       if (kept?.uri === uri || !kept) { if (Array.isArray(kept?.chosen)) chosen = kept.chosen; }
       if (SIZES.some(([w, hi]) => kept?.size?.[0] === w && kept.size[1] === hi)) screen.size = kept.size;
-      if (kept && 'lines' in kept) outputLines = kept.lines;
       if (isObj(kept?.samples)) samples = kept.samples;
-      sizer.dom.title = tr('dialog.dragHeight');
-      sizer.dom.setAttribute('aria-label', tr('dialog.dragHeight'));
       report();
       render();
       break;

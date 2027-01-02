@@ -70,6 +70,9 @@ const builds = [
   // PerfER, which reads what the profiler of the game writes.
   { ...common, entryPoints: ['src/perf/webview/main.ts'], outfile: 'dist/perf.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/perf/webview/page.css'], outfile: 'dist/perf.css' },
+  // PresettER, which adds the folders of a data pack.
+  { ...common, entryPoints: ['src/pack/presetter/main.ts'], outfile: 'dist/presetter.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/pack/presetter/page.css'], outfile: 'dist/presetter.css' },
   // FiltER, the editor of the filter of a pack.mcmeta.
   { ...common, entryPoints: ['src/pack/webview/main.ts'], outfile: 'dist/filter.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/pack/webview/page.css'], outfile: 'dist/filter.css' },

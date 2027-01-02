@@ -12,6 +12,7 @@ import { placeOf } from './source.ts';
 import { draftKey, drafts } from '../../drafts.ts';
 import { maximizeDelay, type Maximizer } from '../../text/maximize.ts';
 import { editorColumn } from '../../editorTabs.ts';
+import { showText } from '../../replaceJson.ts';
 import { previewFont } from '../../previewFont.ts';
 import { itemSetting } from './settings.ts';
 import { htmlLang, language as textLanguage, textsFor } from '../../lang.ts';
@@ -507,7 +508,7 @@ export class EditorPanel {
 				if (this.parent) { this.parent.panel.reveal(undefined, false); break; }
 				if (this.doc) {
 					const t = this.target();
-					const ed = await vscode.window.showTextDocument(this.doc, { viewColumn: vscode.window.visibleTextEditors.find((x) => x.document === this.doc)?.viewColumn ?? vscode.ViewColumn.One });
+					const ed = await showText(this.doc.uri, { viewColumn: vscode.window.visibleTextEditors.find((x) => x.document === this.doc)?.viewColumn ?? vscode.ViewColumn.One });
 					if (t) {
 						const p = this.doc.positionAt(t.start);
 						ed.selection = new vscode.Selection(p, p);

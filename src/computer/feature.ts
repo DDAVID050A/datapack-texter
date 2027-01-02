@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { showText } from '../replaceJson.ts';
 import path from 'node:path';
 import * as jsonc from 'jsonc-parser';
 import { CalculatorEditorProvider, VIEW_TYPE, commandUri, partUri, loadModules, type Value } from './calculatorEditor.ts';
@@ -465,7 +466,7 @@ async function newProvider(calc: CalculatorEditorProvider, index: ProviderIndex)
   } catch {
     await vscode.workspace.fs.writeFile(uri, Buffer.from(kindPick.pk === 'float' ? '1.0\n' : '1\n', 'utf8'));
   }
-  await vscode.window.showTextDocument(uri);
+  await showText(uri, {});
   await calc.open(uri);
 }
 

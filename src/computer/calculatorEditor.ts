@@ -13,6 +13,7 @@ import { maximizeDelay, type Maximizer } from '../text/maximize.ts';
 import { shortcuts } from '../text/panel.ts';
 import { textStrings } from '../text/strings.ts';
 import { editorColumn } from '../editorTabs.ts';
+import { jsonHosts, showText } from '../replaceJson.ts';
 import { htmlLang, textsFor } from '../lang.ts';
 import { follow } from '../text/follow.ts';
 import { editJson } from './jsonEdit.ts';
@@ -142,6 +143,7 @@ export class CalculatorEditorProvider {
   beforeOpen: (() => void) | undefined;
 
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly index: ProviderIndex, private readonly maximizer: Maximizer) {
+    jsonHosts.set('datapackTexter.openCalculator', { open: (uri, restored, kept) => this.open(uri, { restored, pending: kept.pending as Value | undefined }), pending: (m) => (m.valid ? { json: m.json, scale: m.scale, kind: m.kind } : undefined) });
     commandSources.make = (file, line, lineText) => this.source(file, line, lineText);
     ctx.subscriptions.push(
       drafts.onDidChange((key) => { const d = [...this.docs.values()].find((x) => !x.closed && x.target.type === 'part' && draftKey(x.fileUri) === key); if (d) void this.fileChanged(d.fileUri); }),
@@ -338,7 +340,7 @@ export class CalculatorEditorProvider {
         break;
       }
       case 'openText': {
-        const ed = await vscode.window.showTextDocument(doc.fileUri, { preview: false, viewColumn: vscode.ViewColumn.One });
+        const ed = await showText(doc.fileUri, { preview: false, viewColumn: vscode.ViewColumn.One });
         if (doc.target.type === 'command') {
           const r = new vscode.Range(doc.target.line, 0, doc.target.line, 0);
           ed.selection = new vscode.Selection(r.start, r.start);

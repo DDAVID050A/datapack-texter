@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -85,6 +85,7 @@
     "onWebviewPanel:datapackTexter.timelines",
     "onWebviewPanel:datapackTexter.seeds",
     "onWebviewPanel:datapackTexter.perf",
+    "onWebviewPanel:datapackTexter.packPresets",
     "onWebviewPanel:datapackTexter.worldPredicates",
     "onWebviewPanel:datapackTexter.biomeSources",
     "onWebviewPanel:datapackTexter.filters",
@@ -337,6 +338,12 @@
         "icon": "$(pulse)"
       },
       {
+        "command": "datapackTexter.pack.presets",
+        "title": "%cmd.pack.presets%",
+        "category": "Datapack EditER",
+        "icon": "$(new-folder)"
+      },
+      {
         "command": "datapackTexter.pack.autoFill",
         "title": "%cmd.pack.autoFill%",
         "category": "Datapack EditER",
@@ -491,6 +498,10 @@
           "when": "resourceFilename == pack.mcmeta"
         },
         {
+          "command": "datapackTexter.pack.presets",
+          "when": "resourceFilename == pack.mcmeta"
+        },
+        {
           "command": "datapackTexter.filters.edit",
           "when": "resourceFilename == pack.mcmeta"
         }
@@ -618,6 +629,11 @@
         }
       ],
       "explorer/context": [
+        {
+          "command": "datapackTexter.pack.presets",
+          "when": "resourceFilename == pack.mcmeta",
+          "group": "navigation@9"
+        },
         {
           "command": "datapackTexter.perf.open",
           "when": "resourcePath =~ /[\\\\/]debug[\\\\/](profiling[\\\\/].*\\.zip|profile-results.*\\.txt)$/ || resourceFilename == profiling.txt",
@@ -791,6 +807,18 @@
         "contents": "%view.welcome%"
       }
     ],
+    "customEditors": [
+      {
+        "viewType": "datapackTexter.json",
+        "displayName": "Datapack EditER",
+        "selector": [
+          {
+            "filenamePattern": "**/data/*/**/*.json"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
     "configuration": {
       "title": "Datapack EditER",
       "properties": {
@@ -917,6 +945,11 @@
           ],
           "default": "editor",
           "description": "%cfg.universal.font%"
+        },
+        "datapackTexter.openJsonInER": {
+          "type": "boolean",
+          "default": false,
+          "description": "%cfg.openJsonInER%"
         },
         "datapackTexter.tabIcons": {
           "type": "string",

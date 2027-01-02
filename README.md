@@ -409,6 +409,8 @@ PerfER reads the performance profiles of the game. Press **F3+L** in the game, o
 - In a file that has something already, only its formats change. Ctrl+Z takes it back.
 - The versions since 1.14 are part of the extension; newer ones are fetched from [misode/mcmeta](https://github.com/misode/mcmeta) when the popup opens.
 
+**Add Folders (PresettER)** beside it opens PresettER, which makes the folders of a data pack: choose a namespace at the left or make one with **+ New Namespace**, choose folders such as Function, Item Modifier or the tags of blocks, or **Select all**, and press **Add**. Only those of the version in the pack.mcmeta are there, with the names of that version. What is there already is grey; PresettER never deletes anything, and a folder you delete can be added again.
+
 **Edit Filter (FiltER)** beside it opens FiltER, which hides files of the packs loaded before yours, those of the game too (Minecraft 1.19 and later).
 
 | Goal | How |
@@ -479,6 +481,7 @@ PerfER reads the performance profiles of the game. Press **F3+L** in the game, o
 | `datapackTexter.biomeSources.openIn` | Open Biome SourcER in a new window or beside the text editor |
 | `datapackTexter.worldPredicates.openIn` | Open the predicate editor of WorldER in a new window or beside the text editor |
 | `datapackTexter.universal.font` | The font of the previews that show what the game shows (tooltips of items, the screen of DialogER): the font of VS Code (by default) or the font of Minecraft, read from the installed game. It was `datapackTexter.items.tooltipFont`, which is read until this one is set |
+| `datapackTexter.openJsonInER` | Opening a JSON file of a data pack shows the editor for it in place of its text (false by default). The path of the file in the editor opens the text |
 | `datapackTexter.tabIcons` | The icons of the tabs of the editors: the icon the file icon theme of VS Code gives the edited file (by default; themes drawn with a font, such as Seti, have none), or items of Minecraft read from the installed game: a book and quill (text components), a diamond pickaxe (item components), redstone dust (calculator), a crafting table (recipes), a grass block (advancements), an enchanted book (enchantments) |
 | `datapackTexter.tabSize` | Spaces for each level of indentation in JSON files, 1 to 16 (4 by default) |
 | `datapackTexter.maximizeDelay` | Seconds from when the editor window is created until it is maximized, 0.1 to 1.5 (0.2 by default, Windows only) |
@@ -914,6 +917,8 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 - 이미 내용이 있는 파일은 버전 값만 바뀝니다. Ctrl+Z로 되돌릴 수 있습니다.
 - 1.14부터의 버전이 확장에 들어 있고, 그보다 새 버전은 팝업을 열 때 [misode/mcmeta](https://github.com/misode/mcmeta)에서 받아 옵니다.
 
+옆의 **폴더 추가 (PresettER)**는 데이터팩의 폴더를 만드는 PresettER를 엽니다. 왼쪽에서 네임스페이스를 고르거나 **+ 새 네임스페이스**로 만들고, 함수, 아이템 수정자, 블록 태그 같은 폴더를 고르거나 **전체 선택**을 누른 뒤 **추가**를 누르세요. pack.mcmeta의 버전에 있는 폴더만 그 버전의 이름으로 나옵니다. 이미 있는 것은 회색입니다. PresettER는 아무것도 삭제하지 않으며, 직접 삭제한 폴더는 다시 추가할 수 있습니다.
+
 옆의 **필터 수정 (FiltER)**은 FiltER를 엽니다. 내 팩보다 먼저 불러온 팩의 파일을 숨기며, 게임의 파일도 숨길 수 있습니다(마인크래프트 1.19 이상).
 
 | 하고 싶은 것 | 방법 |
@@ -984,6 +989,7 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | `datapackTexter.biomeSources.openIn` | Biome SourcER를 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.worldPredicates.openIn` | WorldER의 조건식 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.universal.font` | 게임 화면을 보여 주는 미리보기(아이템 툴팁, DialogER의 화면)의 글꼴: VS Code 글꼴(기본값) 또는 설치된 게임에서 읽은 마인크래프트 글꼴. 전에는 `datapackTexter.items.tooltipFont`였으며, 새 설정을 정하기 전까지는 그 값을 씀 |
+| `datapackTexter.openJsonInER` | 데이터팩의 JSON 파일을 열면 텍스트 대신 그 파일의 편집 창을 보여 줌(기본값 false). 편집 창에서 파일 경로를 누르면 텍스트가 열림 |
 | `datapackTexter.tabIcons` | 편집 창 탭의 아이콘: VS Code 파일 아이콘 테마가 편집 중인 파일에 주는 아이콘(기본값; Seti처럼 글꼴로 그리는 테마는 없음) 또는 설치된 게임에서 읽은 마인크래프트 아이템: 책과 깃펜(텍스트 구성 요소), 다이아몬드 곡괭이(아이템 구성 요소), 레드스톤 가루(계산기), 제작대(제작법), 잔디 블록(발전과제), 마법이 부여된 책(인챈트) |
 | `datapackTexter.tabSize` | JSON 파일의 한 단계 들여쓰기 칸 수, 1~16 (기본값 4) |
 | `datapackTexter.maximizeDelay` | 편집 창을 생성하고 최대화하기까지의 시간(초), 0.1~1.5 (기본값 0.2, Windows 전용) |

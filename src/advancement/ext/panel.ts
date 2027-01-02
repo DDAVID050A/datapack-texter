@@ -22,6 +22,7 @@ import { ID_PATTERN, defaultBackground, newAdvancement, serialize } from '../cor
 import { atLeast } from '../core/versions.ts';
 import { maximizeDelay, type Maximizer } from '../../text/maximize.ts';
 import { editorColumn } from '../../editorTabs.ts';
+import { showText } from '../../replaceJson.ts';
 import { namespacedIds } from '../../namespacedIds.ts';
 import * as jsonc from 'jsonc-parser';
 import { listCompletions } from '../../text/complete.ts';
@@ -121,6 +122,12 @@ export class GraphPanel {
     // The window belongs to the editors, as that of the text component editor does.
     await lockActiveGroup();
     GraphPanel.maximizer?.maximize(panel.title);
+  }
+
+  /** In a tab that VS Code made; one that is there already is shown instead. */
+  static host(context: vscode.ExtensionContext, panel: vscode.WebviewPanel, root: string, focus: string): void {
+    const open = GraphPanel.panels.get(GraphPanel.keyOf(root, focus));
+    if (open) { panel.dispose(); open.panel.reveal(); } else GraphPanel.restore(context, panel, root, focus);
   }
 
   /** Called from a restored window: the folder and the file are saved in the state of the page. */
@@ -310,7 +317,7 @@ export class GraphPanel {
       }
       case 'open': {
         const file = this.files.get(m.id);
-        if (file) await vscode.window.showTextDocument(vscode.Uri.file(file), { viewColumn: vscode.ViewColumn.Beside });
+        if (file) await showText(vscode.Uri.file(file), { viewColumn: vscode.ViewColumn.Beside });
         return;
       }
       case 'icons': {

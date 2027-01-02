@@ -4,6 +4,7 @@
  */
 import { isDelete } from '../../item/webview/keys.ts';
 import { setTexts, tr } from '../../item/core/i18n.ts';
+import { outputBox } from '../../../webview/outputBox.ts';
 import { full, GameData, setNamespacedIds, short, type RawData } from '../../item/core/data.ts';
 import { Engine, type Issue } from '../../item/core/engine.ts';
 import type { Look } from '../../item/core/look.ts';
@@ -324,8 +325,8 @@ const controls = h('div', { class: 'controls' });
 const resultBox = h('div', { class: 'result', 'aria-live': 'polite' });
 const simulator = h('section', { class: 'panel' }, controls, resultBox);
 const body = h('main', { id: 'body' }, h('div', { id: 'left' }, typeBox, pools), props, h('div', { id: 'right' }, chanceBox, simulator));
-const output = h('pre', { class: 'output' });
-app.append(top, issuesBox, lostBar, problemBar, banner, body, h('details', { class: 'output-box' }, h('summary', {}, 'JSON'), output));
+const output = outputBox(() => ({ copy: tr('enchant.copy'), copied: tr('enchant.copied'), resize: tr('enchant.resize') }));
+app.append(top, issuesBox, lostBar, problemBar, banner, body, output.dom);
 
 function render() {
   chosen = L.ownerOf(value(), chosen);
@@ -370,7 +371,7 @@ function renderTop() {
     h('button', { type: 'button', class: 'tool', title: tr('enchant.undo'), disabled: !undoStack.length || lost, onclick: undo }, '↶'),
     h('button', { type: 'button', class: 'tool', title: tr('enchant.redo'), disabled: !redoStack.length || lost, onclick: redo }, '↷'),
     h('button', { type: 'button', class: 'save-button', disabled: !d || saving || lost, title: tr('enchant.saveTip'), onclick: save }, tr('enchant.save')));
-  output.textContent = draft === null ? '' : JSON.stringify(draft, null, 2);
+  output.set(draft === null ? '' : JSON.stringify(draft, null, 2), file.file);
   issuesBox.hidden = !showIssues || !issues.length;
   issuesBox.replaceChildren(h('ul', { class: 'issue-list' }, ...issues.slice(0, 30).map((i) => h('li', { class: 'sev-' + i.severity },
     h('button', { type: 'button', class: 'link', onclick: () => choose(L.ownerOf(value(), i.path)) }, i.path.join('.') || '/'), ' ', i.message))));

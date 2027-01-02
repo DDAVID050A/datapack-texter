@@ -16,15 +16,9 @@ function svg(viewBox: string, ...paths: Record<string, string>[]): SVGSVGElement
 
 const line = { fill: 'none', stroke: 'currentColor' };
 
-export const clipboardIcon = () => svg('160 160 704 704',
-  // The board, open at the top for the clip.
-  { ...line, 'stroke-width': '47', d: 'M372 260H300a26 26 0 0 0-26 26V804a26 26 0 0 0 26 26H724a26 26 0 0 0 26-26V286a26 26 0 0 0-26-26H652' },
-  // The clip with its hole.
-  { fill: 'currentColor', 'fill-rule': 'evenodd', d: 'M409 217H465a47 47 0 0 1 94 0H616a14 14 0 0 1 14 14V296a14 14 0 0 1-14 14H409a14 14 0 0 1-14-14V231a14 14 0 0 1 14-14ZM512 197a20 20 0 1 0 0 40a20 20 0 1 0 0-40Z' },
-  // The writing.
-  { ...line, 'stroke-width': '24', 'stroke-linecap': 'round', d: 'M446 416H662M362 490H662M362 565H662M362 641H662M362 716H540' });
-
 const thin = { ...line, 'stroke-width': '1.1', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+/** Two sheets, one over the other. */
+export const copyIcon = () => svg('0 0 16 16', { ...thin, d: 'M2.5 2.5H10V10H2.5ZM6 6H13.5V13.5H6Z' });
 const ARROWS = { up: 'M8 13.5V2.5M3.5 7L8 2.5L12.5 7', down: 'M8 2.5V13.5M3.5 9L8 13.5L12.5 9', left: 'M13.5 8H2.5M7 3.5L2.5 8L7 12.5', right: 'M2.5 8H13.5M9 3.5L13.5 8L9 12.5' };
 export const arrowIcon = (to: keyof typeof ARROWS) => svg('0 0 16 16', { ...thin, d: ARROWS[to] });
 export const chevronIcon = () => svg('0 0 16 16', { ...thin, d: 'M6 3.5L10.5 8L6 12.5' });

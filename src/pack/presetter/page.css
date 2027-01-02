@@ -1,0 +1,41 @@
+/* PresettER: the namespaces at the left, as the list of components of Item ComponentER, and what can be added as cards. */
+@import '../../world/webview/page.css';
+
+#top { align-items: center; }
+#top .version { color: var(--muted); white-space: nowrap; }
+#body { display: flex; padding: 0; overflow: hidden; }
+#side { width: 260px; }
+.side-head { padding: 10px; border-bottom: 1px solid var(--border); }
+.side-head .secondary { width: 100%; padding: 6px 10px; }
+.side-head input { width: 100%; height: 30px; padding: 3px 8px; font-family: var(--mono); }
+.side-head .why { margin: 0; color: var(--error); font-size: 0.92em; }
+#side-list { padding: 6px; }
+.ns { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 6px; text-align: left; }
+.ns:hover { background: var(--hover); }
+.ns[aria-selected='true'] { color: var(--link); background: var(--pick); }
+.ns span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); }
+.ns small { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+#right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tools, .bar { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
+.tools { border-bottom: 1px solid var(--border); } .tools input[type='search'] { width: 240px; height: 30px; padding: 3px 8px; }
+.bar { border-top: 1px solid var(--border); } .bar .primary { min-width: 110px; padding: 6px 20px; } .bar .primary:disabled { opacity: 0.45; cursor: default; }
+.bar .trouble { color: var(--error); }
+#cards { padding: 4px 16px 20px; }
+#cards h2 { margin: 16px 0 8px; font-size: 1em; font-weight: 600; color: var(--muted); }
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.preset { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 6px; text-align: left; background: rgb(128 128 128 / 0.06); }
+.preset:hover:not(:disabled) { background: var(--hover); }
+.preset[aria-checked='true']:not(:disabled) { border-color: var(--link); background: var(--pick); }
+.preset .mark { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--muted); border-radius: 3px; }
+.preset[aria-checked='true'] .mark { border-color: var(--btn); background: var(--btn); }
+.preset[aria-checked='true'] .mark::after { content: ''; width: 9px; height: 5px; margin-top: -3px; border: solid var(--btn-fg); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.preset .what { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.preset .what > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset strong { font-weight: 600; font-size: 1.06em; } .preset code { color: var(--muted); }
+/* VS Code gives code a ground of its own. */
+.preset code, .bar code { padding: 0; background: none; }
+/* It is there already. */
+.preset:disabled { cursor: default; color: var(--muted); background: rgb(128 128 128 / 0.14); border-color: transparent; } .preset:disabled strong { font-weight: 400; } .preset:disabled .mark { border-color: transparent; background: rgb(128 128 128 / 0.35); } .preset:disabled > small { flex: none; }
+.start { margin: auto; padding: 40px; color: var(--muted); }
+@media (max-width: 700px) { #body { flex-direction: column; } #side { width: auto; } }

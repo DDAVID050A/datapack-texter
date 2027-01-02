@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0
+
+- TextER: 43 gradient presets, from Rainbow and Diamond to Legendary and Galaxy, above the colors used last. The mouse over one tells what it is like, and the kind that was chosen stays for the next time.
+
 ## 2.3.2
 
 - The usage statistics count PerfER as the other editors: how often it is opened and for how long, and nothing of the profiles.

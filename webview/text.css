@@ -85,6 +85,14 @@ h1 { margin: 0; font-size: 1.25em; font-weight: 600; }
 .recentgradients .recentlabel { padding: 0 0 6px; }
 .recentgradients .recentcolors { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; padding: 2px; }
 .recentgradients .swatch { width: 48px; }
+.presets .recentcolors { max-height: none; } .presets .swatch { width: 54px; }
+.presetkinds { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
+.presetkinds button { height: 26px; padding: 0 12px; color: inherit; background: none; border: 1px solid var(--vscode-button-border, rgba(128, 128, 128, .4)); border-radius: 13px; }
+.presetkinds button:hover { background: var(--vscode-toolbar-hoverBackground); }
+.presetkinds button[aria-checked=true] { color: var(--vscode-textLink-foreground, #4daafc); background: color-mix(in srgb, var(--vscode-textLink-foreground, #4daafc) 20%, transparent); border-color: transparent; }
+.presetabout { position: fixed; z-index: 5; display: grid; gap: 3px; max-width: 320px; padding: 7px 10px; border: 1px solid var(--vscode-editorHoverWidget-border, #454545); border-radius: 4px; color: var(--vscode-editorHoverWidget-foreground, inherit); background: var(--vscode-editorHoverWidget-background, #202020); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); pointer-events: none; }
+.presetabout[hidden] { display: none; }
+.presetabout code { color: var(--vscode-descriptionForeground); font-family: var(--vscode-editor-font-family); font-size: .88em; }
 
 .banner {
   margin: 10px 16px 0; padding: 8px 10px; border-radius: 2px;

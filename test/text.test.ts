@@ -7,6 +7,7 @@ import zlib from 'node:zlib';
 import { BASE, fromLines, fromRuns, linesToRuns, toRuns } from '../src/text/component.ts';
 import { KINDS, contentLabel, readContent, writeContent, type Kind, type Values } from '../src/text/contents.ts';
 import { characters, gradient, spread } from '../src/text/gradient.ts';
+import { PRESETS, stopsOf } from '../src/text/gradientPresets.ts';
 import { ACTIONS, DEFAULT_SHORTCUTS, parseShortcut, pressed, readShortcuts, showShortcut } from '../src/text/shortcuts.ts';
 import { Jar } from '../src/text/jar.ts';
 import { actionsOf, downgradeEvent } from '../src/text/events.ts';
@@ -205,6 +206,14 @@ test('font and insertion', () => {
   // An empty insertion is not the same as none.
   assert.equal(round('[{"text":"a","insertion":""},{"text":"b"}]'), '["",{"text":"ab","insertion":""}]');
   assert.equal(round('["",{"text":"a","insertion":""},{"text":"b"}]'), '["",{"text":"a","insertion":""},{"text":"b"}]');
+});
+
+test('the gradients that are ready-made', () => {
+  const all = Object.values(PRESETS).flat();
+  assert.deepEqual(Object.entries(PRESETS).map(([k, of]) => [k, of.length]), [['Basic', 6], ['Nature', 8], ['Minecraft', 10], ['Rarity', 9], ['Fantasy', 10]]);
+  for (const p of all) assert.ok(p.colors.length >= 2 && p.colors.length <= 8 && p.colors.every(c => /^#[\da-f]{6}$/.test(c)), p.name);
+  for (const of of [all.map(p => p.id), all.map(p => p.colors.join())]) assert.equal(new Set(of).size, all.length);
+  assert.deepEqual(stopsOf({ id: '', name: '', colors: ['#ffffff', '#888888', '#222222'] }).map(s => s.at), [0, .5, 1]);
 });
 
 test('gradients', () => {

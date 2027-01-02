@@ -1,3 +1,4 @@
+import { PRESETS, stopsOf, type Preset } from '../src/text/gradientPresets.ts';
 import { characters, colorAt, gradient, sortStops, spread, type Stop } from '../src/text/gradient.ts';
 import { colorWell, recentRow, useGradient } from './colorPicker.ts';
 import { openDialog } from './dialog.ts';
@@ -27,6 +28,42 @@ export interface GradientRequest {
   alpha?: number;
   onDone(stops: Stop[]): void;
   onClose(): void;
+}
+
+/** The kind of presets that was looked at last, in any window; none for all. */
+let lastKind: string | undefined;
+try { lastKind = localStorage.getItem('gradient.kind') ?? undefined; } catch { /* All of them then. */ }
+
+/** The gradients that are ready-made, all or those of a kind; the mouse over one tells what it is. */
+function presetRow(take: (stops: Stop[]) => void): HTMLElement {
+  const first = lastKind && Object.hasOwn(PRESETS, lastKind) ? lastKind : undefined;
+  const about = el('div', { className: 'presetabout', role: 'tooltip', hidden: true });
+  const show = (button: HTMLElement, preset: Preset) => {
+    about.replaceChildren(el('strong', {}, preset.name), el('span', {}, S.presets[preset.id]), el('code', {}, preset.colors.map(c => c.toUpperCase()).join('  ')));
+    about.hidden = false;
+    const at = button.getBoundingClientRect(), box = about.getBoundingClientRect();
+    about.style.left = `${Math.max(8, Math.min(innerWidth - box.width - 8, at.left + at.width / 2 - box.width / 2))}px`;
+    about.style.top = `${at.top - box.height - 6 < 8 ? at.bottom + 6 : at.top - box.height - 6}px`;
+  };
+  const hide = () => { about.hidden = true; };
+  const swatches = el('div', { className: 'recentcolors', onscroll: hide });
+  const fill = (kind?: string) => swatches.replaceChildren(...(kind ? PRESETS[kind] : Object.values(PRESETS).flat()).map(preset => {
+    const stops = stopsOf(preset);
+    const b: HTMLButtonElement = el('button', { type: 'button', className: 'swatch', 'aria-label': `${preset.name}: ${S.presets[preset.id]}`, onclick: () => take(stops), onmouseenter: () => show(b, preset), onmouseleave: hide, onfocus: () => show(b, preset), onblur: hide });
+    b.style.background = `linear-gradient(to right, ${preset.colors.join(', ')})`;
+    return b;
+  }));
+  const kinds = el('div', { className: 'presetkinds', role: 'radiogroup', 'aria-label': S.gradientPresets }, ...['All', ...Object.keys(PRESETS)].map((name, i) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(i ? name === first : !first), onclick: (e: MouseEvent) => {
+    const dialog = kinds.closest('dialog')!, top = dialog.getBoundingClientRect().top;
+    for (const b of kinds.children) b.setAttribute('aria-checked', String(b === e.currentTarget));
+    lastKind = i ? name : undefined;
+    try { localStorage.setItem('gradient.kind', lastKind ?? ''); } catch { /* Only while this page is open then. */ }
+    fill(lastKind);
+    // The window gets lower or higher at its end: what was clicked stays below the mouse, as far as there is room.
+    dialog.style.marginTop = `${Math.max(16, Math.min(top, innerHeight - dialog.offsetHeight - 16))}px`;
+  } }, name)));
+  fill(first);
+  return el('div', { className: 'recentgradients presets' }, el('div', { className: 'recentlabel' }, S.gradientPresets), kinds, swatches, about);
 }
 
 export function openGradientDialog({ text, of, alpha = 255, onDone, onClose }: GradientRequest) {
@@ -180,14 +217,15 @@ export function openGradientDialog({ text, of, alpha = 255, onDone, onClose }: G
     if (focused) handles.get(selected)!.focus();
   }
   build();
-  const used = recentRow({ gradients: chosen => {
+  const take = (chosen: Stop[]) => {
     stops = chosen.map(s => ({ ...s }));
     selected = stops[0];
     build();
-  } });
+  };
+  const used = recentRow({ gradients: take });
   openDialog({
     title: of === 'shadow' ? S.shadowGradient : S.gradient,
-    body: [el('div', { className: 'trackbox' }, track), controls, ...(used.length ? [el('div', { className: 'recentgradients' }, ...used)] : []), el('p', { className: 'note' }, S.gradientHint), preview],
+    body: [el('div', { className: 'trackbox' }, track), controls, presetRow(take), ...(used.length ? [el('div', { className: 'recentgradients' }, ...used)] : []), el('p', { className: 'note' }, S.gradientHint), preview],
     submitLabel: S.apply,
     onClose,
     onSubmit: () => {

@@ -22,7 +22,7 @@ import { forgetFar, seenOf, surface, type Room, type Volume } from '../src/world
 import { Aquifer } from '../src/world/ground/aquifer.ts';
 import { Ground, type Lookup } from '../src/world/ground/ground.ts';
 import { always, countOf, make, move, refsOf, rowOf, ruleKey, RULES, CONDITIONS, textOf, unreached } from '../src/world/ground/rules.ts';
-import { plain, preset, presetOf, type Presets } from '../src/world/presets.ts';
+import { plain, preset, presetNames, presetOf, type Presets } from '../src/world/presets.ts';
 import { Climates, entryOf, jsonOf, listOf, PARAMETERS, placesOf, type Entry, type Reports } from '../src/world/realm/climate.ts';
 import { dragged, isId as isBiome, nameOf, namesOn, panned, roomFor, stepOf, zoomed } from '../src/world/source/core.ts';
 import { flatCode, layerAt, layersOf, moved, readFlatCode, settingsOf } from '../src/world/realm/flat.ts';
@@ -35,6 +35,7 @@ import { ChunkWorld, groundOf, SLICE, SNOWY, type Slice, type WorldSpec } from '
 import { Glide } from '../src/world/webview/glide.ts';
 import * as B from '../src/world/biome/core.ts';
 import { plantOf, plantsOf, type Plant } from '../src/world/chunks/plants.ts';
+import { changesFor, GROUPS, hit, icons, isOwn, memberOf, TAGS, TYPES } from '../src/world/damage/core.ts';
 import { Flora } from '../src/world/chunks/flora.ts';
 import { realmOf } from '../src/world/biome/world.ts';
 import { around, Plan } from '../src/world/chunks/plan.ts';
@@ -881,4 +882,37 @@ test('Biome SourcER puts one more biome where it can be seen, and names where th
   assert.deepEqual(namesOn([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 4, 3).map(({ kind, wide }) => [kind, wide]), [[0, 3], [1, 1]]);
   assert.deepEqual(['minecraft:old_growth_pine_taiga', 'example:plains'].map(nameOf), ['Old Growth Pine Taiga', 'example:plains']);
   assert.deepEqual(['plains', 'example:a/b', 'Example:a', 'a b', ''].map(isBiome), [true, true, false, false, false]);
+});
+
+test('how much of a damage gets through is as the game has it', () => {
+  const blow = { base: 10, armor: 20, toughness: 8, resistance: 0, protection: 0, difficulty: 'normal' as const }, no = () => false, of = (...tags: string[]) => (tag: string) => tags.includes(tag), near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-4, `${a} is not ${b}`);
+  // 20 − 10 / (2 + 8 / 4) = 17.5 of 25.
+  near(hit(blow, 'never', no).final, 3);
+  near(hit(blow, 'never', of('bypasses_armor')).final, 10);
+  // At least a fifth of the armor is left, however large the damage is.
+  near(hit({ ...blow, base: 1000, toughness: 0 }, 'never', no).final, 840);
+  near(hit({ ...blow, armor: 0, resistance: 2, protection: 10 }, 'never', no).final, 10 * 0.6 * 0.6);
+  near(hit({ ...blow, armor: 0, resistance: 2, protection: 10 }, 'never', of('bypasses_resistance')).final, 6);
+  // No effects: no enchantments either.
+  near(hit({ ...blow, armor: 0, resistance: 5, protection: 20 }, 'never', of('bypasses_effects')).final, 10);
+  assert.equal(hit({ ...blow, armor: 0, resistance: 5 }, 'never', no).final, 0);
+  assert.deepEqual((['easy', 'normal', 'hard'] as const).map((difficulty) => [hit({ ...blow, armor: 0, difficulty }, 'always', no).final, hit({ ...blow, armor: 0, difficulty }, 'never', no).final]), [[6, 10], [10, 10], [15, 10]]);
+  assert.deepEqual([icons(7).slice(0, 5), icons(0)[0], icons(20)[9]], [[2, 2, 2, 1, 0], 0, 2]);
+});
+
+test('which tags a damage type is in', () => {
+  const mine = 'a:holy', armor = 'minecraft:bypasses_armor', shield = 'minecraft:bypasses_shield', files = { [armor]: [{ own: true, replace: false, values: [mine] }], 'a:mine': [{ own: false, replace: false, values: ['#' + armor] }] };
+  assert.deepEqual([armor, shield, 'a:mine', 'minecraft:is_fire'].map((t) => memberOf(t, mine, '26.4', files, {})), ['own', { by: '#' + armor }, { by: '#' + armor }, undefined]);
+  // Before it is saved.
+  assert.deepEqual([memberOf(armor, mine, '26.4', files, { [armor]: false }), memberOf(shield, mine, '26.4', files, { [armor]: false }), memberOf('minecraft:is_fire', mine, '26.4', {}, { 'minecraft:is_fire': true })], [undefined, undefined, 'own']);
+  assert.deepEqual([memberOf('minecraft:is_fire', 'minecraft:lava', '26.4', {}, {}), memberOf('minecraft:is_fire', 'minecraft:lava', '26.4', { 'minecraft:is_fire': [{ own: true, replace: true, values: [] }] }, {})], [{ by: 'game' }, undefined]);
+  assert.deepEqual([isOwn(armor, mine, files), isOwn(shield, mine, files)], [true, false]);
+  // As one of the game: in the tags that have it, and not in those it is in already because of them.
+  assert.deepEqual(changesFor('drown', mine, '26.4', files, { 'minecraft:is_fire': true, 'a:mine': true }), { 'a:mine': true, ...Object.fromEntries(['bypasses_wolf_armor', 'is_drowning', 'no_impact', 'no_knockback', 'wither_immune_to'].map((t) => ['minecraft:' + t, true])) });
+  assert.deepEqual(changesFor(undefined, mine, '26.4', files, {}), { [armor]: false });
+  // Each tag of the game has its place and its texts, and the types of the game are as the definitions say.
+  const names = Object.values(GROUPS).flat() as string[], texts = JSON.parse(fs.readFileSync('lang/en_us.json', 'utf8'));
+  assert.deepEqual([[...names].sort(), new Set(names).size], [Object.keys(TAGS).sort(), names.length]);
+  for (const n of names) assert.ok(texts['damage.tag.' + n] && texts['damage.about.' + n], n);
+  for (const [v, engine] of engines) for (const n of presetNames(TYPES, v)) { const json = preset(TYPES, n, v)!; assert.deepEqual(engine.validate({ n: raw.schema.disp['minecraft:resource'].damage_type[0].t, e: { frame: { value: json } } }, json).filter((i) => i.severity === 'error'), [], `${n} ${v}`); }
 });

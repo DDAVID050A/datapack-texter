@@ -5,6 +5,7 @@ const link = (section: string, name: string, blank = true): Link => ({ section, 
 export const LINKS: Record<string, Link> = {
   loot_table: link('loots', 'LootER'), predicate: link('predicates', 'PredicatER'), item_modifier: link('modifiers', 'ModifiER'), enchantment: link('enchantments', 'EnchantER'), dialog: link('dialogs', 'DialogER'),
   recipe: link('recipes', 'RecipER', false), advancement: link('advancements', 'AdvancementER', false),
+  damage_type: link('damages', 'DamagER'),
   timeline: link('timelines', 'TimelinER'), world_clock: link('timelines', 'TimelinER'),
   dimension_type: link('dimensionTypes', 'Dimension TypER'), dimension: link('dimensions', 'DimensionER'),
   'worldgen/biome': link('biomes', 'BiomER'), 'worldgen/configured_feature': link('features', 'FeaturER'), 'worldgen/feature': link('features', 'FeaturER'), 'worldgen/placed_feature': link('features', 'FeaturER'), 'worldgen/block_state_provider': link('features', 'FeaturER'),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0
+
+- **DamagER** edits damage types and the tags they are in, all of them as check boxes that tell what each does; those of the game are there as presets, with their tags. Its simulation tells how much of a damage gets through armor, Resistance and enchantments, as the game reckons it, with the armor and the health that is left. **Edit Damage Type (DamagER)** is above files in `damage_type`.
+- Forms of other editors that name a damage type have a button that opens it in DamagER.
+
 ## 2.5.0
 
 - **PresettER**, above a pack.mcmeta, makes the namespaces and folders of a data pack, tags of each kind included: those of the version in the pack.mcmeta, with the names of that version. It only adds.

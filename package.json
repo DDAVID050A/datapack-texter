@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -73,6 +73,7 @@
     "onWebviewPanel:datapackTexter.loots",
     "onWebviewPanel:datapackTexter.tags",
     "onWebviewPanel:datapackTexter.dimensionTypes",
+    "onWebviewPanel:datapackTexter.damages",
     "onWebviewPanel:datapackTexter.noises",
     "onWebviewPanel:datapackTexter.densities",
     "onWebviewPanel:datapackTexter.noiseSettings",
@@ -266,6 +267,12 @@
         "icon": "$(wand)"
       },
       {
+        "command": "datapackTexter.damages.edit",
+        "title": "%cmd.damages.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
         "command": "datapackTexter.noises.edit",
         "title": "%cmd.noises.edit%",
         "category": "Datapack EditER",
@@ -454,6 +461,10 @@
           "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension_type[\\\\/]/"
         },
         {
+          "command": "datapackTexter.damages.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]damage_type[\\\\/]/"
+        },
+        {
           "command": "datapackTexter.noises.edit",
           "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]noise[\\\\/]/"
         },
@@ -570,6 +581,11 @@
         {
           "command": "datapackTexter.dimensionTypes.edit",
           "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension_type[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "datapackTexter.damages.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]damage_type[\\\\/]/",
           "group": "navigation"
         },
         {
@@ -692,6 +708,11 @@
         {
           "command": "datapackTexter.dimensionTypes.edit",
           "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension_type[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "datapackTexter.damages.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]damage_type[\\\\/]/",
           "group": "navigation@11"
         },
         {
@@ -1468,6 +1489,25 @@
           "minimum": 0.05,
           "maximum": 20,
           "description": "%cfg.2d.moveSpeed%"
+        },
+        "datapackTexter.damages.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.damages.window%",
+            "%cfg.damages.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.damages.openIn%"
+        },
+        "datapackTexter.damages.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.damages.codeLens%",
+          "scope": "resource"
         },
         "datapackTexter.noises.openIn": {
           "type": "string",

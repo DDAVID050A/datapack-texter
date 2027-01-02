@@ -9,7 +9,7 @@ const EMPTY = '{}';
 export interface PresetHost {
   files(): Presets; version(): string;
   /** The file as it is now, and what it is to be. */
-  json(): Obj; choose(json: Obj): void;
+  json(): Obj; choose(json: Obj, /** None for the empty one. */ name?: string): void;
   /** What one is called; its name if this is not there. */
   label?(name: string): string;
 }
@@ -28,6 +28,6 @@ export function presetPicker(host: PresetHost) {
     }
     pick.value = !Object.keys(json).length ? EMPTY : presetOf(files, json, version, picked) ?? '';
   };
-  pick.onchange = () => { picked = pick.value; host.choose(picked === EMPTY ? {} : clone(preset(host.files(), picked, host.version())!) as Obj); show(); };
+  pick.onchange = () => { picked = pick.value; if (picked === EMPTY) host.choose({}); else host.choose(clone(preset(host.files(), picked, host.version())!) as Obj, picked); show(); };
   return { el, show };
 }

@@ -10,7 +10,7 @@ import { VERSIONS } from './text/versions.ts';
  * items, each editor has an item of the installed game.
  */
 
-export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments' | 'predicates' | 'modifiers' | 'filters' | 'dialogs' | 'loots' | 'tags' | 'dimensionTypes' | 'noises' | 'densities' | 'noiseSettings' | 'dimensions' | 'biomes' | 'features' | 'carvers' | 'structures' | 'presets' | 'timelines' | 'seeds' | 'perf' | 'packPresets' | 'worldPredicates' | 'biomeSources';
+export type EditorKind = 'text' | 'items' | 'calculator' | 'recipes' | 'advancements' | 'enchantments' | 'predicates' | 'modifiers' | 'filters' | 'dialogs' | 'loots' | 'tags' | 'dimensionTypes' | 'noises' | 'densities' | 'noiseSettings' | 'dimensions' | 'biomes' | 'features' | 'carvers' | 'structures' | 'presets' | 'timelines' | 'seeds' | 'perf' | 'packPresets' | 'damages' | 'worldPredicates' | 'biomeSources';
 type Icon = vscode.Uri | { light: vscode.Uri; dark: vscode.Uri } | undefined;
 
 /** Textures of the game for each editor: a book and quill, a diamond pickaxe, redstone dust, a crafting table, a grass block, an enchanted book, a comparator, a smithing table, a hopper, an oak sign, a barrel, a name tag, an eye of ender, a note block. */
@@ -44,6 +44,7 @@ const ITEMS: Record<EditorKind, string> = {
   timelines: 'assets/minecraft/textures/item/clock_00.png',
   seeds: 'assets/minecraft/textures/item/wheat_seeds.png',
   perf: 'assets/minecraft/textures/item/spyglass.png',
+  damages: 'assets/minecraft/textures/item/iron_sword.png',
   packPresets: 'assets/minecraft/textures/item/bundle.png',
 };
 

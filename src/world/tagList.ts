@@ -19,6 +19,10 @@ export async function listIn(near: vscode.Uri, registry: string, tag: string, id
     if (!made.exists) { await writeNew(made.uri, { values: [id] }); return; }
     uri = made.uri;
   }
+  await putInto(uri, id, on);
+}
+/** Writes an ID into the file of a tag, or takes it out. */
+export async function putInto(uri: vscode.Uri, id: string, on: boolean) {
   // As it is written there, also what is not saved yet.
   const doc = await vscode.workspace.openTextDocument(uri), text = doc.getText(), json = jsonc.parse(text, [], { allowTrailingComma: true }) as Val | undefined, values = isObj(json) && Array.isArray(json.values) ? json.values : [];
   const at = values.findIndex((v) => full(String(isObj(v) ? v.id : v)) === id);

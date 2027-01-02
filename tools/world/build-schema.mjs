@@ -2,6 +2,7 @@
 //   data/world/schema.json      the definitions of SpyglassMC/vanilla-mcdoc, in the form of data/item/schema.json
 //   data/world/dimensions.json  the dimension types of the game of each version, as presets, from misode/mcmeta
 //   data/world/noises.json      its noises, in the same form
+//   data/world/damage.json      its damage types, and with a # the tags of them, in the same form as noises.json
 //   data/world/densities.json   its density functions, in the same form
 //   data/world/settings.json    its noise settings, in the same form
 //   data/world/rules.json       its material rules and (condition/…) conditions, in the same form
@@ -37,7 +38,7 @@ const write = (name, value, about) => {
   console.log(name, (s.length / 1024).toFixed(0) + ' KiB', about);
 };
 
-const { defs, disp, missing } = collect(mcdocDir, ['dimension', 'timeline', 'world_clock', 'worldgen/world_preset', 'worldgen/flat_level_generator_preset', 'worldgen/block_state_provider', 'dimension_type', 'worldgen/noise', 'worldgen/density_function', 'worldgen/noise_settings', 'worldgen/material_rule', 'worldgen/material_condition', 'worldgen/biome', 'worldgen/configured_feature', 'worldgen/feature', 'worldgen/placed_feature', 'worldgen/structure', 'worldgen/structure_set', 'worldgen/template_pool', 'worldgen/processor_list', 'worldgen/configured_carver', 'worldgen/carver']);
+const { defs, disp, missing } = collect(mcdocDir, ['damage_type', 'dimension', 'timeline', 'world_clock', 'worldgen/world_preset', 'worldgen/flat_level_generator_preset', 'worldgen/block_state_provider', 'dimension_type', 'worldgen/noise', 'worldgen/density_function', 'worldgen/noise_settings', 'worldgen/material_rule', 'worldgen/material_condition', 'worldgen/biome', 'worldgen/configured_feature', 'worldgen/feature', 'worldgen/placed_feature', 'worldgen/structure', 'worldgen/structure_set', 'worldgen/template_pool', 'worldgen/processor_list', 'worldgen/configured_carver', 'worldgen/carver']);
 // There a list counts as something around its entries, and here it does not: the modifier of a track, from within one of its keyframes.
 for (const all of [defs, disp]) for (const k of Object.keys(all)) all[k] = JSON.parse(JSON.stringify(all[k]).replaceAll('"%parent","%parent","modifier"', '"%parent","modifier"'));
 const commit = execFileSync('git', ['-C', mcdocDir, 'rev-parse', 'HEAD']).toString().trim();
@@ -62,15 +63,15 @@ async function dataOf(tag) {
 }
 const { versions } = JSON.parse(fs.readFileSync(path.join(root, 'data', 'item', 'registries.json'), 'utf8'));
 /** Each with the versions it is from; one that is as in the version before is not repeated. `null`: gone from then on. */
-const dimensions = Object.fromEntries(['overworld', 'overworld_caves', 'the_nether', 'the_end'].map((n) => [n, []])), noises = {}, densities = {}, settings = {}, rules = {}, biomes = {}, realms = {}, worldTypes = {}, tags = {}, timelines = {};
+const dimensions = Object.fromEntries(['overworld', 'overworld_caves', 'the_nether', 'the_end'].map((n) => [n, []])), noises = {}, densities = {}, settings = {}, rules = {}, biomes = {}, realms = {}, worldTypes = {}, tags = {}, timelines = {}, damage = {};
 const put = (all, name, s, json) => { const list = (all[name] ??= []); if (JSON.stringify(list.at(-1)?.json ?? null) !== JSON.stringify(json)) list.push({ s, json }); };
 const packs = await Promise.all(versions.map((v) => dataOf(v.tag)));
 versions.forEach((v, i) => {
   const files = packs[i], get = (p) => (files.has(p) ? JSON.parse(files.get(p)) : null);
   for (const name of Object.keys(dimensions)) put(dimensions, name, v.id, get('dimension_type/' + name));
-  for (const [all, folder, prefix = ''] of [[biomes, 'worldgen/biome/'], [noises, 'worldgen/noise/'], [densities, 'worldgen/density_function/'], [settings, 'worldgen/noise_settings/'], [rules, 'worldgen/material_rule/'], [rules, 'worldgen/material_condition/', 'condition/'], [timelines, 'timeline/'], [timelines, 'tags/timeline/', '#']]) {
+  for (const [all, folder, prefix = ''] of [[biomes, 'worldgen/biome/'], [noises, 'worldgen/noise/'], [densities, 'worldgen/density_function/'], [settings, 'worldgen/noise_settings/'], [rules, 'worldgen/material_rule/'], [rules, 'worldgen/material_condition/', 'condition/'], [timelines, 'timeline/'], [timelines, 'tags/timeline/', '#'], [damage, 'damage_type/'], [damage, 'tags/damage_type/', '#']]) {
     const here = [...files.keys()].filter((p) => p.startsWith(folder)).map((p) => prefix + p.slice(folder.length));
-    for (const name of new Set([...Object.keys(all).filter((n) => (all !== rules && all !== timelines) || /^(condition\/|#)/.test(n) === !!prefix), ...here])) put(all, name, v.id, get(folder + name.slice(prefix.length)));
+    for (const name of new Set([...Object.keys(all).filter((n) => (all !== rules && all !== timelines && all !== damage) || /^(condition\/|#)/.test(n) === !!prefix), ...here])) put(all, name, v.id, get(folder + name.slice(prefix.length)));
   }
   // As dimensions: what the world types have in place of the overworld, and the presets of flat worlds.
   const world = (name, id) => get('worldgen/world_preset/' + name)?.dimensions['minecraft:' + id] ?? null;
@@ -86,6 +87,7 @@ versions.forEach((v, i) => {
 write('dimensions.json', dimensions, Object.entries(dimensions).map(([n, l]) => `${n} ${l.length}`).join(', '));
 write('realms.json', realms, `${Object.keys(realms).length} dimensions`);
 write('presets.json', worldTypes, `${Object.keys(worldTypes).length} presets`);
+write('damage.json', damage, `${Object.keys(damage).length} damage types and tags of them`);
 write('timelines.json', timelines, `${Object.keys(timelines).length} timelines and tags of them`);
 write('tags.json', tags, `${Object.keys(tags).length} tags of biomes`);
 

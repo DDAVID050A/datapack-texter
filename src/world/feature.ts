@@ -8,6 +8,7 @@ import { onDidChangeLanguage } from '../lang.ts';
 import type { EditorKind } from '../tabIcons.ts';
 import type { Maximizer } from '../text/maximize.ts';
 import type { ProjectIndex } from '../text/projectIndex.ts';
+import { damages } from './damage/editor.ts';
 import { dimensionTypes } from './dimension/editor.ts';
 import { noises } from './noise/editor.ts';
 import { densities } from './density/editor.ts';
@@ -47,8 +48,9 @@ export interface WorldEditor {
   /** Messages of its page beside those of every page. */
   receive?: FormEditorSpec['receive'];
   closed?: FormEditorSpec['closed'];
+  saving?: FormEditorSpec['saving'];
 }
-const EDITORS: WorldEditor[] = [dimensionTypes, noises, densities, noiseSettings, dimensions, biomes, features, carvers, structures, presets, timelines, worldPredicates, biomeSources];
+const EDITORS: WorldEditor[] = [dimensionTypes, noises, densities, noiseSettings, dimensions, biomes, features, carvers, structures, presets, timelines, worldPredicates, biomeSources, damages];
 
 /** namespace:path of a file in a folder of a data pack; undefined for another file. */
 export function idIn(folder: string, file: string): string | undefined {
@@ -70,6 +72,7 @@ export function registerWorld(ctx: vscode.ExtensionContext, shared: { maximizer:
       prefixes: ['enchant.', 'world.', w.prefix, ...(w.also ?? [])],
       texts: w.texts,
       closed: w.closed,
+      saving: w.saving,
       async receive(message, file) {
         // The text component editor finds the text in the file.
         if (message.type === 'editText') { if (await file.saved()) await vscode.commands.executeCommand('datapackTexter.editTextComponentAt', file.uri.toString(), 0, Number.MAX_SAFE_INTEGER, message.path); return; }
@@ -119,6 +122,9 @@ export function registerWorld(ctx: vscode.ExtensionContext, shared: { maximizer:
   };
   // Saved here, in a text editor or by another program.
   const watcher = vscode.workspace.createFileSystemWatcher('**/data/*/{worldgen,dimension_type,timeline,world_clock,tags/worldgen,tags/timeline}/**/*.json'), blocks = vscode.workspace.createFileSystemWatcher('**/data/*/{structure,structures}/**/*.nbt'), built = (uri: vscode.Uri) => { const id = structureAt(uri.path); if (id) for (const e of editors) e.tell({ type: 'stale', kind: 'templates', id }); }, file = (uri: vscode.Uri) => changed(uri.toString());
+  // Which tags a damage type is in.
+  const damageTags = vscode.workspace.createFileSystemWatcher('**/data/*/tags/damage_type/**/*.json'), retag = () => editors[EDITORS.indexOf(damages)].tell({ type: 'stale', kind: 'damageTags' });
+  ctx.subscriptions.push(damageTags, damageTags.onDidChange(retag), damageTags.onDidCreate(retag), damageTags.onDidDelete(retag));
   ctx.subscriptions.push(
     drafts.onDidChange(changed),
     blocks, blocks.onDidChange(built), blocks.onDidCreate(built), blocks.onDidDelete(built),

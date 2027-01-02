@@ -244,6 +244,13 @@ Dimension TypER edits dimension types (JSON in a `dimension_type` folder): open 
 - Heights the game would refuse are said below their field, also those the definitions do not tell of.
 - It opens and saves as the enchantment editor does (`datapackTexter.dimensionTypes.openIn`).
 
+### Damage Types
+
+DamagER edits damage types (JSON in `damage_type`) and the tags they are in, and tells how much of a damage gets through.
+
+- **Tags** has all tags of the game for damage types, and those of your data packs, as check boxes; hold the mouse over one to see what it does. What is on because of another tag or of the game is grey. The tags are written into `data/minecraft/tags/damage_type` of the same data pack when you save.
+- **Damage simulation** works as the game does: the difficulty, armor and toughness, Resistance, and then enchantments, each only when no tag bypasses it. The bars show the armor and the health that is left of 20.
+
 ### Noises
 
 NoisER edits noises (JSON in `worldgen/noise`): the first octave and the amplitudes with sliders, or a noise of the game as a preset. The noise is shown in five ways, as it is in a world with the seed you give:
@@ -462,6 +469,8 @@ PerfER reads the performance profiles of the game. Press **F3+L** in the game, o
 | `datapackTexter.seeds.gpu` | Whether Seed ReversER also computes structures on the graphics card (on by default) |
 | `datapackTexter.exact.keptWorlds` | How many worlds that **Exact** made are kept, so that they are shown again at once; the oldest go first (5 by default, 1 to 100). Each takes about 30 MB |
 | `datapackTexter.2d.moveSpeed` | How many times as fast the keys move the 2D previews of WorldER (1 by default). In 3D the speed is set in the preview |
+| `datapackTexter.damages.openIn` | Open the damage type editor in a new window or beside the text editor |
+| `datapackTexter.damages.codeLens` | Show "Edit Damage Type (DamagER)" above damage type files (true by default) |
 | `datapackTexter.noises.openIn` | Open the noise editor in a new window or beside the text editor |
 | `datapackTexter.noises.codeLens` | Show "Edit Noise (NoisER)" above noise files (true by default) |
 | `datapackTexter.densities.openIn` | Open the density function editor in a new window or beside the text editor |
@@ -782,6 +791,11 @@ WorldER는 데이터팩의 세계 생성을 편집하는 편집기 시리즈입�
 - 게임이 받아들이지 않는 높이는 칸 아래에 알려 줍니다.
 - 인챈트 편집 창과 같은 방식으로 열고 저장합니다(`datapackTexter.dimensionTypes.openIn`).
 
+**DamagER**는 피해 유형(`damage_type`의 JSON)과 그것이 들어 있는 태그를 편집하고, 피해가 얼마나 들어가는지 계산합니다.
+
+- **피해 속성 태그**에는 게임의 피해 유형 태그와 데이터팩의 태그가 체크박스로 모두 있습니다. 마우스를 올리면 어떤 태그인지 나옵니다. 다른 태그나 게임 때문에 저절로 켜진 것은 회색입니다. 저장할 때 같은 데이터팩의 `data/minecraft/tags/damage_type`에 함께 씁니다.
+- **피해량 시뮬레이션**은 게임과 같은 순서로 계산합니다. 난이도, 방어력과 방어 강도, 저항 효과, 인챈트 순서이고, 태그가 무시하는 단계는 건너뜁니다. 막대는 방어력과 체력 20 가운데 남은 양입니다.
+
 **NoisER**는 노이즈(`worldgen/noise`의 JSON)를 편집합니다. 첫 옥타브와 진폭을 슬라이더로 조절하거나, 게임의 노이즈를 프리셋으로 고를 수 있습니다. 입력한 시드의 세계에서 갖는 값 그대로 다섯 가지 방법으로 보여 줍니다.
 
 | 보기 | 내용 |
@@ -970,6 +984,8 @@ DialogER는 대화창(마인크래프트 1.21.6 이상)을 게임에서 보이�
 | `datapackTexter.seeds.gpu` | Seed ReversER가 구조물 계산에 그래픽 카드도 쓸지 (기본값 켜짐) |
 | `datapackTexter.exact.keptWorlds` | **Exact**로 만든 월드를 다시 볼 때 바로 보이도록 저장해 두는 개수. 오래된 것부터 지웁니다 (기본값 5, 1~100). 월드 하나에 약 30MB |
 | `datapackTexter.2d.moveSpeed` | WorldER의 2D 프리뷰를 키로 움직이는 속도의 배율 (기본값 1). 3D의 속도는 프리뷰에서 정합니다 |
+| `datapackTexter.damages.openIn` | 피해 유형 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
+| `datapackTexter.damages.codeLens` | 피해 유형 파일 위에 "피해 유형 수정 (DamagER)" 표시 (기본값 true) |
 | `datapackTexter.noises.openIn` | 노이즈 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |
 | `datapackTexter.noises.codeLens` | 노이즈 파일 위에 "노이즈 수정 (NoisER)" 표시 (기본값 true) |
 | `datapackTexter.densities.openIn` | 밀도 함수 편집 창을 새 창 또는 텍스트 편집기 옆에 열기 |

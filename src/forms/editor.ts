@@ -50,6 +50,8 @@ export interface FormEditorSpec<M = any> {
   /** `file`: which one it is about, for an editor of more than one sort of files. */
   texts(file?: string): { tabTitle: string; removed: string; removedSave: string; notJson: string; saveFailed: string; askSave(id: string): string; /** Of a part of a file. */ partLost?: string; partLostUnsaved?: string };
   /** `saved` saves what is unsaved, and says whether the file is as the page has it. `post` answers the page. `path`: where in the file it is, or in the command of the line. */
+  /** Writes what else is to be saved with a file, before that is. */
+  saving?(file: { uri: vscode.Uri; post(answer: unknown): void }): Promise<void>;
   /** The page of a file is closed. */
   closed?(uri: vscode.Uri): void;
   receive?(message: M, file: { uri: vscode.Uri; path: (string | number)[]; line?: number; item?: number; saved(): Promise<boolean>; post(answer: unknown): void }): Promise<void>;
@@ -458,6 +460,7 @@ export class FormEditor<M = never> {
         if (doc.file.error === this.spec.texts().removed) throw new Error(this.spec.texts().removedSave);
         const problem = this.spec.refuses?.(sent);
         if (problem) throw new Error(problem);
+        await this.spec.saving?.({ uri: doc.uri, post: (answer) => this.post(doc, answer as ToPage) });
         if (doc.place) await this.writeCondition(doc, doc.place, sent); else await this.write(doc.uri, sent);
       }
       const newer = doc.dirty && doc.pending !== sent;

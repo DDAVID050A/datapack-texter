@@ -49,6 +49,9 @@ const builds = [
   { ...common, entryPoints: ['src/world/ground/page.css'], outfile: 'dist/noiseSettings.css' },
   { ...common, entryPoints: ['src/world/density/page.ts'], outfile: 'dist/density.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/world/density/page.css'], outfile: 'dist/density.css' },
+  // DamagER, the editor of damage types.
+  { ...common, entryPoints: ['src/world/damage/page.ts'], outfile: 'dist/damage.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
+  { ...common, entryPoints: ['src/world/damage/page.css'], outfile: 'dist/damage.css' },
   { ...common, entryPoints: ['src/world/noise/page.ts'], outfile: 'dist/noise.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
   { ...common, entryPoints: ['src/world/noise/page.css'], outfile: 'dist/noise.css' },
   { ...common, entryPoints: ['src/world/dimension/page.ts'], outfile: 'dist/dimensionType.js', platform: 'browser', format: 'iife', target: 'es2022', charset: 'utf8' },
